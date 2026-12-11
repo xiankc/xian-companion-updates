@@ -253,3 +253,15 @@ html[data-mobile-app] #desktop-events>.desktop-page-title::before{content:'Timer
 html[data-mobile-app]{--mobile-status:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))}
 html[data-mobile-app] body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--mobile-status);background:#141414;z-index:2000;pointer-events:none}
 html[data-mobile-app] .mobile-guide-bar{top:calc(var(--mobile-status) + 6px)!important}
+
+/* Home clocks without the notes: compact strip, short dividers */
+html[data-mobile-app] .hero .hero-clock-strip{padding:10px 0 0!important;min-height:0!important;height:auto!important;align-items:start!important}
+html[data-mobile-app] .hero .hero-clock-strip .clock-card{min-height:0!important;height:auto!important;padding-top:1px!important;padding-bottom:1px!important}
+html[data-mobile-app] .hero .hero-clock-strip .clock-value{margin:4px 0 0!important;line-height:1.2!important}
+html[data-mobile-app] .hero .hero-copy{min-height:360px!important}
+
+/* Guides menu: scrolls inside its rounded box and stops above the bottom menu */
+html[data-mobile-app] #guides .gd-nav{display:flex!important;flex-direction:column;overflow:hidden!important;padding:8px 4px 8px 8px!important;max-height:calc(100dvh - var(--mobile-guide-menu-top,64px) - var(--mobile-bar) - env(safe-area-inset-bottom,0px) - 16px)!important}
+html[data-mobile-app] #guides.mobile-guides-closed .gd-nav{display:none!important}
+html[data-mobile-app] #guides .gd-nav>*{flex:none}
+html[data-mobile-app] #guides .gd-nav>.gd-nav-list{flex:1 1 auto;min-height:0;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;padding:0 4px 8px 0!important;margin:0!important;scrollbar-width:thin;scrollbar-color:#373737 transparent}
