@@ -14,17 +14,41 @@ for(const id of ['app-connection-menu'])document.getElementById(id)?.setAttribut
 document.querySelectorAll('.desktop-native-button').forEach(b=>b.dataset.mobileHidden='true');
 if(desktopOnly.has(location.hash.slice(1)))go('overview');
 
-// Bottom tab bar.
-const tabs=[
- {id:'overview',label:'Home',icon:'house',match:h=>h===''||h==='overview'},
- {id:'event-timers',label:'Timers',icon:'calendar-clock',match:h=>['event-timers','desktop-events'].includes(h)},
- {id:'checklist',label:'Checklist',icon:'list-checks',match:h=>h==='checklist'},
- {id:'guides',label:'Guides',icon:'guides',match:h=>h==='guides'},
+// Bottom tab bar: four pages the owner picks in Edit menu (More always stays last).
+// Saved on this phone as [{id,label}]; labels are short so they fit under the icon.
+const TABS_KEY='xian.mobile.tabs.v1',TAB_LABEL_MAX=10;
+const builtIn=[
+ {id:'overview',name:'Home',icon:'url("assets/menu/house.svg")'},
+ {id:'event-timers',name:'Timers',icon:'url("assets/menu/calendar-clock.svg")'},
+ {id:'checklist',name:'Checklist',icon:'url("assets/menu/list-checks.svg")'},
+ {id:'guides',name:'Guides',icon:'url("assets/menu/guides.svg")'},
 ];
+const DEFAULT_TABS=builtIn.map(p=>({id:p.id,label:p.name}));
+const matcher=id=>id==='overview'?h=>h===''||h==='overview':id==='event-timers'?h=>['event-timers','desktop-events'].includes(h):h=>h===id;
+// Every page the phone can open: the four built-ins plus the visible sidebar pages.
+function pageList(){
+ const out=builtIn.map(p=>({...p})),seen=new Set(out.map(p=>p.id).concat('desktop-events'));
+ for(const a of nav.querySelectorAll(':scope>a')){const id=a.hash.slice(1);if(!id||seen.has(id)||!visible(a))continue;seen.add(id);out.push({id,name:linkLabel(a),icon:linkIcon(a)})}
+ return out;
+}
+const shortLabel=name=>name.length<=TAB_LABEL_MAX?name:(name.split(/[\s·:-]+/)[0]||name).slice(0,TAB_LABEL_MAX);
+function readTabs(){
+ try{const v=JSON.parse(localStorage.getItem(TABS_KEY));if(Array.isArray(v)&&v.length===4&&v.every(t=>t&&typeof t.id==='string'))return v.map(t=>({id:t.id,label:String(t.label||'').slice(0,TAB_LABEL_MAX)}))}catch{}
+ return DEFAULT_TABS.map(t=>({...t}));
+}
+let tabs=[];
 const bar=el('nav','mobile-tabbar');bar.setAttribute('aria-label','Main');
-const tabButton=(label,icon,onClick)=>{const b=el('button','mobile-tab');b.type='button';const i=el('span','mobile-tab-icon');i.style.setProperty('--icon',`url("assets/menu/${icon}.svg")`);b.append(i,el('span','mobile-tab-label',label));b.onclick=onClick;bar.append(b);return b};
-for(const t of tabs)t.button=tabButton(t.label,t.icon,()=>{closeSheet();go(t.id)});
-const moreButton=tabButton('More','layers',()=>sheet.hidden?openSheet():closeSheet());
+const tabButton=(label,icon,onClick)=>{const b=el('button','mobile-tab');b.type='button';let i;
+ if(icon instanceof Element){i=el('span','mobile-tab-svg');i.append(icon.cloneNode(true))}else{i=el('span','mobile-tab-icon');i.style.setProperty('--icon',icon||'url("assets/menu/layers.svg")')}
+ b.append(i,el('span','mobile-tab-label',label));b.onclick=onClick;bar.append(b);return b};
+let moreButton;
+function buildBar(){
+ bar.replaceChildren();const pages=new Map(pageList().map(p=>[p.id,p]));
+ tabs=readTabs().map(t=>{const p=pages.get(t.id)||builtIn.find(b=>b.id===t.id);return p?{id:t.id,label:t.label||shortLabel(p.name),icon:p.icon,match:matcher(t.id)}:null}).filter(Boolean);
+ for(const t of tabs)t.button=tabButton(t.label,t.icon,()=>{closeSheet();go(t.id)});
+ moreButton=tabButton('More','url("assets/menu/layers.svg")',()=>sheet.hidden?openSheet():closeSheet());
+ if(typeof markActive==='function'&&sheet)markActive();
+}
 document.body.append(bar);
 function markActive(){
  const h=location.hash.slice(1);let any=false;
@@ -38,6 +62,7 @@ window.addEventListener('hashchange',()=>setTimeout(markActive));
 const backdrop=el('div','mobile-sheet-backdrop');backdrop.hidden=true;
 const sheet=el('section','mobile-sheet');sheet.hidden=true;sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','More pages');
 document.body.append(backdrop,sheet);
+
 const visible=a=>a.dataset.mobileHidden!=='true'&&!a.hidden&&getComputedStyle(a).display!=='none';
 function row(label,icon,onClick,extra){
  const b=el('button','mobile-sheet-row');b.type='button';
@@ -45,6 +70,7 @@ function row(label,icon,onClick,extra){
  b.append(i,el('span','',label));if(extra)b.append(el('small','',extra));b.onclick=onClick;return b}
 const linkLabel=a=>(a.querySelector('.app-menu-label')||[...a.children].find(c=>c.tagName==='SPAN'&&!c.classList.contains('nav-ico')&&!c.hidden)||a).textContent.trim();
 const linkIcon=a=>{const ico=a.querySelector('.nav-ico');return ico?.style.getPropertyValue('--menu-icon')||ico?.querySelector('svg')?.cloneNode(true)||''};
+buildBar();swipeToClose(sheet,()=>closeSheet());
 function renderSheet(){
  sheet.replaceChildren(el('div','mobile-sheet-grip'));
  const list=el('div','mobile-sheet-list');
@@ -58,6 +84,7 @@ function renderSheet(){
  const phone=el('div','mobile-sheet-list mobile-sheet-phone');
  phone.append(el('h3','mobile-sheet-heading','Phone'));
  phone.append(row('Edit Home','url("assets/menu/settings.svg")',()=>{closeSheet();window.XianMobileEditHome?.()},'Order, size, show or hide'));
+ phone.append(row('Edit menu','url("assets/menu/layers.svg")',()=>{closeSheet();openMenuEditor()},'Bottom tabs and names'));
  phone.append(row('Test notification','url("assets/menu/calendar-clock.svg")',()=>{closeSheet();testNotification()},'Kashapa · in 5 sec'));
  phone.append(row('Check for updates','url("assets/menu/activity.svg")',()=>{closeSheet();checkForUpdate(true)},'App '+cfg.appVersion+(cfg.webVersion?' · pages '+cfg.webVersion.slice(6,8)+'-'+cfg.webVersion.slice(4,6)+' '+cfg.webVersion.slice(8,10)+':'+cfg.webVersion.slice(10,12):'')));
  sheet.append(list,phone);
@@ -124,7 +151,53 @@ async function testNotification(){
   showDialog('Test notification set','You will get a Kashapa reminder in about 5 seconds. You can close the app to see it in the notification bar.'+(exact?'':'\n\nExact alarms are off, so Android may deliver timers a little late.'),exact?[]:[{label:'Allow exact alarms',primary:true,run:()=>LN.changeExactNotificationSetting?.()}]);
  }catch(e){showDialog('Notification failed',String(e?.message||e))}
 }
-window.XianMobile={checkForUpdate,testNotification,openSheet,closeSheet,go};
+// Edit menu: pick the four bottom tabs, their order and a short name.
+function openMenuEditor(){
+ if(document.querySelector('.mobile-menu-editor'))return;
+ const back=el('div','mobile-sheet-backdrop mobile-menu-editor'),box=el('section','mobile-home-sheet mobile-menu-sheet');box.setAttribute('role','dialog');box.setAttribute('aria-label','Edit menu');
+ const head=el('div','mobile-home-sheet-head');head.append(el('div','mobile-sheet-grip'),el('h2','','Edit menu'),el('p','mobile-home-hint','Choose the four pages in the bottom menu and give each a short name (up to '+TAB_LABEL_MAX+' characters). More always stays last.'));
+ const list=el('div','mobile-home-list mobile-menu-list');
+ const foot=el('div','mobile-home-foot'),reset=el('button','mobile-text-button mobile-home-reset','Reset menu'),done=el('button','mobile-done','Done');reset.type=done.type='button';foot.append(reset,done);
+ box.append(head,list,foot);document.body.append(back,box);
+ const pages=pageList();
+ const save=v=>{localStorage.setItem(TABS_KEY,JSON.stringify(v));buildBar()};
+ const draw=focusIndex=>{
+  const cur=readTabs(),top=list.scrollTop;list.replaceChildren();
+  cur.forEach((t,i)=>{
+   const card=el('div','mobile-menu-slot'),row=el('div','mobile-menu-slot-head');
+   row.append(el('span','mobile-menu-slot-title','Tab '+(i+1)));
+   const up=el('button','mobile-arrow','←'),down=el('button','mobile-arrow','→');up.type=down.type='button';up.disabled=i===0;down.disabled=i===cur.length-1;
+   up.setAttribute('aria-label','Move tab '+(i+1)+' left');down.setAttribute('aria-label','Move tab '+(i+1)+' right');
+   const move=d=>{const v=[...cur];[v[i],v[i+d]]=[v[i+d],v[i]];save(v);draw()};up.onclick=()=>move(-1);down.onclick=()=>move(1);row.append(up,down);
+   const pick=el('label','mobile-field mobile-select');pick.append(el('span','mobile-field-label','Page'));
+   const sel=el('select');for(const p of pages){const o=el('option','',p.name);o.value=p.id;o.disabled=p.id!==t.id&&cur.some(c=>c.id===p.id);sel.append(o)}sel.value=t.id;pick.append(sel);
+   sel.onchange=()=>{const p=pages.find(x=>x.id===sel.value);const v=[...cur];v[i]={id:p.id,label:shortLabel(p.name)};save(v);draw(i)};
+   const name=el('label','mobile-field');name.append(el('span','mobile-field-label','Name in menu'));
+   const wrap=el('span','mobile-input-wrap'),inp=el('input');inp.type='text';inp.maxLength=TAB_LABEL_MAX;inp.value=t.label;inp.setAttribute('enterkeyhint','done');
+   const count=el('small','mobile-count');const upd=()=>{count.textContent=inp.value.length+'/'+TAB_LABEL_MAX;count.classList.toggle('is-full',inp.value.length>=TAB_LABEL_MAX)};upd();
+   inp.oninput=()=>{upd();const v=readTabs();v[i]={id:v[i].id,label:inp.value.slice(0,TAB_LABEL_MAX)};save(v)};
+   inp.onblur=()=>{if(!inp.value.trim()){const p=pages.find(x=>x.id===t.id);inp.value=shortLabel(p?.name||'Page');inp.oninput()}};
+   inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()};
+   wrap.append(inp,count);name.append(wrap);
+   card.append(row,pick,name);list.append(card);
+  });
+  list.scrollTop=top;if(focusIndex!=null)list.children[focusIndex]?.querySelector('input')?.focus();
+ };
+ draw();
+ const close=()=>{back.remove();box.remove();document.removeEventListener('keydown',esc)};const esc=e=>{if(e.key==='Escape'&&!document.querySelector('.mobile-confirm'))close()};
+ reset.onclick=()=>(window.XianMobileConfirm||((t,b,l,run)=>run()))('Reset menu?','The bottom menu goes back to Home, Timers, Checklist and Guides with their own names.','Reset',()=>{localStorage.removeItem(TABS_KEY);buildBar();draw()});
+ done.onclick=close;back.onclick=close;document.addEventListener('keydown',esc);
+ box.dataset.mobileClosable='';box.addEventListener('mobile-close',close);swipeToClose(box,close,head);
+}
+// Swipe a sheet down by its top part to close it.
+function swipeToClose(panel,close,handle=panel){
+ let y0=null,dy=0;
+ handle.addEventListener('touchstart',e=>{if(e.touches.length!==1||panel.scrollTop>0||e.target.closest('input,select,textarea'))return;y0=e.touches[0].clientY;dy=0;panel.style.transition='none'},{passive:true});
+ handle.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);panel.style.transform=dy?'translateY('+dy+'px)':''},{passive:true});
+ const end=()=>{if(y0==null)return;y0=null;panel.style.transition='';if(dy>70){panel.style.transform='translateY(100%)';setTimeout(()=>{panel.style.transform='';close()},160)}else panel.style.transform=''};
+ handle.addEventListener('touchend',end);handle.addEventListener('touchcancel',end);
+}
+window.XianMobile={checkForUpdate,testNotification,openSheet,closeSheet,go,swipeToClose,openMenuEditor};
 
 // Android back button: close the sheet or dialog first, then go back through pages.
 plugins.App?.addListener?.('backButton',({canGoBack})=>{

@@ -182,7 +182,7 @@ function openHomeEditor(){
  if($('.mobile-home-editor'))return;
  if(!$('#overview')?.classList.contains('active'))window.XianMobile?.go?.('overview');
  const back=el('div','mobile-sheet-backdrop mobile-home-editor'),sheet=el('section','mobile-home-sheet');sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Edit Home');
- const head=el('div','mobile-home-sheet-head');head.append(el('h2','','Edit Home'),el('p','mobile-home-hint','Switch cards on or off, move them with the arrows, and pick half or full width.'));
+ const head=el('div','mobile-home-sheet-head');head.append(el('div','mobile-sheet-grip'),el('h2','','Edit Home'),el('p','mobile-home-hint','Switch cards on or off, move them with the arrows, and pick half or full width.'));
  const list=el('div','mobile-home-list');
  const foot=el('div','mobile-home-foot');const reset=el('button','mobile-text-button mobile-home-reset','Reset layout');reset.type='button';const done=el('button','mobile-done','Done');done.type='button';foot.append(reset,done);
  sheet.append(head,list,foot);document.body.append(back,sheet);
@@ -209,7 +209,7 @@ function openHomeEditor(){
  const close=()=>{back.remove();sheet.remove();document.removeEventListener('keydown',esc)};const esc=e=>{if(e.key==='Escape'&&!$('.mobile-confirm'))close()};
  reset.onclick=()=>confirmBox('Reset Home layout?','All cards come back in their original order and width. This cannot be undone.','Reset',()=>{localStorage.removeItem(HOME_KEY);draw()});
  done.onclick=close;back.onclick=close;document.addEventListener('keydown',esc);
- sheet.dataset.mobileClosable='';sheet.addEventListener('mobile-close',close);
+ sheet.dataset.mobileClosable='';sheet.addEventListener('mobile-close',close);window.XianMobile?.swipeToClose?.(sheet,close,head);
 }
 /* Small confirm dialog for actions that cannot be undone. */
 function confirmBox(title,text,label,run){
@@ -220,7 +220,7 @@ function confirmBox(title,text,label,run){
  no.onclick=close;yes.onclick=()=>{close();run()};back.addEventListener('click',e=>{if(e.target===back)close()});document.addEventListener('keydown',key,true);
  back.dataset.mobileClosable='';back.addEventListener('mobile-close',close);no.focus();
 }
-window.XianMobileEditHome=openHomeEditor;
+window.XianMobileEditHome=openHomeEditor;window.XianMobileConfirm=confirmBox;
 function setupHomeEditor(){
  const page=$('#overview');if(!page)return;applyHome();
  const head=$(':scope>.section-head',page);if(!head||$('.mobile-home-edit',head))return;

@@ -329,3 +329,26 @@ html[data-mobile-app] .mobile-timers-list .home-event-row.has-progress::before{c
 html[data-mobile-app] .mobile-timers-list .home-event-row.join-now.has-progress::before{background:linear-gradient(90deg,rgba(117,224,174,.18),rgba(117,224,174,.05))}
 html[data-mobile-app] .mobile-timers-list .home-event-row{border-right:0!important;border-top:0!important;outline:0!important}
 html[data-mobile-app] .mobile-timers-list .event-state:not([hidden]){display:block!important;line-height:1.2;margin-bottom:1px}
+
+/* Edit menu */
+.mobile-home-sheet .mobile-sheet-grip{margin:-8px auto 10px}
+.mobile-menu-list{display:grid;gap:10px;padding-top:12px!important}
+.mobile-menu-slot{display:grid;gap:10px;padding:12px;border:1px solid var(--mobile-line,#373737);border-radius:12px;background:#181818}
+.mobile-menu-slot-head{display:flex;align-items:center;gap:8px}
+.mobile-menu-slot-title{flex:1;color:#e8eef5;font-size:14px;font-weight:700}
+.mobile-field{display:grid;gap:5px}
+.mobile-field-label{color:#8a96a3;font-size:11.5px;font-weight:600;letter-spacing:.02em}
+.mobile-field select,.mobile-field input{all:unset;box-sizing:border-box;width:100%;height:42px;padding:0 12px;border:1px solid var(--mobile-line,#373737);border-radius:10px;background:#141414;color:#e8eef5;font:500 15px/1 inherit;font-family:inherit}
+.mobile-field select{padding-right:34px;background:#141414 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%239aa6b2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center/12px 8px}
+.mobile-field select:focus,.mobile-field input:focus{border-color:var(--mobile-accent,#4299e1);box-shadow:0 0 0 3px rgba(66,153,225,.18)}
+.mobile-field select option{background:#1a1a1a;color:#e8eef5}
+.mobile-input-wrap{position:relative;display:block}
+.mobile-input-wrap input{padding-right:56px}
+.mobile-count{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#6f7a86;font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none}
+.mobile-count.is-full{color:#e0b25b}
+.mobile-tab-svg{width:22px;height:22px;display:grid;place-items:center}
+.mobile-tab-svg svg{width:22px;height:22px}
+.mobile-tab.active .mobile-tab-svg{color:var(--mobile-accent)}
+.mobile-sheet{touch-action:pan-y}
+.mobile-field select{line-height:40px!important;background-color:#141414!important}
+.mobile-field input{background:#141414!important;line-height:normal}
