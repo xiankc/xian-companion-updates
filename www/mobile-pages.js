@@ -72,7 +72,6 @@ function openTimerSettings(){
 }
 function addTimerSwitches(){
  const page=$('#desktop-events');if(!page)return;
- const title=page.querySelector('.desktop-page-title [data-app-text-content]')||page.querySelector('.desktop-page-title');if(title&&title.textContent!=='Timers')title.textContent='Timers';
  if($('.mobile-timers',page))return;
  page.querySelector('.desktop-events')?.setAttribute('data-mobile-hidden','true');
  const root=el('div','mobile-timers'),head=el('div','mobile-timers-head'),seg=el('div','mobile-segment');seg.setAttribute('role','tablist');
@@ -163,31 +162,9 @@ function setupChecklistResets(){
 
 /* Home: simple phone editor. All Home cards share one two-column grid on the phone, so any
    card can be shown, hidden or moved up and down. Saved on this phone only. */
-const HOME_KEY='xian.mobile.home.layout';
-const HOME_WIDE=new Set(['gather-pick','server-status','event-timers','field-bosses','quick-trackers']);
+const HOME_KEY=window.XianMobileHome.key,readHome=window.XianMobileHome.read,homeItems=window.XianMobileHome.items,applyHome=window.XianMobileHome.apply;
 const homeLabels={'charged-energy':'Charged Energy','basic-energy':'Odyle Energy','home-cube-keys':'Hidden Cube Keys','home-shugo-keys':'Shugo Festival Keys','arcana-progress':'Arcana Cards owned','gather-pick':'Gathering pick','server-status':'Server status','event-timers':'Event Timers','field-bosses':'Field Bosses','quick-trackers':'Progress trackers','reserve-mode':'Reserve mode','season-countdown':'Season countdown'};
-const readHome=()=>{try{const v=JSON.parse(localStorage.getItem(HOME_KEY));return {order:Array.isArray(v?.order)?v.order:[],hidden:Array.isArray(v?.hidden)?v.hidden:[]}}catch{return {order:[],hidden:[]}}};
-function homeItems(){
- const page=$('#overview');if(!page)return [];
- const items=[];
- for(const child of page.children){
-  if(!child.dataset.layoutItem)continue;
-  const inner=[...child.children].filter(c=>c.dataset.layoutItem&&!c.matches('.edit-row-tools,.edit-card-tools'));
-  if(!child.matches('.card')&&inner.length){
-   if(child.dataset.layoutManual!=='true'){child.dataset.layoutManual='true';for(const p of ['display','grid-template-columns','grid-template-areas','align-items','gap'])child.style.removeProperty(p);for(const c of inner)for(const p of ['grid-column','grid-row','margin'])c.style.removeProperty(p)}
-   child.classList.add('mobile-home-flat');items.push(...inner)}else items.push(child);
- }
- return items;
-}
 const homeLabel=n=>homeLabels[n.dataset.layoutItem]||n.querySelector('.stat-label,.card-title,h3')?.textContent.trim().replace(/\s+/g,' ')||n.dataset.layoutItem;
-function applyHome(){
- const page=$('#overview');if(!page)return;page.classList.add('mobile-home-grid');
- const {order,hidden}=readHome(),items=homeItems(),keys=items.map(n=>n.dataset.layoutItem);
- const sorted=[...order.filter(k=>keys.includes(k)),...keys.filter(k=>!order.includes(k))];
- for(const n of items){const k=n.dataset.layoutItem;n.style.order=String(sorted.indexOf(k)+1);n.classList.toggle('mobile-home-wide',HOME_WIDE.has(k));
-  if(hidden.includes(k))n.setAttribute('data-mobile-hidden','true');else if(n.getAttribute('data-mobile-hidden')==='true')n.removeAttribute('data-mobile-hidden')}
- return sorted;
-}
 function openHomeEditor(){
  if($('.mobile-home-editor'))return;
  const back=el('div','mobile-sheet-backdrop mobile-home-editor'),sheet=el('section','mobile-sheet open mobile-home-sheet');sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Edit Home');

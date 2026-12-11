@@ -39,4 +39,39 @@ document.addEventListener('error',e=>{
  img.dataset.mobileRetry='1';img.src=toServer(src);
 },true);
 document.addEventListener('click',e=>{const a=e.target instanceof Element&&e.target.closest('a[href]');if(a&&relativeApi(a.getAttribute('href'))){e.preventDefault();window.open(toServer(a.getAttribute('href')),'_blank')}},true);
+// Home on the phone: one two-column grid in the order and visibility the owner chose in
+// Edit Home. Applied while the page loads so the desktop layout never flashes first.
+const HOME_KEY='xian.mobile.home.layout';
+const HOME_WIDE=new Set(['gather-pick','server-status','event-timers','field-bosses','quick-trackers']);
+const readHome=()=>{try{const v=JSON.parse(localStorage.getItem(HOME_KEY));return {order:Array.isArray(v?.order)?v.order:[],hidden:Array.isArray(v?.hidden)?v.hidden:[]}}catch{return {order:[],hidden:[]}}};
+function homeItems(){
+ const page=document.getElementById('overview');if(!page)return [];
+ const items=[];
+ for(const child of page.children){
+  if(!child.dataset.layoutItem)continue;
+  const inner=[...child.children].filter(c=>c.dataset.layoutItem);
+  if(!child.matches('.card')&&inner.length){
+   if(child.dataset.layoutManual!=='true'){child.dataset.layoutManual='true';for(const p of ['display','grid-template-columns','grid-template-areas','align-items','gap'])child.style.removeProperty(p);for(const c of inner)for(const p of ['grid-column','grid-row','margin'])c.style.removeProperty(p)}
+   child.classList.add('mobile-home-flat');items.push(...inner);
+  }else items.push(child);
+ }
+ return items;
+}
+function applyHome(){
+ const page=document.getElementById('overview');if(!page)return [];page.classList.add('mobile-home-grid');
+ const {order,hidden}=readHome(),items=homeItems(),keys=items.map(n=>n.dataset.layoutItem);
+ // Order and visibility live in one style sheet, so other scripts that rewrite a card's
+ // inline style cannot make the layout jump.
+ const esc=k=>String(k).replace(/["\\]/g,'');
+ const css=items.map((n,i)=>{const k=n.dataset.layoutItem,at=order.indexOf(k);n.classList.toggle('mobile-home-wide',HOME_WIDE.has(k));
+  return '#overview [data-layout-item="'+esc(k)+'"]{order:'+(at>=0?at+1:1000+i)+'!important'+(hidden.includes(k)?';display:none!important':'')+'}'}).join('\n');
+ let sheet=document.getElementById('mobile-home-order');
+ if(!sheet){sheet=document.createElement('style');sheet.id='mobile-home-order';(document.head||document.documentElement).append(sheet)}
+ if(sheet.textContent!==css)sheet.textContent=css;
+ return [...order.filter(k=>keys.includes(k)),...keys.filter(k=>!order.includes(k))];
+}
+window.XianMobileHome={key:HOME_KEY,read:readHome,items:homeItems,apply:applyHome};
+const early=new MutationObserver(()=>{if(document.getElementById('overview'))applyHome()});
+early.observe(document,{childList:true,subtree:true});
+document.addEventListener('DOMContentLoaded',()=>{applyHome();setTimeout(()=>early.disconnect(),3000)});
 })();
