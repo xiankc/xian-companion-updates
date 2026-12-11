@@ -248,3 +248,8 @@ html[data-mobile-app] .mobile-home-edit:active{background:#1f2a36}
 html[data-mobile-app] #desktop-events>.desktop-page-title{font-size:0!important}
 html[data-mobile-app] #desktop-events>.desktop-page-title>*{display:none!important}
 html[data-mobile-app] #desktop-events>.desktop-page-title::before{content:'Timers';font-size:26px}
+
+/* Android status bar (time, battery): a solid strip so pages never scroll underneath it */
+html[data-mobile-app]{--mobile-status:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))}
+html[data-mobile-app] body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--mobile-status);background:#141414;z-index:2000;pointer-events:none}
+html[data-mobile-app] .mobile-guide-bar{top:calc(var(--mobile-status) + 6px)!important}
