@@ -23,6 +23,36 @@ window.XianBranding={create({prefs,save,el,button,dialog}){
   retain(prefs);
   try{for(const entry of JSON.parse(localStorage.getItem('xian-app-edit-history-v1')||'[]')){retain(entry.before);retain(entry.after)}}catch{}
   const d=await database;const keys=await new Promise((resolve,reject)=>{const r=d.transaction('images').objectStore('images').getAllKeys();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});const t=d.transaction('images','readwrite');for(const key of keys)if(typeof key==='string'&&/^(logo|hero|character)-v-/.test(key)&&!keep.has(key))t.objectStore('images').delete(key)}
+ // Windows app only: hand the newest Home banner photos to the Companion, which uploads them
+ // so the phone can show them. Re-encoding at most 1600 px wide also drops photo metadata.
+ const bridge=window.chrome?.webview;let bannerTimer=0;const encoded=new Map();
+ async function shrink(blob){
+  const bitmap=await createImageBitmap(blob),scale=Math.min(1,1600/bitmap.width);
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+  for(const quality of [.85,.72,.6,.45]){
+   // A browser without WebP encoding returns PNG; use JPEG then.
+   let out=await new Promise(r=>canvas.toBlob(r,'image/webp',quality));
+   if(out?.type!=='image/webp')out=await new Promise(r=>canvas.toBlob(r,'image/jpeg',quality));
+   if(out&&out.size<=1400000)return new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(String(f.result).split(',')[1]);f.onerror=()=>reject(f.error);f.readAsDataURL(out)});
+  }
+  return null;
+ }
+ async function syncBanners(){
+  const d=await database;
+  const keys=await new Promise((resolve,reject)=>{const r=d.transaction('images').objectStore('images').getAllKeys();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+  const recent=keys.filter(k=>typeof k==='string'&&/^hero-v-[0-9a-z]+-/.test(k)).map(k=>({key:k,at:parseInt(k.split('-')[2],36)})).filter(k=>Number.isSafeInteger(k.at)).sort((a,b)=>b.at-a.at).slice(0,5);
+  const photos=[];
+  for(const {key,at} of recent){
+   if(!encoded.has(key)){
+    const blob=await new Promise((resolve,reject)=>{const r=d.transaction('images').objectStore('images').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+    encoded.set(key,blob instanceof Blob?await shrink(blob).catch(()=>null):null);
+   }
+   if(encoded.get(key))photos.push({data:encoded.get(key),updatedAt:at});
+  }
+  bridge.postMessage({action:'banner-photos',photos});
+ }
+ function queueBannerSync(delay=1500){if(!bridge)return;clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>syncBanners().catch(()=>{}),delay)}
  function values(role){const p=settings(role);return {zoom:p[role+'Zoom']??1,x:p[role+'X']??50,y:p[role+'Y']??50,opacity:p[role+'Opacity']??.72,fade:p.heroFade!==false,background:prefs.logoBackground??'#ffffff',transparent:!!prefs.logoTransparent}}
  function render(target,role,v,src){
   if(!target)return;
@@ -144,13 +174,13 @@ window.XianBranding={create({prefs,save,el,button,dialog}){
    if(imageKey)dest[role+'ImageKey']=imageKey;
    for(const [key,value] of Object.entries({Zoom:v.zoom,X:v.x,Y:v.y}))dest[role+key]=value;
    if(role==='hero'){dest.heroFade=v.fade;dest.heroTint=v.tint||null}
-   if(role!=='logo')dest[role+'Opacity']=v.opacity;else{prefs.logoBackground=v.background;prefs.logoTransparent=v.transparent}save(role==='logo'?'Logo image and crop':'Hero image and crop');await load(role);atmosphere?.commit();prune().catch(()=>{});dialog.close()}catch{note.textContent='Could not save the image. Try a smaller file.'}},actions);applyButton.classList.add('editor-save');
+   if(role!=='logo')dest[role+'Opacity']=v.opacity;else{prefs.logoBackground=v.background;prefs.logoTransparent=v.transparent}save(role==='logo'?'Logo image and crop':'Hero image and crop');await load(role);atmosphere?.commit();prune().catch(()=>{}).finally(()=>queueBannerSync());dialog.close()}catch{note.textContent='Could not save the image. Try a smaller file.'}},actions);applyButton.classList.add('editor-save');
   actions.prepend(applyButton);actions.append(closeButton,resetButton);
   let pan;preview.style.touchAction='none';preview.onpointerdown=e=>{pan={x:e.clientX,y:e.clientY,vx:v.x,vy:v.y};preview.setPointerCapture(e.pointerId)};preview.onpointermove=e=>{if(!pan)return;v.x=Math.max(0,Math.min(100,Math.round(pan.vx-(e.clientX-pan.x)*100/preview.clientWidth)));v.y=Math.max(0,Math.min(100,Math.round(pan.vy-(e.clientY-pan.y)*100/preview.clientHeight)));ranges[1].value=v.x;ranges[2].value=v.y;ranges[1].dispatchEvent(new Event('input'));ranges[2].dispatchEvent(new Event('input'));update()};preview.onpointerup=preview.onpointercancel=()=>pan=null;
   dialog.onclose=()=>{observer.disconnect();if(temp)URL.revokeObjectURL(temp)};dialog.showModal();update();dialog.scrollTop=0;requestAnimationFrame(()=>dialog.scrollTop=0);
  }
  window.addEventListener('xian-banner-theme',()=>{for(const role of ['hero','character'])load(role).catch(()=>{})});
- apply();for(const role of ['logo','hero','character'])load(role).catch(()=>{});
+ apply();for(const role of ['logo','hero','character'])load(role).catch(()=>{});queueBannerSync(8000);
  return {open,apply,reload:()=>Promise.all(['logo','hero','character'].map(role=>load(role).catch(()=>{})))};
 }};
 })();

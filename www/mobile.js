@@ -47,7 +47,7 @@ function buildBar(){
  tabs=readTabs().map(t=>{const p=pages.get(t.id)||builtIn.find(b=>b.id===t.id);return p?{id:t.id,label:t.label||shortLabel(p.name),icon:p.icon,match:matcher(t.id)}:null}).filter(Boolean);
  for(const t of tabs)t.button=tabButton(t.label,t.icon,()=>{closeSheet();go(t.id)});
  moreButton=tabButton('More','url("assets/menu/layers.svg")',()=>sheet.hidden?openSheet():closeSheet());
- if(typeof markActive==='function'&&sheet)markActive();
+ if(typeof markActive==='function'&&sheet){markActive();if(typeof updateNewsBadges==='function')updateNewsBadges()}
 }
 document.body.append(bar);
 function markActive(){
@@ -77,7 +77,7 @@ function renderSheet(){
  const tabIds=new Set(tabs.map(t=>t.id).concat('desktop-events'));
  for(const a of nav.querySelectorAll(':scope>a')){
   const id=a.hash.slice(1);if(!id||tabIds.has(id)||!visible(a))continue;
-  list.append(row(linkLabel(a),linkIcon(a),()=>{closeSheet();go(id)}));
+  const r=row(linkLabel(a),linkIcon(a),()=>{closeSheet();go(id)});r.dataset.page=id;list.append(r);
  }
  const settings=document.getElementById('openSettings');
  if(settings&&visible(settings))list.append(row('Settings','url("assets/menu/settings.svg")',()=>{closeSheet();settings.click()}));
@@ -85,11 +85,13 @@ function renderSheet(){
  phone.append(el('h3','mobile-sheet-heading','Phone'));
  phone.append(row('Edit Home','url("assets/menu/settings.svg")',()=>{closeSheet();window.XianMobileEditHome?.()},'Order, size, show or hide'));
  phone.append(row('Edit menu','url("assets/menu/layers.svg")',()=>{closeSheet();openMenuEditor()},'Bottom tabs and names'));
+ phone.append(row('News alerts','url("assets/menu/activity.svg")',()=>{closeSheet();toggleNewsAlerts()},newsAlertsOn()?'On':'Off'));
+ phone.append(row('Test news alert','url("assets/menu/calendar-clock.svg")',()=>{closeSheet();testNewsAlert()},'Red dots + push'));
  phone.append(row('Test notification','url("assets/menu/calendar-clock.svg")',()=>{closeSheet();testNotification()},'Kashapa · in 5 sec'));
  phone.append(row('Check for updates','url("assets/menu/activity.svg")',()=>{closeSheet();checkForUpdate(true)},'App '+cfg.appVersion+(cfg.webVersion?' · pages '+cfg.webVersion.slice(6,8)+'-'+cfg.webVersion.slice(4,6)+' '+cfg.webVersion.slice(8,10)+':'+cfg.webVersion.slice(10,12):'')));
  sheet.append(list,phone);
 }
-function openSheet(){renderSheet();sheet.hidden=backdrop.hidden=false;requestAnimationFrame(()=>sheet.classList.add('open'));markActive()}
+function openSheet(){renderSheet();updateNewsBadges();sheet.hidden=backdrop.hidden=false;requestAnimationFrame(()=>sheet.classList.add('open'));markActive()}
 function closeSheet(){if(sheet.hidden)return;sheet.classList.remove('open');sheet.hidden=backdrop.hidden=true;markActive()}
 backdrop.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeDialog()}});
@@ -140,6 +142,7 @@ async function ensureNotifications(){
  let p=await LN.checkPermissions();if(p.display!=='granted')p=await LN.requestPermissions();
  if(p.display!=='granted')return false;
  await LN.createChannel?.({id:'boss-timers',name:'Boss & event timers',description:'Field boss, event and Shugo Festival reminders',importance:5,visibility:1,vibration:true,lights:true,lightColor:'#4299e1'});
+ await LN.createChannel?.({id:'aion-news',name:'AION 2 news',description:'New patch notes, maintenance and events',importance:4,visibility:1});
  return true;
 }
 async function testNotification(){
@@ -196,6 +199,57 @@ function swipeToClose(panel,close,handle=panel){
  handle.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);panel.style.transform=dy?'translateY('+dy+'px)':''},{passive:true});
  const end=()=>{if(y0==null)return;y0=null;panel.style.transition='';if(dy>70){panel.style.transform='translateY(100%)';setTimeout(()=>{panel.style.transform='';close()},160)}else panel.style.transform=''};
  handle.addEventListener('touchend',end);handle.addEventListener('touchcancel',end);
+}
+// News: red dot with the unread count on the News tab (or on More), on the News row in
+// More, and an optional phone alert when new posts arrive. The count comes from the
+// sidebar badge the shared page keeps up to date.
+const NEWS_ALERTS_KEY='xian.mobile.news.alerts';
+const newsAlertsOn=()=>localStorage.getItem(NEWS_ALERTS_KEY)==='on';
+var newsTest=0,newsSeen=null;
+function newsCount(){
+ if(newsTest)return newsTest;
+ const b=document.getElementById('newsNavBadge');if(!b||b.hidden)return 0;
+ const t=b.textContent.trim();return t==='9+'?10:Number(t)||0;
+}
+const badgeText=n=>n>9?'9+':String(n);
+function setBadge(host,n){
+ let b=host.querySelector(':scope>.mobile-badge');
+ if(!n){b?.remove();return}
+ if(!b){b=el('span','mobile-badge');host.append(b)}
+ b.textContent=badgeText(n);b.setAttribute('aria-label',n+' unread');
+}
+function updateNewsBadges(){
+ const n=newsCount(),tab=tabs.find(t=>t.id==='news');
+ for(const t of tabs)setBadge(t.button,t.id==='news'?n:0);
+ setBadge(moreButton,tab?0:n);
+ const row=sheet.querySelector('[data-page="news"]');if(row)setBadge(row,n);
+ // With the background check (XianNews) Android sends the alert itself; avoid a double one.
+ if(newsSeen!=null&&n>newsSeen&&!newsTest&&newsAlertsOn()&&!plugins.XianNews)notifyNews(n-newsSeen,null);
+ newsSeen=n;
+}
+async function notifyNews(added,title,delay=0){
+ if(!native||!LN||!await ensureNotifications())return false;
+ await LN.schedule({notifications:[{id:9100+Math.floor(Math.random()*800),channelId:'aion-news',title:title||(added===1?'New AION 2 post':added+' new AION 2 posts'),body:'Tap to open News & Patchnotes.',smallIcon:'ic_stat_xian',extra:{page:'news'},schedule:{at:new Date(Date.now()+delay),allowWhileIdle:true}}]});
+ return true;
+}
+const newsBadgeSource=new MutationObserver(updateNewsBadges);
+function watchNewsBadge(){const b=document.getElementById('newsNavBadge');if(b&&!b.dataset.mobileWatched){b.dataset.mobileWatched='1';newsBadgeSource.observe(b,{attributes:true,childList:true,characterData:true,subtree:true})}updateNewsBadges()}
+setTimeout(watchNewsBadge,800);
+plugins.XianNews?.takePending?.().then(r=>{if(r?.page)go(r.page)}).catch(()=>{});
+document.addEventListener('resume',()=>plugins.XianNews?.takePending?.().then(r=>{if(r?.page)go(r.page)}).catch(()=>{}));
+if(newsAlertsOn())plugins.XianNews?.configure?.({enabled:true}).catch(()=>{});
+LN?.addListener?.('localNotificationActionPerformed',e=>{const page=e?.notification?.extra?.page;if(page)go(page)});setInterval(watchNewsBadge,30000);
+async function toggleNewsAlerts(){
+ if(newsAlertsOn()){localStorage.setItem(NEWS_ALERTS_KEY,'off');plugins.XianNews?.configure?.({enabled:false}).catch?.(()=>{});showDialog('News alerts off','You will no longer get a phone notification for new AION 2 news.');return}
+ if(native&&!await ensureNotifications()){showDialog('Notifications are off','Allow notifications for XIAN Companion in Android settings first.');return}
+ localStorage.setItem(NEWS_ALERTS_KEY,'on');
+ const bg=plugins.XianNews?await plugins.XianNews.configure({enabled:true}).then(()=>true,()=>false):false;
+ showDialog('News alerts on',bg?'You get a notification when a new AION 2 post appears, also when the app is closed. Android checks about every 30 minutes.':'You get a notification when a new AION 2 post appears while the app is open. Background alerts come with the next app install.');
+}
+async function testNewsAlert(){
+ newsTest=3;updateNewsBadges();setTimeout(()=>{newsTest=0;updateNewsBadges()},20000);
+ const sent=await notifyNews(1,'[Test] New patch notes',5000).catch(()=>false);
+ showDialog('Test news alert','The red dots now show 3 unread for 20 seconds.'+(sent?'\n\nA test notification arrives in about 5 seconds; close the app to see it in the notification bar.':native?'\n\nAllow notifications for XIAN Companion to get the test notification.':''));
 }
 window.XianMobile={checkForUpdate,testNotification,openSheet,closeSheet,go,swipeToClose,openMenuEditor};
 

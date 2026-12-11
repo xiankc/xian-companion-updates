@@ -12,7 +12,9 @@
  raw=raw.replace(/\[url(?:=([^\]]+))?\]([\s\S]*?)\[\/url\]/gi,(_,href,label)=>{const h=url(href||label);return token(h?'<a href="'+escape(h)+'" target="_blank" rel="noopener">'+escape(label)+'</a>':escape(label))});
  raw=raw.replace(/\[previewyoutube=([a-z0-9_-]{11})(?:;[^\]]*)?\]([\s\S]*?)\[\/previewyoutube\]/gi,(_,id,label)=>token('<a class="news-reader-video" href="https://www.youtube.com/watch?v='+id+'" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/'+id+'/hqdefault.jpg" alt="" loading="lazy"><span>'+escape(label||'Watch video')+'</span></a>'));
  html=escape(raw);const tags={h1:'h2',h2:'h3',h3:'h4',b:'strong',i:'em',u:'u',strike:'s',quote:'blockquote',code:'pre',list:'ul',olist:'ol',table:'table',tr:'tr',th:'th',td:'td'};
- html=html.replace(/\[(\/?)(h[1-3]|b|i|u|strike|quote|code|list|olist|table|tr|th|td)(?:\s[^\]]*)?\]/gi,(_,close,tag)=>'<'+close+tags[tag.toLowerCase()]+'>').replace(/\[\*\]/g,'<li>').replace(/\[hr\]/gi,'<hr>').replace(/\[\/?p\]/gi,'<br>').replace(/\[\/?(?:center|noparse)\]/gi,'').replace(/\n/g,'<br>');
+ html=html.replace(/\[(\/?)(h[1-3]|b|i|u|strike|quote|code|list|olist|table|tr|th|td)(?:\s[^\]]*)?\]/gi,(_,close,tag)=>'<'+close+tags[tag.toLowerCase()]+'>').replace(/\[\*\]/g,'<li>').replace(/\[\/\*\]/g,'</li>').replace(/\[hr\]/gi,'<hr>').replace(/\[\/?p\]/gi,'<br>').replace(/\[\/?(?:center|noparse)\]/gi,'').replace(/\n/g,'<br>');
+ // Steam lists put each [*] on its own line: drop the line breaks around list tags so bullets sit next to their text.
+ html=html.replace(/(<(?:ul|ol|li)>)(?:\s*<br>)+/gi,(_,t)=>t).replace(/(?:<br>\s*)+(<\/?(?:ul|ol|li)>)/gi,(_,t)=>t);
  for(const [id,value]of embeds)html=html.split(id).join(value);
  html=html.replace(/\[\/?carousel\]/gi,'').replace(/(<\/?(?:table|thead|tbody|tr)[^>]*>)(?:\s*<br>)+/gi,'$1');}
  html=html.replace(/<table>/gi,'<div class="news-table-wrap" tabindex="0" aria-label="Article table"><table>').replace(/<\/table>/gi,'</table></div>');

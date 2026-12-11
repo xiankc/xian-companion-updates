@@ -133,6 +133,30 @@ function compactLayouts(){
 }
 
 /* Checklist: characters side by side in one row that scrolls sideways. */
+/* News cards: the first picture of each post as a cover, read from the same public news feed. */
+let newsCovers=null,newsCoverLoad=null;
+function newsCoverMap(){
+ if(newsCovers||newsCoverLoad)return newsCovers;
+ newsCoverLoad=fetch('news-api.php').then(r=>r.json()).then(j=>{
+  const map=new Map();
+  for(const it of j.items||[]){const c=String(it.content||'');const m=c.match(/\[img[^\]]*?src\s*=\s*["']?([^"'\]\s]+)|\[img\]\s*([^\[\s]+)\s*\[\/img\]|<img[^>]+src=["']([^"']+)/i);const src=m&&window.XianAppNews?.url(m[1]||m[2]||m[3]);if(src)map.set(String(it.title||'').trim(),src)}
+  newsCovers=map;tidyNews();
+ }).catch(()=>{newsCoverLoad=null});
+ return null;
+}
+function tidyNews(){
+ const page=$('#news');if(!page||!$('#newsFeed>.news-item',page))return;
+ // Steam escapes square brackets in summaries; show them plainly.
+ for(const p of $$('#newsFeed>.news-item>p',page))if(p.textContent.includes('\\['))p.textContent=p.textContent.replace(/\\(?=[\[\]])/g,'');
+ const map=newsCoverMap();if(!map)return;
+ for(const card of $$('#newsFeed>.news-item',page)){
+  if(card.querySelector('.mobile-news-cover'))continue;
+  const src=map.get(card.querySelector('h3')?.textContent.trim()||'');if(!src)continue;
+  const box=el('div','mobile-news-cover'),img=el('img');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{box.hidden=true};img.src=src;box.append(img);
+  card.querySelector('.news-item-top')?.before(box);
+ }
+}
+
 function tidyChecklist(){
  const tabs=$('#checklist .rr-tabs');if(!tabs||tabs.dataset.mobileReady)return;
  tabs.dataset.mobileReady='1';
@@ -183,6 +207,8 @@ function openHomeEditor(){
  if(!$('#overview')?.classList.contains('active'))window.XianMobile?.go?.('overview');
  const back=el('div','mobile-sheet-backdrop mobile-home-editor'),sheet=el('section','mobile-home-sheet');sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Edit Home');
  const head=el('div','mobile-home-sheet-head');head.append(el('div','mobile-sheet-grip'),el('h2','','Edit Home'),el('p','mobile-home-hint','Switch cards on or off, move them with the arrows, and pick half or full width.'));
+ const bannerBtn=el('button','mobile-banner-entry');bannerBtn.type='button';bannerBtn.innerHTML='<span class="mobile-banner-entry-icon" aria-hidden="true"></span><span><b>Home banner</b><small>Photo, position, look and animation</small></span><i aria-hidden="true">›</i>';
+ bannerBtn.onclick=()=>{close();openBannerEditor()};head.append(bannerBtn);
  const list=el('div','mobile-home-list');
  const foot=el('div','mobile-home-foot');const reset=el('button','mobile-text-button mobile-home-reset','Reset layout');reset.type='button';const done=el('button','mobile-done','Done');done.type='button';foot.append(reset,done);
  sheet.append(head,list,foot);document.body.append(back,sheet);
@@ -221,6 +247,72 @@ function confirmBox(title,text,label,run){
  back.dataset.mobileClosable='';back.addEventListener('mobile-close',close);no.focus();
 }
 window.XianMobileEditHome=openHomeEditor;window.XianMobileConfirm=confirmBox;
+/* Home banner editor: the owner edits the real banner on Home. A panel above the bottom
+   menu has folding sections (photo, position, look, animation). Save keeps the changes,
+   Cancel puts everything back. Photos come from the PC app via the public snapshot. */
+const SERVER_URL=String(window.XIAN_MOBILE?.server||'').replace(/\/$/,'');
+const absUrl=u=>/^https?:/i.test(u)?u:SERVER_URL+'/'+String(u).replace(/^\//,'');
+async function bannerPhotos(){try{const j=await(await fetch('companion-public-state.php?_='+Date.now())).json();return (j.snapshot?.bannerPhotos||[]).slice(0,5)}catch{return []}}
+async function storeBannerImage(key,blob){
+ const d=await new Promise((res,rej)=>{const r=indexedDB.open('xian-dashboard-images',1);r.onupgradeneeded=()=>r.result.createObjectStore('images');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+ await new Promise((res,rej)=>{const t=d.transaction('images','readwrite');t.objectStore('images').put(blob,key);t.oncomplete=res;t.onerror=()=>rej(t.error)});
+}
+function openBannerEditor(){
+ const live=window.XianBrandingLive,hero=$('.hero');if(!live||!hero||$('.mobile-banner-panel'))return;
+ if(!$('#overview')?.classList.contains('active'))window.XianMobile?.go?.('overview');
+ scrollTo({top:0,behavior:'smooth'});
+ const themes=(live.prefs.bannerThemes??={}),theme=(themes.dark??={}),before=JSON.parse(JSON.stringify(theme));
+ const fxIds=['heroEffectsEnabled','heroEffectsSpeed','heroEffectsOpacity','heroRibbonOpacity'],fxInput=id=>document.getElementById(id);
+ const fxBefore=fxIds.map(id=>{const i=fxInput(id);return i?(i.type==='checkbox'?i.checked:i.value):null});
+ const setFx=(id,val)=>{const i=fxInput(id);if(!i)return;if(i.type==='checkbox')i.checked=val;else i.value=val;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))};
+ const p=live.prefs,val=()=>({zoom:theme.heroZoom??p.heroZoom??1,x:theme.heroX??p.heroX??50,y:theme.heroY??p.heroY??50,opacity:theme.heroOpacity??p.heroOpacity??.72,fade:(theme.heroFade??p.heroFade)!==false});
+ const apply=()=>live.branding.apply();
+ document.documentElement.classList.add('mobile-banner-editing');
+ const panel=el('section','mobile-banner-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Edit banner');
+ const head=el('div','mobile-banner-head');head.append(el('div','mobile-sheet-grip'),el('h2','','Edit banner'),el('p','mobile-home-hint','Drag the photo on the banner to move it.'));
+ const body=el('div','mobile-banner-body');
+ const section=(title,open)=>{const d=el('details','mobile-banner-section');d.open=!!open;d.append(el('summary','',title));body.append(d);return d};
+ const slider=(label,min,max,step,get,set,fmt)=>{const row=el('label','mobile-slider'),top=el('span','mobile-slider-top'),out=el('b'),r=el('input');top.append(el('span','',label),out);r.type='range';r.min=min;r.max=max;r.step=step;
+  const show=()=>{out.textContent=fmt(Number(r.value))};r.value=get();show();r.oninput=()=>{set(Number(r.value));show()};row.append(top,r);row.sync=()=>{r.value=get();show()};return row};
+ const toggle=(label,get,set)=>{const row=el('label','mobile-toggle-row'),cb=el('input');cb.type='checkbox';cb.className='app-switch';cb.checked=get();cb.onchange=()=>set(cb.checked);row.append(el('span','',label),cb);return row};
+ // Photo: default art plus the newest PC banner photos.
+ const photo=section('Photo',true),strip=el('div','mobile-banner-thumbs');photo.append(strip,el('p','mobile-banner-note','Your newest banner photos from the PC app. Add or change them in the PC app.'));
+ const thumb=(src,label,pick,active)=>{const b=el('button','mobile-banner-thumb');b.type='button';b.setAttribute('aria-label',label);const img=el('img');img.alt='';img.loading='lazy';img.src=src;b.append(img);b.classList.toggle('active',!!active);
+  b.onclick=async()=>{if(b.classList.contains('loading'))return;$$('.mobile-banner-thumb',strip).forEach(x=>x.classList.remove('active'));b.classList.add('active','loading');try{await pick()}catch{b.classList.remove('active')}finally{b.classList.remove('loading')}};strip.append(b);return b};
+ thumb('assets/xian-character.jpg','Default banner',async()=>{theme.heroImageKey='default';await live.branding.reload();apply()},theme.heroImageKey==='default');
+ bannerPhotos().then(list=>{if(!list.length)strip.append(el('span','mobile-banner-empty','No PC photos yet'));
+  for(const ph of list){const url=absUrl(ph.url),key='hero-phone-'+String(ph.id).replace(/[^\w-]/g,'');thumb(url,'Banner photo',async()=>{const blob=await(await fetch(url)).blob();if(!/^image\//.test(blob.type))throw new Error('not an image');await storeBannerImage(key,blob);theme.heroImageKey=key;await live.branding.reload();apply()},theme.heroImageKey===key)}});
+ // Position
+ const pos=section('Position');
+ const zoom=slider('Zoom',1,3,.05,()=>val().zoom,x=>{theme.heroZoom=x;apply()},x=>Math.round(x*100)+'%');
+ const center=el('button','mobile-chip-button','Center photo');center.type='button';center.onclick=()=>{theme.heroX=50;theme.heroY=50;theme.heroZoom=1;zoom.sync();apply()};
+ pos.append(zoom,center);
+ // Look
+ const look=section('Look');
+ look.append(slider('Photo visibility',.1,1,.02,()=>val().opacity,x=>{theme.heroOpacity=x;apply()},x=>Math.round(x*100)+'%'),toggle('Soft fade on the left',()=>val().fade,on=>{theme.heroFade=on;apply()}));
+ // Animation: drives the same controls as the settings page, so both stay in step.
+ const anim=section('Animation');
+ if(fxInput('heroEffectsEnabled'))anim.append(toggle('Animated effects',()=>fxInput('heroEffectsEnabled').checked,on=>setFx('heroEffectsEnabled',on)));
+ if(fxInput('heroEffectsSpeed'))anim.append(slider('Speed',.25,2,.25,()=>Number(fxInput('heroEffectsSpeed').value),x=>setFx('heroEffectsSpeed',x),x=>x+'×'));
+ if(fxInput('heroEffectsOpacity'))anim.append(slider('Sparkles',0,.6,.02,()=>Number(fxInput('heroEffectsOpacity').value),x=>setFx('heroEffectsOpacity',x),x=>Math.round(x/.6*100)+'%'));
+ if(fxInput('heroRibbonOpacity'))anim.append(slider('Light waves',0,1,.01,()=>Number(fxInput('heroRibbonOpacity').value),x=>setFx('heroRibbonOpacity',x),x=>Math.round(x*100)+'%'));
+ const foot=el('div','mobile-home-foot'),cancel=el('button','mobile-text-button mobile-home-reset','Cancel'),save=el('button','mobile-done','Save');cancel.type=save.type='button';foot.append(cancel,save);
+ panel.append(head,body,foot);document.body.append(panel);
+ // Drag on the banner moves the photo; one finger only.
+ let drag=null;
+ const down=e=>{if(!e.isPrimary||e.target.closest('a,button,input'))return;const v=val();drag={x:e.clientX,y:e.clientY,v,w:hero.clientWidth,h:hero.clientHeight};hero.setPointerCapture?.(e.pointerId)};
+ const move=e=>{if(!drag)return;e.preventDefault();const f=100/drag.v.zoom;theme.heroX=Math.round(Math.max(0,Math.min(100,drag.v.x-(e.clientX-drag.x)/drag.w*f))*10)/10;theme.heroY=Math.round(Math.max(0,Math.min(100,drag.v.y-(e.clientY-drag.y)/drag.h*f))*10)/10;apply()};
+ const up=()=>{drag=null};
+ hero.addEventListener('pointerdown',down);hero.addEventListener('pointermove',move);hero.addEventListener('pointerup',up);hero.addEventListener('pointercancel',up);
+ const close=()=>{hero.removeEventListener('pointerdown',down);hero.removeEventListener('pointermove',move);hero.removeEventListener('pointerup',up);hero.removeEventListener('pointercancel',up);panel.remove();document.documentElement.classList.remove('mobile-banner-editing');document.removeEventListener('keydown',esc)};
+ const restore=async()=>{for(const k of Object.keys(theme))delete theme[k];Object.assign(theme,before);fxIds.forEach((id,n)=>{if(fxBefore[n]!=null)setFx(id,fxBefore[n])});await live.branding.reload().catch(()=>{});apply()};
+ cancel.onclick=async()=>{await restore();close()};
+ save.onclick=()=>{live.save('Phone banner');close()};
+ const esc=e=>{if(e.key==='Escape'&&!$('.mobile-confirm'))cancel.onclick()};document.addEventListener('keydown',esc);
+ panel.dataset.mobileClosable='';panel.addEventListener('mobile-close',()=>cancel.onclick());
+}
+window.XianMobileEditBanner=openBannerEditor;
+
 function setupHomeEditor(){
  const page=$('#overview');if(!page)return;applyHome();
  const head=$(':scope>.section-head',page);if(!head||$('.mobile-home-edit',head))return;
@@ -262,7 +354,7 @@ function setupMapTouch(){
 }
 
 /* Run after the shared pages render, and again when they change. */
-const tidy=later(()=>{compactLayouts();clockDividers();setupHomeEditor();tidySettings();addTimerSwitches();relabelBossStates();tidyChecklist();setupChecklistResets();setupGuides();setupMapTouch()});
+const tidy=later(()=>{compactLayouts();clockDividers();setupHomeEditor();tidySettings();addTimerSwitches();relabelBossStates();tidyChecklist();tidyNews();setupChecklistResets();setupGuides();setupMapTouch()});
 new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true,characterData:true});
 addEventListener('hashchange',tidy);tidy();
 refreshBossFeed();setInterval(refreshBossFeed,60000);
