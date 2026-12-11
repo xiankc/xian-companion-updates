@@ -201,6 +201,13 @@ function setupHomeEditor(){
  b.setAttribute('aria-label','Edit Home');b.onclick=openHomeEditor;head.append(b);
 }
 
+/* Home clocks: real divider elements between the times, so each sits centred in its gap. */
+function clockDividers(){
+ const strip=$('.hero .hero-clock-strip');if(!strip)return;
+ const cards=$$(':scope>.clock-card',strip);
+ cards.slice(1).forEach(c=>{if(!c.previousElementSibling?.classList.contains('mobile-clock-divider'))c.before(el('span','mobile-clock-divider'))});
+}
+
 /* Map: pinch with two fingers to zoom (sent to the map's own wheel zoom), one finger pans.
    Desktop-only map tools (live pointer, prediction, follow) are hidden on the phone. */
 function setupMapTouch(){
@@ -228,7 +235,7 @@ function setupMapTouch(){
 }
 
 /* Run after the shared pages render, and again when they change. */
-const tidy=later(()=>{compactLayouts();setupHomeEditor();tidySettings();addTimerSwitches();relabelBossStates();tidyChecklist();setupChecklistResets();setupGuides();setupMapTouch()});
+const tidy=later(()=>{compactLayouts();clockDividers();setupHomeEditor();tidySettings();addTimerSwitches();relabelBossStates();tidyChecklist();setupChecklistResets();setupGuides();setupMapTouch()});
 new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true,characterData:true});
 addEventListener('hashchange',tidy);tidy();
 refreshBossFeed();setInterval(refreshBossFeed,60000);

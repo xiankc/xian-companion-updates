@@ -267,3 +267,18 @@ html[data-mobile-app] #guides .gd-nav>*{flex:none}
 html[data-mobile-app] #guides .gd-nav>.gd-nav-list{flex:1 1 auto;min-height:0;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;padding:0 4px 8px 0!important;margin:0!important;scrollbar-width:thin;scrollbar-color:#373737 transparent}
 html[data-mobile-app] .mobile-timers-empty{display:none}
 html[data-mobile-app] .mobile-timers-empty.is-shown{display:block}
+
+/* Home clocks: dividers centred between the three times, strip a little lower */
+html[data-mobile-app] .hero .hero-clock-strip{display:flex!important;justify-content:space-between!important;align-items:center!important;grid-template-columns:none!important}
+html[data-mobile-app] .hero .hero-clock-strip .clock-card{flex:0 0 auto!important;border-left:0!important;padding:0!important}
+html[data-mobile-app] .hero .hero-clock-strip .clock-value{margin-top:7px!important}
+html[data-mobile-app] .hero .mobile-clock-divider{flex:none;width:1px;height:30px;background:rgba(255,255,255,.12)}
+html[data-mobile-app] .hero .hero-copy{padding-bottom:12px!important}
+
+/* Rank pill: "KDA:" and "RANK POINTS:" right-aligned, close to their numbers */
+html[data-mobile-app] .hero .hero-abyss-stats{display:grid!important;row-gap:3px!important;justify-items:end}
+html[data-mobile-app] .hero .hero-abyss-stats>span{display:flex!important;align-items:baseline;justify-content:flex-end;gap:0!important;font-size:0!important;letter-spacing:0!important}
+html[data-mobile-app] .hero .hero-abyss-stats>span::before{margin-right:5px;font-size:9.5px;letter-spacing:.06em;color:rgba(255,255,255,.72);white-space:nowrap}
+html[data-mobile-app] .hero .hero-abyss-stats>span:nth-child(1)::before{content:'KDA:'}
+html[data-mobile-app] .hero .hero-abyss-stats>span:nth-child(2)::before{content:'RANK POINTS:'}
+html[data-mobile-app] .hero .hero-abyss-stats>span>b{white-space:nowrap}
