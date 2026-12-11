@@ -49,6 +49,15 @@ window.XianHomeKeys=(()=>{
   render();
   window.setTimeout?.(onReset,day-((Date.now()-resetOffset)%day));
  }
+ // Read-only server snapshot (website and phone). Only newer readings replace what is shown.
+ function acceptSynced(s){
+  if(s?.character!=='XIAN'||String(s.serverId)!=='1316'||s.region!=='eu')return;
+  const inv=s.inventory,at=Date.parse(inv?.observedAt);
+  if(count(inv?.cubeKeys)&&at>Math.max(cube?.at||0,cube?.uncertainAt||0))cube={keys:inv.cubeKeys,at,partial:!!inv.partial};
+  const t=s.tickets?.shugo,tAt=Date.parse(t?.observedAt);
+  if(count(t?.count)&&count(t.bonus)&&tAt>(shugo?.at||0))shugo={count:t.count,extra:t.bonus,at:tAt};
+  render();
+ }
  document.addEventListener?.('visibilitychange',render);
- onReset();return {eligible,currentShugo,projectShugo};
+ onReset();return {eligible,currentShugo,projectShugo,acceptSynced};
 })();

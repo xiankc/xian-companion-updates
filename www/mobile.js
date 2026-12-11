@@ -57,6 +57,7 @@ function renderSheet(){
  if(settings&&visible(settings))list.append(row('Settings','url("assets/menu/settings.svg")',()=>{closeSheet();settings.click()}));
  const phone=el('div','mobile-sheet-list mobile-sheet-phone');
  phone.append(el('h3','mobile-sheet-heading','Phone'));
+ phone.append(row('Edit Home','url("assets/menu/settings.svg")',()=>{closeSheet();window.XianMobileEditHome?.()},'Order, size, show or hide'));
  phone.append(row('Test notification','url("assets/menu/calendar-clock.svg")',()=>{closeSheet();testNotification()},'Kashapa · in 5 sec'));
  phone.append(row('Check for updates','url("assets/menu/activity.svg")',()=>{closeSheet();checkForUpdate(true)},'App '+cfg.appVersion+(cfg.webVersion?' · pages '+cfg.webVersion.slice(6,8)+'-'+cfg.webVersion.slice(4,6)+' '+cfg.webVersion.slice(8,10)+':'+cfg.webVersion.slice(10,12):'')));
  sheet.append(list,phone);
@@ -123,7 +124,7 @@ async function testNotification(){
   showDialog('Test notification set','You will get a Kashapa reminder in about 5 seconds. You can close the app to see it in the notification bar.'+(exact?'':'\n\nExact alarms are off, so Android may deliver timers a little late.'),exact?[]:[{label:'Allow exact alarms',primary:true,run:()=>LN.changeExactNotificationSetting?.()}]);
  }catch(e){showDialog('Notification failed',String(e?.message||e))}
 }
-window.XianMobile={checkForUpdate,testNotification,openSheet,closeSheet};
+window.XianMobile={checkForUpdate,testNotification,openSheet,closeSheet,go};
 
 // Android back button: close the sheet or dialog first, then go back through pages.
 plugins.App?.addListener?.('backButton',({canGoBack})=>{

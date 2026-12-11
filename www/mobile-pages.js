@@ -43,12 +43,22 @@ function renderTimers(){
  const items=all.filter(i=>tab==='all'?!hidden.has(i.id):i.kind===tab).sort((a,b)=>timerSeconds(a.next)-timerSeconds(b.next));
  const keep=new Set(items.map(i=>i.id));
  for(const [id,row]of timerState.rows)if(!keep.has(id)){row.remove();timerState.rows.delete(id)}
+ // Home's event rows already know how long an open event has left; reuse that for live rows.
+ const home=new Map([...document.querySelectorAll('#overview .home-event-row')].map(r=>[r.querySelector('.event-name')?.textContent.trim(),r]));
+ const nextIndex=items.findIndex(i=>timerSeconds(i.next)>=0);
  items.forEach((item,index)=>{
   let row=timerState.rows.get(item.id);if(!row){row=timerRow(item);timerState.rows.set(item.id,row)}
   const img=row.querySelector('img');if(item.img&&img.getAttribute('src')!==item.img)img.src=item.img;
   row.querySelector('.event-name').textContent=item.name;
-  const live=timerSeconds(item.next)<0,state=row.querySelector('.event-state'),time=row.querySelector('b');
-  state.hidden=!live;state.textContent=live?'NOW':'';time.textContent=live?'Live':item.next;time.classList.toggle('timer-active',live);row.classList.toggle('join-now',live);
+  const secs=timerSeconds(item.next),live=secs<0,upNext=index===nextIndex,src=home.get(item.name);
+  const state=row.querySelector('.event-state'),time=row.querySelector('b');
+  let progress='';
+  if(live){state.textContent=src?.querySelector('.event-state')?.textContent.trim()||'NOW';time.textContent=src?.querySelector('b')?.textContent.trim()||'Live';progress=src?.style.getPropertyValue('--event-progress')||'100%'}
+  else if(upNext){state.textContent='UP NEXT';time.textContent=item.next;progress=Math.max(4,Math.min(100,(1-secs/3600)*100)).toFixed(1)+'%'}
+  else{state.textContent='';time.textContent=item.next}
+  state.hidden=!state.textContent;time.classList.toggle('timer-active',live||upNext);
+  row.classList.toggle('join-now',live);row.classList.toggle('up-next',upNext);row.classList.toggle('has-progress',!!progress);
+  if(progress)row.style.setProperty('--timer-progress',progress);else row.style.removeProperty('--timer-progress');
   const bell=row.querySelector('button'),on=!!item.sw?.checked;bell.classList.toggle('is-enabled',on);bell.setAttribute('aria-pressed',String(on));bell.setAttribute('aria-label',(on?'Disable':'Enable')+' alert for '+item.name);
   if(list.children[index]!==row)list.insertBefore(row,list.children[index]||null);
  });
@@ -164,36 +174,53 @@ function setupChecklistResets(){
 
 /* Home: simple phone editor. All Home cards share one two-column grid on the phone, so any
    card can be shown, hidden or moved up and down. Saved on this phone only. */
-const HOME_KEY=window.XianMobileHome.key,readHome=window.XianMobileHome.read,homeItems=window.XianMobileHome.items,applyHome=window.XianMobileHome.apply;
-const homeLabels={'charged-energy':'Charged Energy','basic-energy':'Odyle Energy','home-cube-keys':'Hidden Cube Keys','home-shugo-keys':'Shugo Festival Keys','arcana-progress':'Arcana Cards owned','gather-pick':'Gathering pick','server-status':'Server status','event-timers':'Event Timers','field-bosses':'Field Bosses','quick-trackers':'Progress trackers','reserve-mode':'Reserve mode','season-countdown':'Season countdown'};
-const homeLabel=n=>homeLabels[n.dataset.layoutItem]||n.querySelector('.stat-label,.card-title,h3')?.textContent.trim().replace(/\s+/g,' ')||n.dataset.layoutItem;
+const HOME_KEY=window.XianMobileHome.key,readHome=window.XianMobileHome.read,homeItems=window.XianMobileHome.items,applyHome=window.XianMobileHome.apply,homeKey=window.XianMobileHome.keyOf,homeWide=window.XianMobileHome.isWide;
+const homeLabels={'charged-energy':'Charged Energy','basic-energy':'Odyle Energy','home-cube-keys':'Hidden Cube Keys','home-shugo-keys':'Shugo Festival Keys','arcana-progress':'Arcana Cards owned','gather-pick':'Gathering pick','server-status':'Server status','event-timers':'Event Timers','field-bosses':'Field Bosses','reserve-mode':'Reserve mode','season-countdown':'Season countdown','overview-arcana-0':'Arcana tracker','overview-nightmare-0':'Nightmare tracker','overview-ascension-trial-0':'Ascension Trial tracker','overview-daily-dungeon-0':'Daily Dungeon tracker'};
+const homeLabel=n=>homeLabels[homeKey(n)]||n.querySelector('.stat-label,.card-title,h3')?.textContent.trim().replace(/\s+/g,' ')||homeKey(n);
+const sizeIcon=wide=>'<svg viewBox="0 0 24 16" aria-hidden="true">'+(wide?'<rect x="2" y="3" width="20" height="10" rx="2"/>':'<rect x="2" y="3" width="9" height="10" rx="2"/><rect x="13" y="3" width="9" height="10" rx="2" class="ghost"/>')+'</svg>';
 function openHomeEditor(){
  if($('.mobile-home-editor'))return;
- const back=el('div','mobile-sheet-backdrop mobile-home-editor'),sheet=el('section','mobile-sheet open mobile-home-sheet');sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Edit Home');
- const head=el('div','mobile-home-sheet-head');head.append(el('h2','','Edit Home'));
- const reset=el('button','mobile-text-button','Reset');reset.type='button';const done=el('button','btn','Done');done.type='button';head.append(reset,done);
- const hint=el('p','mobile-home-hint','Switch cards on or off. Use the arrows to move a card up or down.');
- const list=el('div','mobile-home-list');sheet.append(head,hint,list);document.body.append(back,sheet);
- const byKey=new Map(homeItems().map(n=>[n.dataset.layoutItem,n]));
- const save=(order,hidden)=>{localStorage.setItem(HOME_KEY,JSON.stringify({order,hidden}));applyHome();draw()};
+ if(!$('#overview')?.classList.contains('active'))window.XianMobile?.go?.('overview');
+ const back=el('div','mobile-sheet-backdrop mobile-home-editor'),sheet=el('section','mobile-home-sheet');sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Edit Home');
+ const head=el('div','mobile-home-sheet-head');head.append(el('h2','','Edit Home'),el('p','mobile-home-hint','Switch cards on or off, move them with the arrows, and pick half or full width.'));
+ const list=el('div','mobile-home-list');
+ const foot=el('div','mobile-home-foot');const reset=el('button','mobile-text-button mobile-home-reset','Reset layout');reset.type='button';const done=el('button','mobile-done','Done');done.type='button';foot.append(reset,done);
+ sheet.append(head,list,foot);document.body.append(back,sheet);
+ const byKey=new Map(homeItems().map(n=>[homeKey(n),n]));
+ const save=(order,hidden,size)=>{localStorage.setItem(HOME_KEY,JSON.stringify({order,hidden,size}));draw()};
  const draw=()=>{
-  const state=readHome(),order=applyHome();list.replaceChildren();
+  const state=readHome(),order=applyHome(),top=list.scrollTop;list.replaceChildren();
   order.forEach((k,i)=>{
    const node=byKey.get(k);if(!node)return;
    const row=el('div','mobile-home-row'),name=el('span','',homeLabel(node));
+   const wide=homeWide(k,state.size),size=el('button','mobile-size');size.type='button';size.innerHTML=sizeIcon(wide)+'<b>'+(wide?'Full':'Half')+'</b>';
+   size.setAttribute('aria-label',name.textContent+': '+(wide?'full width, tap for half':'half width, tap for full'));
+   size.onclick=()=>save(order,state.hidden,{...state.size,[k]:wide?'half':'full'});
    const up=el('button','mobile-arrow','↑'),down=el('button','mobile-arrow','↓');up.type=down.type='button';
    up.setAttribute('aria-label','Move '+name.textContent+' up');down.setAttribute('aria-label','Move '+name.textContent+' down');up.disabled=i===0;down.disabled=i===order.length-1;
-   const move=d=>{const o=[...order];[o[i],o[i+d]]=[o[i+d],o[i]];save(o,state.hidden)};up.onclick=()=>move(-1);down.onclick=()=>move(1);
+   const move=d=>{const o=[...order];[o[i],o[i+d]]=[o[i+d],o[i]];save(o,state.hidden,state.size)};up.onclick=()=>move(-1);down.onclick=()=>move(1);
    const sw=el('input');sw.type='checkbox';sw.className='app-switch';sw.checked=!state.hidden.includes(k);sw.setAttribute('aria-label','Show '+name.textContent);
-   sw.onchange=()=>save(order,sw.checked?state.hidden.filter(x=>x!==k):[...state.hidden,k]);
-   row.classList.toggle('is-off',!sw.checked);row.append(sw,name,up,down);list.append(row);
+   sw.onchange=()=>save(order,sw.checked?state.hidden.filter(x=>x!==k):[...state.hidden,k],state.size);
+   row.classList.toggle('is-off',!sw.checked);row.append(sw,name,size,up,down);list.append(row);
   });
+  list.scrollTop=top;
  };
  draw();
- const close=()=>{back.remove();sheet.remove();document.removeEventListener('keydown',esc)};const esc=e=>{if(e.key==='Escape')close()};
- reset.onclick=()=>{localStorage.removeItem(HOME_KEY);applyHome();draw()};done.onclick=close;back.onclick=close;document.addEventListener('keydown',esc);
+ const close=()=>{back.remove();sheet.remove();document.removeEventListener('keydown',esc)};const esc=e=>{if(e.key==='Escape'&&!$('.mobile-confirm'))close()};
+ reset.onclick=()=>confirmBox('Reset Home layout?','All cards come back in their original order and width. This cannot be undone.','Reset',()=>{localStorage.removeItem(HOME_KEY);draw()});
+ done.onclick=close;back.onclick=close;document.addEventListener('keydown',esc);
  sheet.dataset.mobileClosable='';sheet.addEventListener('mobile-close',close);
 }
+/* Small confirm dialog for actions that cannot be undone. */
+function confirmBox(title,text,label,run){
+ const back=el('div','mobile-dialog-backdrop mobile-confirm'),box=el('div','mobile-dialog');box.setAttribute('role','alertdialog');
+ box.append(el('h2','',title));const body=el('div','mobile-dialog-body');body.append(el('p','',text));box.append(body);
+ const row=el('div','mobile-dialog-actions'),no=el('button','btn','Cancel'),yes=el('button','btn mobile-danger',label);no.type=yes.type='button';row.append(no,yes);box.append(row);back.append(box);document.body.append(back);
+ const close=()=>{back.remove();document.removeEventListener('keydown',key,true)};const key=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+ no.onclick=close;yes.onclick=()=>{close();run()};back.addEventListener('click',e=>{if(e.target===back)close()});document.addEventListener('keydown',key,true);
+ back.dataset.mobileClosable='';back.addEventListener('mobile-close',close);no.focus();
+}
+window.XianMobileEditHome=openHomeEditor;
 function setupHomeEditor(){
  const page=$('#overview');if(!page)return;applyHome();
  const head=$(':scope>.section-head',page);if(!head||$('.mobile-home-edit',head))return;

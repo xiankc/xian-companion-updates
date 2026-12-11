@@ -46,34 +46,46 @@ document.addEventListener('click',e=>{const a=e.target instanceof Element&&e.tar
 // Edit Home. Applied while the page loads so the desktop layout never flashes first.
 const HOME_KEY='xian.mobile.home.layout';
 const HOME_WIDE=new Set(['gather-pick','server-status','event-timers','field-bosses','quick-trackers']);
-const readHome=()=>{try{const v=JSON.parse(localStorage.getItem(HOME_KEY));return {order:Array.isArray(v?.order)?v.order:[],hidden:Array.isArray(v?.hidden)?v.hidden:[]}}catch{return {order:[],hidden:[]}}};
+// Saved layout: order, hidden cards and per-card width ("half" or "full").
+// The four progress trackers are separate cards on the phone; an older saved layout that
+// still names the whole "quick-trackers" block is expanded to those four in its place.
+const TRACKERS=['overview-arcana-0','overview-nightmare-0','overview-ascension-trial-0','overview-daily-dungeon-0'];
+const readHome=()=>{let v;try{v=JSON.parse(localStorage.getItem(HOME_KEY))}catch{}
+ const expand=l=>(Array.isArray(l)?l:[]).flatMap(k=>k==='quick-trackers'?TRACKERS:[k]);
+ return {order:expand(v?.order),hidden:expand(v?.hidden),size:v?.size&&typeof v.size==='object'?v.size:{}}};
+const keyOf=n=>n.dataset.layoutItem||n.dataset.editKey;
+const isWide=(k,size)=>size[k]?size[k]==='full':HOME_WIDE.has(k)||TRACKERS.includes(k);
+function unfit(box,kids){
+ if(box.dataset.layoutManual==='true')return;box.dataset.layoutManual='true';
+ for(const p of ['display','grid-template-columns','grid-template-areas','align-items','gap'])box.style.removeProperty(p);
+ for(const c of kids)for(const p of ['grid-column','grid-row','grid-area','margin'])c.style.removeProperty(p);
+}
 function homeItems(){
  const page=document.getElementById('overview');if(!page)return [];
  const items=[];
  for(const child of page.children){
   if(!child.dataset.layoutItem)continue;
-  const inner=[...child.children].filter(c=>c.dataset.layoutItem);
-  if(!child.matches('.card')&&inner.length){
-   if(child.dataset.layoutManual!=='true'){child.dataset.layoutManual='true';for(const p of ['display','grid-template-columns','grid-template-areas','align-items','gap'])child.style.removeProperty(p);for(const c of inner)for(const p of ['grid-column','grid-row','margin'])c.style.removeProperty(p)}
-   child.classList.add('mobile-home-flat');items.push(...inner);
-  }else items.push(child);
+  const inner=child.matches('.overview-quick-trackers')?[...child.children].filter(c=>c.dataset.editKey):[...child.children].filter(c=>c.dataset.layoutItem);
+  if(!child.matches('.card')&&inner.length){unfit(child,inner);child.classList.add('mobile-home-flat');items.push(...inner)}
+  else items.push(child);
  }
  return items;
 }
 function applyHome(){
  const page=document.getElementById('overview');if(!page)return [];page.classList.add('mobile-home-grid');
- const {order,hidden}=readHome(),items=homeItems(),keys=items.map(n=>n.dataset.layoutItem);
+ const {order,hidden,size}=readHome(),items=homeItems(),keys=items.map(keyOf);
  // Order and visibility live in one style sheet, so other scripts that rewrite a card's
  // inline style cannot make the layout jump.
  const esc=k=>String(k).replace(/["\\]/g,'');
- const css=items.map((n,i)=>{const k=n.dataset.layoutItem,at=order.indexOf(k);n.classList.toggle('mobile-home-wide',HOME_WIDE.has(k));
-  return '#overview [data-layout-item="'+esc(k)+'"]{order:'+(at>=0?at+1:1000+i)+'!important'+(hidden.includes(k)?';display:none!important':'')+'}'}).join('\n');
+ const css=items.map((n,i)=>{const k=keyOf(n),at=order.indexOf(k);n.classList.toggle('mobile-home-wide',isWide(k,size));
+  const sel=n.dataset.layoutItem?'[data-layout-item="'+esc(k)+'"]':'[data-edit-key="'+esc(k)+'"]';
+  return '#overview '+sel+'{order:'+(at>=0?at+1:1000+i)+'!important'+(hidden.includes(k)?';display:none!important':'')+'}'}).join('\n');
  let sheet=document.getElementById('mobile-home-order');
  if(!sheet){sheet=document.createElement('style');sheet.id='mobile-home-order';(document.head||document.documentElement).append(sheet)}
  if(sheet.textContent!==css)sheet.textContent=css;
  return [...order.filter(k=>keys.includes(k)),...keys.filter(k=>!order.includes(k))];
 }
-window.XianMobileHome={key:HOME_KEY,read:readHome,items:homeItems,apply:applyHome};
+window.XianMobileHome={key:HOME_KEY,read:readHome,items:homeItems,apply:applyHome,keyOf,isWide};
 const early=new MutationObserver(()=>{if(document.getElementById('overview'))applyHome()});
 early.observe(document,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',()=>{applyHome();setTimeout(()=>early.disconnect(),3000)});

@@ -4082,6 +4082,7 @@ async function refreshCompanionSnapshot(){
   if(!snap){renderCompanionSnapshot(null);return;}
   renderCompanionSnapshot(snap);
   window.XianChecklist?.acceptSyncedResources?.(snap);
+  window.XianHomeKeys?.acceptSynced?.(snap);
   window.XianMerchant?.accept(snap);
   const ticketMerge=window.XianTicketCounters?.merge(state.companionTickets,snap.tickets);
   if(ticketMerge?.changed){
@@ -5718,17 +5719,26 @@ window.XianChecklist = { mount() {
  }
  function syncedTickets(tickets){
   const rows={};
-  for(const [id,name] of [[4,'nightmare'],[101,'daily'],[80000001,'ascension']]){
+  for(const [id,name] of [[4,'nightmare'],[101,'daily'],[80000001,'ascension'],[1,'shugo'],[8,'invasion'],[abyssKey,'lowerAbyss']]){
    const t=tickets?.[name];if(t)rows[id]={count:t.count,extra:t.bonus,at:Date.parse(t.observedAt)};
   }
   return rows;
  }
  rememberResources(syncedTickets(state.companionTickets));
+ // The website and phone receive the main's readings from the read-only server snapshot.
+ // On Windows the live bridge stays leading: a server echo only counts when it is newer.
  window.XianChecklist.acceptSyncedResources=snapshot=>{
   if(snapshot?.character!=='XIAN'||String(snapshot.serverId)!=='1316'||snapshot.region!=='eu')return;
   const rows=syncedTickets(snapshot.tickets);
   rows.energy={count:snapshot.energy?.odyle,extra:snapshot.energy?.charged,at:Date.parse(snapshot.sectionObservedAt?.energy)};
-  if(rememberResources(rows)){last='';refresh()}
+  let changed=rememberResources(rows);
+  const inv=snapshot.inventory,invAt=Date.parse(inv?.observedAt);
+  if(inv&&num(inv.cubeKeys)&&num(invAt)&&invAt>Math.max(lastCube?.at??0,lastCube?.uncertainAt??0)){rememberCube(inv.cubeKeys,inv.largeKeys,inv.partial,invAt);changed=true}
+  let tasks=false;
+  for(const t of Array.isArray(snapshot.checklistTasks)?snapshot.checklistTasks:[])
+   if(!(ownDaily[t?.key]?.at>=t?.at)&&acceptDaily(t))tasks=true;
+  if(tasks)try{localStorage.setItem(cacheKey,JSON.stringify(ownDaily))}catch{}
+  if(changed||tasks){last='';refresh()}
  };
  function resource(id,live){
   const saved=history[id];
