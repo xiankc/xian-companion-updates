@@ -71,7 +71,9 @@ function openTimerSettings(){
  back.dataset.mobileClosable='';back.addEventListener('mobile-close',close);
 }
 function addTimerSwitches(){
- const page=$('#desktop-events');if(!page||$('.mobile-timers',page))return;
+ const page=$('#desktop-events');if(!page)return;
+ const title=page.querySelector('.desktop-page-title [data-app-text-content]')||page.querySelector('.desktop-page-title');if(title&&title.textContent!=='Timers')title.textContent='Timers';
+ if($('.mobile-timers',page))return;
  page.querySelector('.desktop-events')?.setAttribute('data-mobile-hidden','true');
  const root=el('div','mobile-timers'),head=el('div','mobile-timers-head'),seg=el('div','mobile-segment');seg.setAttribute('role','tablist');
  for(const [id,label]of TIMER_TABS){const b=el('button','',label);b.type='button';b.setAttribute('role','tab');b.dataset.tab=id;
