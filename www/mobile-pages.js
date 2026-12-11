@@ -8,7 +8,7 @@ const later=fn=>{let t;return()=>{clearTimeout(t);t=setTimeout(fn,60)}};
 
 /* Settings: keep alerts, theme and import/export. Desktop window, title bar counters
    (FPS/ping), merchant popup, hero waves and the desktop dashboard editor are hidden. */
-const desktopSettings=['Hero atmosphere','Dashboard arrangement','Black Cloud Merchant popup','App window','Title bar counters'];
+const desktopSettings=['Dashboard theme','Hero atmosphere','Dashboard arrangement','Black Cloud Merchant popup','App window','Title bar counters'];
 function tidySettings(){
  const d=$('#hubSettingsDialog');if(!d)return;
  for(const h of $$('h3',d))if(desktopSettings.includes(h.textContent.trim()))h.closest('.settings-panel')?.setAttribute('data-mobile-hidden','true');
@@ -37,8 +37,10 @@ function timerRow(item){
 }
 function renderTimers(){
  const {list,root}=timerState;if(!list||!root?.isConnected)return;
- const hidden=readHidden(),tab=timerState.tab;
- const items=sourceTimers().filter(i=>tab==='all'?!hidden.has(i.id):i.kind===tab).sort((a,b)=>timerSeconds(a.next)-timerSeconds(b.next));
+ const hidden=readHidden(),tab=timerState.tab,all=sourceTimers();
+ // The alerts list is rebuilt now and then; skip a read that catches it empty.
+ if(!all.length)return;
+ const items=all.filter(i=>tab==='all'?!hidden.has(i.id):i.kind===tab).sort((a,b)=>timerSeconds(a.next)-timerSeconds(b.next));
  const keep=new Set(items.map(i=>i.id));
  for(const [id,row]of timerState.rows)if(!keep.has(id)){row.remove();timerState.rows.delete(id)}
  items.forEach((item,index)=>{
@@ -50,7 +52,7 @@ function renderTimers(){
   const bell=row.querySelector('button'),on=!!item.sw?.checked;bell.classList.toggle('is-enabled',on);bell.setAttribute('aria-pressed',String(on));bell.setAttribute('aria-label',(on?'Disable':'Enable')+' alert for '+item.name);
   if(list.children[index]!==row)list.insertBefore(row,list.children[index]||null);
  });
- root.querySelector('.mobile-timers-empty').hidden=items.length>0;
+ root.querySelector('.mobile-timers-empty').classList.toggle('is-shown',items.length===0);
 }
 function openTimerSettings(){
  const hidden=readHidden(),back=el('div','mobile-dialog-backdrop'),box=el('div','mobile-dialog');box.setAttribute('role','dialog');box.setAttribute('aria-label','Timers in All');

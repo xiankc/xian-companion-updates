@@ -2,6 +2,9 @@
 (()=>{'use strict';
 const cfg=window.XIAN_MOBILE||{};
 document.documentElement.dataset.mobileApp='true';
+// The phone app only uses Xian Dark (stored as "questlog"); Xian Blue is not offered.
+try{localStorage.setItem('xian.dashboardTheme.v1','questlog')}catch{}
+document.documentElement.dataset.dashboardTheme='questlog';
 // The shared Companion UI only switches into app mode with ?desktop=1 (see desktop-dashboard.js).
 const query=new URLSearchParams(location.search);
 if(query.get('desktop')!=='1'){query.set('desktop','1');history.replaceState(history.state,'',location.pathname+'?'+query+location.hash)}

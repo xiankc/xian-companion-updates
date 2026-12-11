@@ -265,3 +265,5 @@ html[data-mobile-app] #guides .gd-nav{display:flex!important;flex-direction:colu
 html[data-mobile-app] #guides.mobile-guides-closed .gd-nav{display:none!important}
 html[data-mobile-app] #guides .gd-nav>*{flex:none}
 html[data-mobile-app] #guides .gd-nav>.gd-nav-list{flex:1 1 auto;min-height:0;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;padding:0 4px 8px 0!important;margin:0!important;scrollbar-width:thin;scrollbar-color:#373737 transparent}
+html[data-mobile-app] .mobile-timers-empty{display:none}
+html[data-mobile-app] .mobile-timers-empty.is-shown{display:block}
