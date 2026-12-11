@@ -1,0 +1,57 @@
+.hero{--hero-effect-opacity:.28;--hero-effect-duration:24s;isolation:isolate}
+/* Fade only the actual photograph, without a second opaque blue gradient. */
+.hero .hero-art{background-image:url('assets/xian-character.jpg');background-size:auto 180%;background-position:right 34%;background-color:transparent;mask-image:linear-gradient(90deg,transparent 0%,#00000008 10%,#00000026 20%,#00000059 30%,#00000099 40%,#000000d9 52%,#000 65%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#00000008 10%,#00000026 20%,#00000059 30%,#00000099 40%,#000000d9 52%,#000 65%)}
+.hero-atmosphere{position:absolute;inset:0 25% 0 0;overflow:hidden;pointer-events:none;z-index:1;opacity:var(--hero-effect-opacity);mask-image:linear-gradient(90deg,#000 55%,transparent)}
+.hero-wave{position:absolute;inset:0;width:110%;height:100%;overflow:visible;animation:xian-hero-wave var(--hero-effect-duration) ease-in-out infinite alternate}
+.hero-dust{position:absolute;inset:0}
+.hero-particle{position:absolute;display:block;animation:xian-hero-drift calc(var(--hero-effect-duration) * var(--drift-factor)) linear infinite;animation-delay:var(--phase)}
+.hero-particle i{display:block;width:var(--spark-size);height:var(--spark-size);border-radius:50%;background:#c3edff;box-shadow:0 0 3px #91daff88;animation:xian-hero-twinkle calc(var(--hero-effect-duration) * var(--twinkle-factor)) ease-in-out infinite;animation-delay:var(--phase)}
+.hero-atmosphere:after{content:'';position:absolute;inset:0;border-block:1px solid #87dfff99;box-shadow:inset 0 2px 7px #73d8ff33;animation:xian-hero-glow var(--hero-effect-duration) ease-in-out infinite alternate}
+@keyframes xian-hero-wave{from{transform:translate(-3%,8%) scaleY(.85)}to{transform:translate(3%,-8%) scaleY(1.15)}}
+@keyframes xian-hero-drift{0%{transform:translateX(-25px);opacity:0}12%{opacity:1}82%{opacity:1}100%{transform:translateX(60px);opacity:0}}
+@keyframes xian-hero-twinkle{0%,100%{opacity:.12}35%{opacity:.5}65%{opacity:1}80%{opacity:.3}}
+@keyframes xian-hero-glow{from{opacity:.3}to{opacity:.9}}
+.hero[data-effects-enabled="false"] .hero-atmosphere{display:none}
+.hero-effects-paused .hero-atmosphere *,.hero-effects-paused .hero-atmosphere:after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.hero-atmosphere *,.hero-atmosphere:after{animation:none!important}}
+.hero-effects-settings label{display:block;margin:12px 0 6px}.hero-effects-settings input[type=range]{width:100%}
+.boss-card .boss-spawn-row .boss-icon-frame img{width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important}
+@media(max-width:650px){.hero .hero-art{background-size:auto 100%}}
+
+.hero:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.045;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E")}
+.hero .hero-art{mask-image:linear-gradient(90deg,transparent,#000 70%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 70%)}
+
+/* Equal clock cells: separators centred in equal inter-column gaps. */
+.hero .hero-clock-strip{gap:26px!important}
+.hero .hero-clock-strip .clock-card{position:relative;padding:0!important;border-left:0!important;text-align:left}
+.hero .hero-clock-strip .clock-card+.clock-card{border-left:0!important}
+.hero .hero-clock-strip .clock-card+.clock-card:before{content:'';position:absolute;left:-13px;top:3px;bottom:3px;width:1px;background:#a5d7ee35}
+.hero-atmosphere{opacity:calc(var(--hero-effect-opacity) * 1.8)}
+.hero-wave{animation-name:xian-hero-fluid;transform-origin:45% 50%}
+@keyframes xian-hero-fluid{0%{transform:translate(-3%,10%) scaleY(.65) rotate(-3deg)}50%{transform:translate(0,-5%) scaleY(1.15) rotate(1deg)}100%{transform:translate(3%,-12%) scaleY(1.4) rotate(4deg)}}
+.hero-particle i{box-shadow:0 0 4px #b5eaffcc;background:#e2f7ff}
+.hero .hero-art{mask-image:linear-gradient(90deg,transparent 0%,#000 85%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 85%)}
+
+/* Owner-provided alpha fade: preserve the PNG as supplied, no second CSS fade. */
+.hero .hero-art{background-image:url('assets/xian-header-faded.png');mask-image:none;-webkit-mask-image:none;opacity:1}
+
+/* Fit the complete PNG width so its owner-made transparent edge cannot be cropped. */
+.hero .hero-art{background-size:100% auto!important;filter:brightness(.64) saturate(.87)}
+.hero .hero-copy{justify-content:flex-start!important;padding-top:20px!important}
+.hero .hero-clock-strip{gap:0!important;margin-top:28px!important}
+.hero .hero-copy .hero-clock-strip .clock-card,.hero .hero-copy .hero-clock-strip .clock-card:first-child{padding:0 16px!important}
+.hero .hero-clock-strip .clock-card+.clock-card:before{left:0!important;top:3px;bottom:3px}
+.hero-wave{animation:none}
+.hero-wave path{animation:hero-ribbon-curl var(--hero-effect-duration) ease-in-out infinite alternate}
+.hero-wave path:nth-child(2){animation-delay:-6s}.hero-wave path:nth-child(3){animation-delay:-12s}.hero-wave path:nth-child(4){animation-delay:-18s}
+@keyframes hero-ribbon-curl{
+ 0%{d:path('M-80 260 C180 270 320 40 490 150 S760 260 1000 50')}
+ 50%{d:path('M-80 220 C180 80 320 280 490 145 S760 40 1000 100')}
+ 100%{d:path('M-80 200 C180 280 320 70 490 160 S760 210 1000 30')}
+}
+@media(prefers-reduced-motion:reduce){.hero-wave path{animation:none!important}}
+@media(max-width:900px){.hero .hero-copy{padding-top:185px!important}}
+
+/* Offset the ribbon and its soft edge together. Dust stays anchored to the banner. */
+.hero .hero-wave-layer{opacity:1;left:var(--hero-wave-x,0%);top:var(--hero-wave-y,0%);right:auto;bottom:auto;width:75%;height:100%}
+.hero .hero-wave-layer::after{content:none}

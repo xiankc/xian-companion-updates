@@ -1,0 +1,378 @@
+[
+  {
+    "name": "Aria",
+    "family": "aria",
+    "grade": "common",
+    "image": "assets/icons/aria.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/a/a7/Icon_item_gather_herb_l_c_001.webp",
+    "sha256": "3a5f0f63f639a03a92cf35434e17e72f3f8c0ca1f3b32aefe1abcd4d255af59d"
+  },
+  {
+    "name": "Asvata Log",
+    "family": "asvata",
+    "grade": "common",
+    "image": "assets/icons/asvata-log.png",
+    "mapImage": "assets/icons/map-asvata-log.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/5/5d/Icon_item_gather_wood_a_c_001.webp",
+    "sha256": "43c8dfe3f3955cc21fee8278bc6cfd354194cc65d93b0e273505e9a4d7458a2c"
+  },
+  {
+    "name": "Azpha",
+    "family": "azpha",
+    "grade": "common",
+    "image": "assets/icons/azpha.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/4/43/Icon_item_gather_herb_d_c_001.webp",
+    "sha256": "087eaa759589fc9a14badc151c0cb3d3c708c14920c4260fe0b943852afb1980"
+  },
+  {
+    "name": "Calendula",
+    "family": "calendula",
+    "grade": "common",
+    "image": "assets/icons/calendula.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/f/f3/Icon_item_gather_herb_d_c_002.webp",
+    "sha256": "7afe33bcf533392be339b11605de195e4fb4e6529ad4a4b1e9de2364369a0d99"
+  },
+  {
+    "name": "Coriolus",
+    "family": "coriolus",
+    "grade": "common",
+    "image": "assets/icons/coriolus.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/4/45/Icon_item_gather_food_l_c_001.webp",
+    "sha256": "2baf61785576ef7919f35d9dee552e72d97d014991c3b10295cbf4cbbeae9eb3"
+  },
+  {
+    "name": "Cypri",
+    "family": "cypri",
+    "grade": "common",
+    "image": "assets/icons/cypri.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/3/3d/Icon_item_gather_food_l_c_006.webp",
+    "sha256": "b37b7b4dcc83f615dae6251c579073caa254abdd5f553a24e5e9752b271e7006"
+  },
+  {
+    "name": "Diamond Gemstone",
+    "family": "diamond",
+    "grade": "common",
+    "image": "assets/icons/diamond-gemstone.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/5/57/Icon_item_gather_gemstone_a_c_003.webp",
+    "sha256": "1c8b0df0af02e627f2b0210335ef84ec84903b3e4ce45b467e46aafb9fab021a"
+  },
+  {
+    "name": "Fine Asvata Log",
+    "family": "asvata",
+    "grade": "rare",
+    "image": "assets/icons/fine-asvata-log.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/5/5b/Icon_item_gather_wood_a_r_001.webp",
+    "sha256": "aa421e9ee8872c16bc86d53e7e1559c166e14b4fcc54ed9a17044677ede83615"
+  },
+  {
+    "name": "Fine Diamond Gemstone",
+    "family": "diamond",
+    "grade": "rare",
+    "image": "assets/icons/fine-diamond-gemstone.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/e/eb/Icon_item_gather_gemstone_a_r_003.webp",
+    "sha256": "267a96b8f44a53092b55782fae3099b8ef0e470cf9b2121a38b4696743639fe0"
+  },
+  {
+    "name": "Fine Odyle",
+    "family": "odyle",
+    "grade": "rare",
+    "image": "assets/icons/fine-odyle.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/7/7b/Icon_item_gather_od_l_lv4_02a.webp",
+    "sha256": "0e8fa9184f57ee1499b837a430c42fb9dc68f1eb10d7b16d012c603f0b3fab9a"
+  },
+  {
+    "name": "Fine Orichalcum Ore",
+    "family": "ore",
+    "grade": "rare",
+    "image": "assets/icons/fine-orichalcum-ore.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/4/41/Icon_item_gather_ore_a_r_002.webp",
+    "sha256": "c6f0ce3413863b72e8e16fc5bc23d4594006daa2ae55485fd99519e80ca5fbd9"
+  },
+  {
+    "name": "Fine Ruby Gemstone",
+    "family": "ruby",
+    "grade": "rare",
+    "image": "assets/icons/fine-ruby-gemstone.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/0/04/Icon_item_gather_gemstone_a_r_004.webp",
+    "sha256": "e4f06b19273af00fbbad943a38239a5509b16a4b81b7c095476fe02e17fdc066"
+  },
+  {
+    "name": "Fine Sapphire Gemstone",
+    "family": "sapphire",
+    "grade": "rare",
+    "image": "assets/icons/fine-sapphire-gemstone.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/4/47/Icon_item_gather_gemstone_a_r_002.webp",
+    "sha256": "f117450bd4b112b9a6593414f14f021f6c8fde5627210fb37da071c4fa69882b"
+  },
+  {
+    "name": "Fine Yggdrasil Log",
+    "family": "yggdrasil",
+    "grade": "rare",
+    "image": "assets/icons/fine-yggdrasil-log.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/5/5b/Icon_item_gather_wood_a_r_001.webp",
+    "sha256": "aa421e9ee8872c16bc86d53e7e1559c166e14b4fcc54ed9a17044677ede83615"
+  },
+  {
+    "name": "Fresh Aria",
+    "family": "aria",
+    "grade": "rare",
+    "image": "assets/icons/fresh-aria.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/0/0e/Icon_item_gather_herb_l_r_001.webp",
+    "sha256": "748ca9c14a6b1b49696c08020320e8ef2335fe0abee694a215a859713818412a"
+  },
+  {
+    "name": "Fresh Azpha",
+    "family": "azpha",
+    "grade": "rare",
+    "image": "assets/icons/fresh-azpha.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/d/d5/Icon_item_gather_herb_d_r_001.webp",
+    "sha256": "245aaed08b9212c7bba5309057b1624048a30698f833825c395b789cc8b1e8d3"
+  },
+  {
+    "name": "Fresh Calendula",
+    "family": "calendula",
+    "grade": "rare",
+    "image": "assets/icons/fresh-calendula.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/3/36/Icon_item_gather_herb_d_r_002.webp",
+    "sha256": "94e41e8f01eaa44e8c34035ebb9d6cc4ce326641d17c087df1b0a4cd6c150359"
+  },
+  {
+    "name": "Fresh Targena",
+    "family": "targena",
+    "grade": "rare",
+    "image": "assets/icons/fresh-targena.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/3/36/Icon_item_gather_herb_d_r_002.webp",
+    "sha256": "94e41e8f01eaa44e8c34035ebb9d6cc4ce326641d17c087df1b0a4cd6c150359"
+  },
+  {
+    "name": "Mela",
+    "family": "mela",
+    "grade": "common",
+    "image": "assets/icons/mela.png",
+    "mapImage": "assets/icons/map-mela.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/3/3d/Icon_item_gather_food_d_c_003.webp",
+    "sha256": "49cb3508c78507f363b1c380978c7cfc82c8b8f40ea79140c64771bfbbaa27b7"
+  },
+  {
+    "name": "Morfa",
+    "family": "morfa",
+    "grade": "common",
+    "image": "assets/icons/morfa.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/4/45/Icon_item_gather_food_l_c_001.webp",
+    "sha256": "2baf61785576ef7919f35d9dee552e72d97d014991c3b10295cbf4cbbeae9eb3"
+  },
+  {
+    "name": "Odyle",
+    "family": "odyle",
+    "grade": "common",
+    "image": "assets/icons/odyle.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/c/c7/Icon_item_gather_od_l_lv2_02a.webp",
+    "sha256": "bf84e6f089605ae4f43e5e4baee5610d5d874486f2a1c2b5fed5474895a64b52"
+  },
+  {
+    "name": "Orichalcum Ore",
+    "family": "ore",
+    "grade": "common",
+    "image": "assets/icons/orichalcum-ore.png",
+    "mapImage": "assets/icons/map-orichalcum-ore.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/d/d9/Icon_item_gather_ore_a_c_002.webp",
+    "sha256": "5187414d55a92c1c6ac5fff53afa99a26dce3df2f35414a9ff83327c226cf5f6"
+  },
+  {
+    "name": "Pujery",
+    "family": "pujery",
+    "grade": "common",
+    "image": "assets/icons/pujery.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/3/3d/Icon_item_gather_food_l_c_006.webp",
+    "sha256": "b37b7b4dcc83f615dae6251c579073caa254abdd5f553a24e5e9752b271e7006"
+  },
+  {
+    "name": "Pure Asvata Log",
+    "family": "asvata",
+    "grade": "epic",
+    "image": "assets/icons/pure-asvata-log.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/8/8b/Icon_item_gather_wood_a_l_001.webp",
+    "sha256": "3513d884c740bf4d255f8070cd7284f0b0c91afe4b1cc56196a43477b76f6d60"
+  },
+  {
+    "name": "Pure Diamond Gemstone",
+    "family": "diamond",
+    "grade": "epic",
+    "image": "assets/icons/pure-diamond-gemstone.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/9/9d/Icon_item_gather_gemstone_a_l_003.webp",
+    "sha256": "a00c191dd7893231d28a023ddabb4898eb8a6aa2eac3c8114109e4513cb35d95"
+  },
+  {
+    "name": "Pure Odyle",
+    "family": "odyle",
+    "grade": "epic",
+    "image": "assets/icons/pure-odyle.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/a/ae/Icon_item_gather_od_l_lv4_04a.webp",
+    "sha256": "56ece4ceb5bac25437cdcb6c5dfaa9c6c20c8db9ea0eb8867a374ef39eefc5f7"
+  },
+  {
+    "name": "Pure Orichalcum Ore",
+    "family": "ore",
+    "grade": "epic",
+    "image": "assets/icons/pure-orichalcum-ore.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/d/d5/Icon_item_gather_ore_a_l_002.webp",
+    "sha256": "b1679f49e609f3b4d09fa8f8866161d16be3d4f43c2fd3e7e8c813e199ac5476"
+  },
+  {
+    "name": "Pure Ruby Gemstone",
+    "family": "ruby",
+    "grade": "epic",
+    "image": "assets/icons/pure-ruby-gemstone.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/0/05/Icon_item_gather_gemstone_a_l_004.webp",
+    "sha256": "26fcb97c843b9c399e65981defde6bac04af84ed5cc8ca14ae7248fc440fc9fd"
+  },
+  {
+    "name": "Pure Sapphire Gemstone",
+    "family": "sapphire",
+    "grade": "epic",
+    "image": "assets/icons/pure-sapphire-gemstone.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/7/7b/Icon_item_gather_gemstone_a_l_002.webp",
+    "sha256": "26396afc5a9481425b640c2507af72e870051ae5fd82cf2a071652a8950b196b"
+  },
+  {
+    "name": "Pure Yggdrasil Log",
+    "family": "yggdrasil",
+    "grade": "epic",
+    "image": "assets/icons/pure-yggdrasil-log.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/8/8b/Icon_item_gather_wood_a_l_001.webp",
+    "sha256": "3513d884c740bf4d255f8070cd7284f0b0c91afe4b1cc56196a43477b76f6d60"
+  },
+  {
+    "name": "Radiant Asvata Log",
+    "family": "asvata",
+    "grade": "unique",
+    "image": "assets/icons/radiant-asvata-log.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/1/1f/Icon_item_gather_wood_a_u_001.webp",
+    "sha256": "50d1d9216a07f65ff79dc4827438c0a7df120dcb2e4c4dae54df194b8bd40580"
+  },
+  {
+    "name": "Radiant Diamond Gemstone",
+    "family": "diamond",
+    "grade": "unique",
+    "image": "assets/icons/radiant-diamond-gemstone.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/b/bd/Icon_item_gather_gemstone_a_u_002.webp",
+    "sha256": "9d75f1d096c07b153b6ffbbfa66f138c47b06c9734b7ff7712a224e420aab472"
+  },
+  {
+    "name": "Radiant Odyle",
+    "family": "odyle",
+    "grade": "unique",
+    "image": "assets/icons/radiant-odyle.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/7/76/Icon_item_gather_od_a_u_001.webp",
+    "sha256": "8d30127abdd498f26d542dcaf4ce2165ee766f947810a2360208c86209adce72"
+  },
+  {
+    "name": "Radiant Orichalcum Ore",
+    "family": "ore",
+    "grade": "unique",
+    "image": "assets/icons/radiant-orichalcum-ore.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/8/84/Icon_item_gather_ore_a_u_001.webp",
+    "sha256": "baabef1767eace877cf0a30040f2fe56c2578de2db0ea2a9b72f7593c5111e66"
+  },
+  {
+    "name": "Radiant Ruby Gemstone",
+    "family": "ruby",
+    "grade": "unique",
+    "image": "assets/icons/radiant-ruby-gemstone.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/3/3a/Icon_item_gather_gemstone_a_u_003.webp",
+    "sha256": "a2ea54b246db6fd4f3b941711365cb73fec7150f6c6ab9df953cd218c5c28699"
+  },
+  {
+    "name": "Radiant Sapphire Gemstone",
+    "family": "sapphire",
+    "grade": "unique",
+    "image": "assets/icons/radiant-sapphire-gemstone.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/3/39/Icon_item_gather_gemstone_a_u_001.webp",
+    "sha256": "608f8a02de1cc4594724df28675e276d54d02f145d896aaaed2cfa5688a70ffb"
+  },
+  {
+    "name": "Radiant Yggdrasil Log",
+    "family": "yggdrasil",
+    "grade": "unique",
+    "image": "assets/icons/radiant-yggdrasil-log.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/1/1f/Icon_item_gather_wood_a_u_001.webp",
+    "sha256": "50d1d9216a07f65ff79dc4827438c0a7df120dcb2e4c4dae54df194b8bd40580"
+  },
+  {
+    "name": "Raydam",
+    "family": "raydam",
+    "grade": "common",
+    "image": "assets/icons/raydam.png",
+    "mapImage": "assets/icons/map-raydam.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/7/75/Icon_item_gather_food_l_c_003.webp",
+    "sha256": "d30b54835d3a84639db7840bf4962abf6b39bf4a4ca7b1e459183e86d844b25d"
+  },
+  {
+    "name": "Ruby Gemstone",
+    "family": "ruby",
+    "grade": "common",
+    "image": "assets/icons/ruby-gemstone.png",
+    "mapImage": "assets/icons/map-ruby-gemstone.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/8/8a/Icon_item_gather_gemstone_a_c_004.webp",
+    "sha256": "6d12349069db917aec12262e99b5f8fe598afcb594b042550c9df8c91807600b"
+  },
+  {
+    "name": "Sapphire Gemstone",
+    "family": "sapphire",
+    "grade": "common",
+    "image": "assets/icons/sapphire-gemstone.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/7/7d/Icon_item_gather_gemstone_a_c_002.webp",
+    "sha256": "f99031d187325b342e6992f655c9f06d1476ca404eece18a942644e8d9adf1f3"
+  },
+  {
+    "name": "Targena",
+    "family": "targena",
+    "grade": "common",
+    "image": "assets/icons/targena.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/f/f3/Icon_item_gather_herb_d_c_002.webp",
+    "sha256": "7afe33bcf533392be339b11605de195e4fb4e6529ad4a4b1e9de2364369a0d99"
+  },
+  {
+    "name": "Yggdrasil Log",
+    "family": "yggdrasil",
+    "grade": "common",
+    "image": "assets/icons/yggdrasil-log.png",
+    "mapImage": "assets/icons/map-asvata-log.png",
+    "sourceImage": "https://static0.fextralifeimages.com/file/aion2/5/5d/Icon_item_gather_wood_a_c_001.webp",
+    "sha256": "43c8dfe3f3955cc21fee8278bc6cfd354194cc65d93b0e273505e9a4d7458a2c"
+  },
+  {
+    "name": "Conide",
+    "family": "conide",
+    "grade": "common",
+    "image": "assets/icons/conide.webp",
+    "mapImage": "assets/icons/map-conide.png",
+    "sourceImage": "https://metabot.gg/web/aion2/items/icon_item_gather_food_l_c_005.webp",
+    "sha256": "ac4fb1ca43d508c95611e5da4831bd2fe33fe154ec67f6507f47cd7343e80fb9"
+  },
+  {
+    "name": "Inina",
+    "family": "inina",
+    "grade": "common",
+    "image": "assets/icons/inina.webp",
+    "mapImage": "assets/icons/map-conide.png",
+    "sourceImage": "https://metabot.gg/web/aion2/items/icon_item_gather_food_l_c_005.webp",
+    "sha256": "ac4fb1ca43d508c95611e5da4831bd2fe33fe154ec67f6507f47cd7343e80fb9"
+  },
+  {
+    "name": "Kukuru",
+    "family": "kukuru",
+    "grade": "common",
+    "image": "assets/icons/kukuru.webp",
+    "sourceImage": "https://metabot.gg/web/aion2/items/icon_item_gather_food_l_c_002.webp",
+    "sha256": "6f1e4a6938a6a6412483c9c863c37435cacbabed3a4188f5154637b5eaca4f6d"
+  },
+  {
+    "name": "Ohkra",
+    "family": "ohkra",
+    "grade": "common",
+    "image": "assets/icons/ohkra.webp",
+    "sourceImage": "https://metabot.gg/web/aion2/items/icon_item_gather_food_l_c_002.webp",
+    "sha256": "6f1e4a6938a6a6412483c9c863c37435cacbabed3a4188f5154637b5eaca4f6d"
+  }
+]

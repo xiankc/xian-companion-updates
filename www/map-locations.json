@@ -1,0 +1,985 @@
+{
+  "version": 1,
+  "source": {
+    "markers": "aion2-interactive-map · public/data/markers/World_L_A.yaml",
+    "regionNames": "aion2-interactive-map · public/locales/en/regions/World_L_A.yaml",
+    "markerNames": "aion2-interactive-map · public/locales/en/markers/World_L_A.yaml",
+    "licence": "CC BY-NC 4.0",
+    "coordinateNote": "Positions normalized to 0–100 map coordinates; area points are centroids of source markers grouped by their region."
+  },
+  "kibelisks": [
+    {
+      "id": "2ff12ef9-6317-48d4-84a6-7cca9905beee",
+      "name": "Dawn Legion Base",
+      "x": 36.389,
+      "y": 36.89
+    },
+    {
+      "id": "952537e7-0a8a-4742-a024-550554680ac3",
+      "name": "Valley Outpost",
+      "x": 38.599,
+      "y": 40.747
+    },
+    {
+      "id": "cbf40708-d332-49c2-b261-641b6dd214f4",
+      "name": "Western Cantas Valley Camp",
+      "x": 36.499,
+      "y": 43.933
+    },
+    {
+      "id": "1f031b1c-95d6-4b66-a022-3a1a8690eeec",
+      "name": "Coastal Camp",
+      "x": 38.367,
+      "y": 45.911
+    },
+    {
+      "id": "8ed1c656-fd6e-4b64-8a35-b08e49ffaee3",
+      "name": "Marsh Outpost",
+      "x": 47.205,
+      "y": 41.479
+    },
+    {
+      "id": "aa87e417-621c-4678-99dc-3961df292cb0",
+      "name": "Collapsed Verteron Barrier Tower",
+      "x": 49.377,
+      "y": 36.963
+    },
+    {
+      "id": "7a1fdea4-5565-4daa-ba59-e993340ca75c",
+      "name": "Eastern Cantas Valley Campsite",
+      "x": 41.125,
+      "y": 41.223
+    },
+    {
+      "id": "ea3c8375-fa53-4c6e-95f4-57298b7fe8a1",
+      "name": "Spirit's Rest",
+      "x": 54.004,
+      "y": 37.268
+    },
+    {
+      "id": "5f334a9e-bdae-40bc-80fa-7caedfce0a90",
+      "name": "Phantom Tenpair Camp",
+      "x": 47.693,
+      "y": 44.592
+    },
+    {
+      "id": "0f310a22-7edf-4ce4-8dff-4d58ea68dfb6",
+      "name": "Ruin Exploration Campsite",
+      "x": 41.968,
+      "y": 49.695
+    },
+    {
+      "id": "1bacf715-6079-40a9-9561-4a708911b3a6",
+      "name": "Hideout in Front of the Ruins",
+      "x": 44.836,
+      "y": 48.083
+    },
+    {
+      "id": "821ac64f-705b-45d5-9ac6-e630d79edd3c",
+      "name": "Collapsed Pillar",
+      "x": 48.84,
+      "y": 49.902
+    },
+    {
+      "id": "f5432610-67ea-4d7a-bb56-7a3c19332e94",
+      "name": "Dawn Legion Temporary Outpost",
+      "x": 47.046,
+      "y": 55.457
+    },
+    {
+      "id": "d8ba6dce-aca6-45be-92a1-72748a472326",
+      "name": "Wind Breeze Merchants HQ",
+      "x": 39.587,
+      "y": 54.907
+    },
+    {
+      "id": "226e716d-a52c-4abb-9f3c-5e863ff43413",
+      "name": "Southern Shugo Station",
+      "x": 41.357,
+      "y": 57.178
+    },
+    {
+      "id": "36ab5c1d-f4f1-4c4d-9b36-b3ef1689819f",
+      "name": "Tolbas Forest Outskirts",
+      "x": 37.402,
+      "y": 57.849
+    },
+    {
+      "id": "5e66bf2d-53e2-4f3b-bc78-8e2c56a3ea2e",
+      "name": "Astin Mercenaries Base",
+      "x": 42.053,
+      "y": 60.62
+    },
+    {
+      "id": "c933a390-ea02-4c6e-a6ef-e917dde0b2f5",
+      "name": "Eastern Shugo Station",
+      "x": 45.752,
+      "y": 56.909
+    },
+    {
+      "id": "f030c709-ec7a-423a-9477-f69fd9620d0c",
+      "name": "Aullaeu Village Border",
+      "x": 47.119,
+      "y": 59.009
+    },
+    {
+      "id": "0d4d8ad6-5fa9-43f4-89fd-5e9c32e0054d",
+      "name": "Abandoned Wind Breeze Office",
+      "x": 44.836,
+      "y": 64.294
+    },
+    {
+      "id": "a93e91f9-04a5-46a1-9fb2-04b3de32b0a6",
+      "name": "Zumion Village",
+      "x": 57.471,
+      "y": 52.1
+    },
+    {
+      "id": "e7fec432-c704-4337-a8ed-c4428a989bb4",
+      "name": "Rock Hill Outpost",
+      "x": 54.382,
+      "y": 57.263
+    },
+    {
+      "id": "7bd65d38-267c-4265-83d6-ae77534b3e93",
+      "name": "Canyon Campsite",
+      "x": 59.753,
+      "y": 57.898
+    },
+    {
+      "id": "172cf3a8-0dd0-409e-8a8b-0065399530a0",
+      "name": "Alert Observation Post",
+      "x": 64.819,
+      "y": 54.285
+    },
+    {
+      "id": "5d33d64d-eeda-4cb5-9985-24b48a9ae8f5",
+      "name": "Hill of Purification",
+      "x": 69.812,
+      "y": 55.188
+    },
+    {
+      "id": "b47cf722-3211-4a16-98a9-7d456ab23c6c",
+      "name": "Notos Legion Outpost",
+      "x": 63.904,
+      "y": 44.421
+    },
+    {
+      "id": "50082305-4419-4ebc-a83e-174683bd61e1",
+      "name": "Laborer's Rest Stop",
+      "x": 60.242,
+      "y": 43.335
+    },
+    {
+      "id": "ea4e3187-46fb-4490-95bc-2f989fcfda13",
+      "name": "Drana Transport Hub",
+      "x": 65.112,
+      "y": 42.261
+    },
+    {
+      "id": "fce1aa76-e434-44f6-b463-9b8eda162099",
+      "name": "Beast Hunter Campsite",
+      "x": 55.701,
+      "y": 64.355
+    },
+    {
+      "id": "799b6758-69ff-4f17-90b9-7b612d147bd4",
+      "name": "Pilgrim's Rest",
+      "x": 59.729,
+      "y": 68.152
+    },
+    {
+      "id": "c1cbb36d-270c-4e34-b1f4-4950fbf6f7ce",
+      "name": "Scarlet Forest Observation Site",
+      "x": 59.448,
+      "y": 37.097
+    },
+    {
+      "id": "25c360fe-39e8-40ea-81bf-d5cb98f6d5b2",
+      "name": "Nahid Disposal Plant",
+      "x": 66.809,
+      "y": 33.789
+    },
+    {
+      "id": "e22ddc2b-35c8-4af4-bcce-eef331e0c8c9",
+      "name": "Crimson Isle Outpost",
+      "x": 61.108,
+      "y": 26.672
+    },
+    {
+      "id": "eb195660-e015-4ed1-b910-32e9ed3ede10",
+      "name": "Kraka Footpath Wastewater Downstream",
+      "x": 52.258,
+      "y": 41.394
+    },
+    {
+      "id": "6302e04a-697f-4dd1-b57b-6fea2b3fdc0e",
+      "name": "Pamos Farm",
+      "x": 42.041,
+      "y": 47.131
+    },
+    {
+      "id": "fc837f0e-b40f-43cd-83ce-64012866c569",
+      "name": "Cantas Valley Mushroom Tree Peak",
+      "x": 43.25,
+      "y": 38.538
+    },
+    {
+      "id": "0bfd0d02-c085-4912-8624-d433dab3a21c",
+      "name": "Illusion Oratory Entrance",
+      "x": 47.131,
+      "y": 51.147
+    },
+    {
+      "id": "3e6f7f6c-89a6-46ba-bf03-b9ad608babf1",
+      "name": "Ellun River Midstream Pond",
+      "x": 38.013,
+      "y": 51.038
+    },
+    {
+      "id": "8ceebebe-0da5-47b5-b965-2ada5239a587",
+      "name": "Forest of Exiles",
+      "x": 42.31,
+      "y": 67.236
+    },
+    {
+      "id": "1dc00815-6bea-4acc-850f-e5a699ba526d",
+      "name": "Aullaeu Funeral Island",
+      "x": 34.363,
+      "y": 58.191
+    },
+    {
+      "id": "010cec84-8e74-4552-a247-5433ba88b7c5",
+      "name": "Highland's End Campsite",
+      "x": 57.239,
+      "y": 69.861
+    },
+    {
+      "id": "291e5b1c-6a20-4fb5-80ae-b6e9905c3ec2",
+      "name": "Cantas Valley Sky Island",
+      "x": 30.908,
+      "y": 42.883
+    },
+    {
+      "id": "fc0f01e3-9bdb-4f8b-b9fa-01a57a23f9fa",
+      "name": "Cantas Valley Mushroom Tree Peak",
+      "x": 43.896,
+      "y": 42.627
+    },
+    {
+      "id": "0d905d73-638f-43a3-b1a2-3e08319e4a02",
+      "name": "Ellun River Marsh Cliff",
+      "x": 45.715,
+      "y": 38.708
+    },
+    {
+      "id": "a9b0a139-62fd-4652-8742-3bad8d85bc51",
+      "name": "Ellun River Midstream Highland",
+      "x": 36.609,
+      "y": 54.114
+    },
+    {
+      "id": "3c9aa67b-b828-4102-81ec-bdddd8a38455",
+      "name": "Verteron Fortress Valley",
+      "x": 51.672,
+      "y": 48.901
+    },
+    {
+      "id": "5d1f76ae-f3cf-4b97-b07e-c215f3a9b3c9",
+      "name": "Aullaeu Village Sky Island",
+      "x": 42.017,
+      "y": 69.495
+    },
+    {
+      "id": "7a55c978-5ade-45b7-81dc-9ebc2afe8e0c",
+      "name": "Aullaeu Village Valley",
+      "x": 47.668,
+      "y": 67.725
+    },
+    {
+      "id": "7a39630f-1c30-4fa4-b845-0612a1abd3b5",
+      "name": "Zumion Statue",
+      "x": 54.553,
+      "y": 52.429
+    },
+    {
+      "id": "49692b31-3dae-43e6-83a8-653b6a29c3df",
+      "name": "Zumion Temple Pilgrimage Path",
+      "x": 50.293,
+      "y": 60.779
+    },
+    {
+      "id": "c463b435-cf5a-40a4-911f-3bfa65adb860",
+      "name": "Altamia Highland Ruins",
+      "x": 67.31,
+      "y": 52.502
+    },
+    {
+      "id": "215ad48b-9cfd-4930-9332-23044d051a1c",
+      "name": "Ancient Zumion Temple Site",
+      "x": 63.354,
+      "y": 57.715
+    },
+    {
+      "id": "389850ba-89a9-461f-ab63-2c67e73b6b5b",
+      "name": "Canyon Sky Island",
+      "x": 62.805,
+      "y": 62.634
+    },
+    {
+      "id": "5d4c9dd1-bb01-41b1-9075-f8c546ccd8d4",
+      "name": "Scar of the Wind",
+      "x": 58.667,
+      "y": 63.965
+    },
+    {
+      "id": "e7b049eb-a51e-4e0d-964f-a28ca83efc1d",
+      "name": "Southern Altamia Coastal Cliffs",
+      "x": 55.371,
+      "y": 71.118
+    },
+    {
+      "id": "b3717663-31b6-4c79-a02f-58b389335faa",
+      "name": "Kraka Footpath Campsite",
+      "x": 62.158,
+      "y": 49.744
+    },
+    {
+      "id": "b335de89-eff5-4eea-9b75-274d90d4517a",
+      "name": "Kraka Uphill Path",
+      "x": 54.309,
+      "y": 45.715
+    },
+    {
+      "id": "48e9c9bb-ae2a-4a47-952b-1b28f8dd9d6e",
+      "name": "Nahid Brigade Fortress Hill",
+      "x": 71.838,
+      "y": 46.094
+    },
+    {
+      "id": "d3929b56-c9fd-482e-9939-35f5f73538cd",
+      "name": "Red Maple Forest",
+      "x": 56.531,
+      "y": 40.613
+    },
+    {
+      "id": "afeb9856-2f7e-400b-9997-2aa12b7d09f1",
+      "name": "Garden of the Illusion God West Observatory",
+      "x": 61.353,
+      "y": 72.498
+    },
+    {
+      "id": "88c604d5-e041-49a5-bc42-55f431055b64",
+      "name": "Garden of the Illusion God East Observatory",
+      "x": 65.479,
+      "y": 67.48
+    }
+  ],
+  "areas": [
+    {
+      "key": "AltamiaCanyon",
+      "name": "Altamia Canyon",
+      "x": 61.171,
+      "y": 61.055,
+      "sourcePoints": 43
+    },
+    {
+      "key": "AullaeuFuneralIsland",
+      "name": "Aullaeu Funeral Island",
+      "x": 34.318,
+      "y": 58.48,
+      "sourcePoints": 3
+    },
+    {
+      "key": "AullaeuVillage",
+      "name": "Aullaeu Village",
+      "x": 46.343,
+      "y": 64.516,
+      "sourcePoints": 27
+    },
+    {
+      "key": "CrimsonIsle",
+      "name": "Crimson Isle",
+      "x": 61.485,
+      "y": 24.674,
+      "sourcePoints": 21
+    },
+    {
+      "key": "DawnLegionBase",
+      "name": "Dawn Legion Base",
+      "x": 36.173,
+      "y": 37.493,
+      "sourcePoints": 21
+    },
+    {
+      "key": "DranaPlantation",
+      "name": "Drana Plantation",
+      "x": 62.866,
+      "y": 41.634,
+      "sourcePoints": 32
+    },
+    {
+      "key": "EasternAltamiaHighland",
+      "name": "Eastern Altamia Highland",
+      "x": 66.251,
+      "y": 54.915,
+      "sourcePoints": 17
+    },
+    {
+      "key": "EasternCantasValley",
+      "name": "Eastern Cantas Valley",
+      "x": 41.055,
+      "y": 41.252,
+      "sourcePoints": 16
+    },
+    {
+      "key": "EasternTolbasForest",
+      "name": "Eastern Tolbas Forest",
+      "x": 47.25,
+      "y": 58.484,
+      "sourcePoints": 10
+    },
+    {
+      "key": "EllunRiverMarsh",
+      "name": "Ellun River Marsh",
+      "x": 50.411,
+      "y": 38.54,
+      "sourcePoints": 22
+    },
+    {
+      "key": "EllunRiverMeadow",
+      "name": "Ellun River Meadow",
+      "x": 45.547,
+      "y": 44.379,
+      "sourcePoints": 8
+    },
+    {
+      "key": "EllunRiverMidstream",
+      "name": "Ellun River Midstream",
+      "x": 45.105,
+      "y": 48.796,
+      "sourcePoints": 27
+    },
+    {
+      "key": "EternalIsle",
+      "name": "Eternal Isle",
+      "x": 23.067,
+      "y": 79.707,
+      "sourcePoints": 41
+    },
+    {
+      "key": "ForestofExiles",
+      "name": "Forest of Exiles",
+      "x": 42.906,
+      "y": 64.464,
+      "sourcePoints": 26
+    },
+    {
+      "key": "GardenoftheIllusionGod",
+      "name": "Garden of the Illusion God",
+      "x": 62.099,
+      "y": 69.583,
+      "sourcePoints": 27
+    },
+    {
+      "key": "KrakaFootpath",
+      "name": "Kraka Footpath",
+      "x": 64.114,
+      "y": 45.986,
+      "sourcePoints": 38
+    },
+    {
+      "key": "NahidBrigadeFortress",
+      "name": "Nahid Brigade Fortress",
+      "x": 68.094,
+      "y": 35.884,
+      "sourcePoints": 31
+    },
+    {
+      "key": "NorthernTolbasForest",
+      "name": "Northern Tolbas Forest",
+      "x": 40.589,
+      "y": 55.107,
+      "sourcePoints": 14
+    },
+    {
+      "key": "PilgrimsRidge",
+      "name": "Pilgrim's Ridge",
+      "x": 49.547,
+      "y": 54.735,
+      "sourcePoints": 14
+    },
+    {
+      "key": "ScarletForest",
+      "name": "Scarlet Forest",
+      "x": 60.344,
+      "y": 37.561,
+      "sourcePoints": 24
+    },
+    {
+      "key": "SouthernAltamiaHighland",
+      "name": "Southern Altamia Highland",
+      "x": 55.39,
+      "y": 68.224,
+      "sourcePoints": 9
+    },
+    {
+      "key": "SouthernTolbasForest",
+      "name": "Southern Tolbas Forest",
+      "x": 41.69,
+      "y": 58.835,
+      "sourcePoints": 15
+    },
+    {
+      "key": "TolbasForest",
+      "name": "Tolbas Forest",
+      "x": 42.369,
+      "y": 60.395,
+      "sourcePoints": 7
+    },
+    {
+      "key": "VerteronFortressRuins",
+      "name": "Verteron Fortress Ruins",
+      "x": 50.09,
+      "y": 49.843,
+      "sourcePoints": 18
+    },
+    {
+      "key": "WesternAltamiaHighland",
+      "name": "Western Altamia Highland",
+      "x": 54.958,
+      "y": 58.572,
+      "sourcePoints": 20
+    },
+    {
+      "key": "WesternCantasValley",
+      "name": "Western Cantas Valley",
+      "x": 38.235,
+      "y": 44.463,
+      "sourcePoints": 23
+    },
+    {
+      "key": "ZumionVillage",
+      "name": "Zumion Village",
+      "x": 57.538,
+      "y": 50.735,
+      "sourcePoints": 32
+    }
+  ],
+  "areaAliases": [
+    {
+      "name": "Collapsed Verteron Barrier Tower",
+      "areaKey": "VerteronFortressRuins",
+      "x": 49.377,
+      "y": 36.963,
+      "kibeliskId": "aa87e417-621c-4678-99dc-3961df292cb0"
+    },
+    {
+      "name": "Ellun River Marsh Cliff",
+      "areaKey": "EllunRiverMarsh",
+      "x": 45.715,
+      "y": 38.708,
+      "kibeliskId": "0d905d73-638f-43a3-b1a2-3e08319e4a02"
+    },
+    {
+      "name": "Forest of Exiles",
+      "areaKey": "ForestofExiles",
+      "x": 42.31,
+      "y": 67.236,
+      "kibeliskId": "8ceebebe-0da5-47b5-b965-2ada5239a587"
+    },
+    {
+      "name": "Southern Altamia Coastal Cliffs",
+      "areaKey": "SouthernAltamiaHighland",
+      "x": 55.371,
+      "y": 71.118,
+      "kibeliskId": "e7b049eb-a51e-4e0d-964f-a28ca83efc1d"
+    },
+    {
+      "name": "Dawn Legion Base",
+      "x": 36.389,
+      "y": 36.89,
+      "kibeliskId": "2ff12ef9-6317-48d4-84a6-7cca9905beee"
+    },
+    {
+      "name": "Zumion Village",
+      "x": 57.471,
+      "y": 52.1,
+      "kibeliskId": "a93e91f9-04a5-46a1-9fb2-04b3de32b0a6"
+    },
+    {
+      "name": "Dawn Legion Temporary Outpost",
+      "x": 47.046,
+      "y": 55.457,
+      "kibeliskId": "f5432610-67ea-4d7a-bb56-7a3c19332e94"
+    },
+    {
+      "name": "Eastern Cantas Valley Campsite",
+      "x": 41.125,
+      "y": 41.223,
+      "kibeliskId": "7a1fdea4-5565-4daa-ba59-e993340ca75c"
+    },
+    {
+      "name": "Collapsed Pillar",
+      "areaKey": "VerteronFortressRuins",
+      "x": 48.84,
+      "y": 49.902,
+      "kibeliskId": "821ac64f-705b-45d5-9ac6-e630d79edd3c"
+    },
+    {
+      "name": "Aullaeu Village Border",
+      "areaKey": "AullaeuVillage",
+      "x": 47.119,
+      "y": 59.009,
+      "kibeliskId": "f030c709-ec7a-423a-9477-f69fd9620d0c"
+    },
+    {
+      "name": "Aullaeu Village Valley",
+      "areaKey": "AullaeuVillage",
+      "x": 47.668,
+      "y": 67.725,
+      "kibeliskId": "7a55c978-5ade-45b7-81dc-9ebc2afe8e0c"
+    },
+    {
+      "name": "Cantas Valley Mushroom Tree Peak",
+      "areaKey": "EasternCantasValley",
+      "x": 43.896,
+      "y": 42.627,
+      "kibeliskId": "fc0f01e3-9bdb-4f8b-b9fa-01a57a23f9fa"
+    },
+    {
+      "name": "Nahid Brigade Fortress Hill",
+      "areaKey": "NahidBrigadeFortress",
+      "x": 71.838,
+      "y": 46.094,
+      "kibeliskId": "48e9c9bb-ae2a-4a47-952b-1b28f8dd9d6e"
+    },
+    {
+      "name": "Verteron Fortress Valley",
+      "areaKey": "VerteronFortressRuins",
+      "x": 51.672,
+      "y": 48.901,
+      "kibeliskId": "3c9aa67b-b828-4102-81ec-bdddd8a38455"
+    },
+    {
+      "name": "Ellun River Midstream Pond",
+      "areaKey": "EllunRiverMidstream",
+      "x": 38.013,
+      "y": 51.038,
+      "kibeliskId": "3e6f7f6c-89a6-46ba-bf03-b9ad608babf1"
+    },
+    {
+      "name": "Scar of the Wind",
+      "areaKey": "AltamiaCanyon",
+      "x": 58.667,
+      "y": 63.965,
+      "kibeliskId": "5d4c9dd1-bb01-41b1-9075-f8c546ccd8d4"
+    },
+    {
+      "name": "Canyon Sky Island",
+      "areaKey": "AltamiaCanyon",
+      "x": 62.805,
+      "y": 62.634,
+      "kibeliskId": "389850ba-89a9-461f-ab63-2c67e73b6b5b"
+    },
+    {
+      "name": "Scarlet Forest Observation Site",
+      "areaKey": "ScarletForest",
+      "x": 59.448,
+      "y": 37.097,
+      "kibeliskId": "c1cbb36d-270c-4e34-b1f4-4950fbf6f7ce"
+    },
+    {
+      "name": "Red Maple Forest",
+      "areaKey": "ScarletForest",
+      "x": 56.531,
+      "y": 40.613,
+      "kibeliskId": "d3929b56-c9fd-482e-9939-35f5f73538cd"
+    },
+    {
+      "name": "Zumion Statue",
+      "areaKey": "ZumionVillage",
+      "x": 54.553,
+      "y": 52.429,
+      "kibeliskId": "7a39630f-1c30-4fa4-b845-0612a1abd3b5"
+    },
+    {
+      "name": "Nahid Disposal Plant",
+      "areaKey": "NahidBrigadeFortress",
+      "x": 66.809,
+      "y": 33.789,
+      "kibeliskId": "25c360fe-39e8-40ea-81bf-d5cb98f6d5b2"
+    },
+    {
+      "name": "Drana Transport Hub",
+      "areaKey": "DranaPlantation",
+      "x": 65.112,
+      "y": 42.261,
+      "kibeliskId": "ea4e3187-46fb-4490-95bc-2f989fcfda13"
+    },
+    {
+      "name": "Slave Workers’ Rest Area",
+      "areaKey": "DranaPlantation"
+    },
+    {
+      "name": "Aullaeu Village Sky Island",
+      "areaKey": "AullaeuVillage",
+      "x": 42.017,
+      "y": 69.495,
+      "kibeliskId": "5d1f76ae-f3cf-4b97-b07e-c215f3a9b3c9"
+    },
+    {
+      "name": "Western Cantas Valley Camp",
+      "areaKey": "WesternCantasValley",
+      "x": 36.499,
+      "y": 43.933,
+      "kibeliskId": "cbf40708-d332-49c2-b261-641b6dd214f4"
+    },
+    {
+      "name": "Eastern Shugo Station",
+      "areaKey": "EasternCantasValley",
+      "x": 45.752,
+      "y": 56.909,
+      "kibeliskId": "c933a390-ea02-4c6e-a6ef-e917dde0b2f5"
+    },
+    {
+      "name": "Tolbas Forest Outskirts",
+      "areaKey": "TolbasForest",
+      "x": 37.402,
+      "y": 57.849,
+      "kibeliskId": "36ab5c1d-f4f1-4c4d-9b36-b3ef1689819f"
+    },
+    {
+      "name": "Canyon Campsite",
+      "x": 59.753,
+      "y": 57.898,
+      "kibeliskId": "7bd65d38-267c-4265-83d6-ae77534b3e93"
+    },
+    {
+      "name": "Marsh Outpost",
+      "areaKey": "EllunRiverMarsh",
+      "x": 47.205,
+      "y": 41.479,
+      "kibeliskId": "8ed1c656-fd6e-4b64-8a35-b08e49ffaee3"
+    },
+    {
+      "name": "Kraka Footpath Wastewater Downstream",
+      "areaKey": "KrakaFootpath",
+      "x": 52.258,
+      "y": 41.394,
+      "kibeliskId": "eb195660-e015-4ed1-b910-32e9ed3ede10"
+    },
+    {
+      "name": "Garden of the Illusion God East Observatory",
+      "areaKey": "GardenoftheIllusionGod",
+      "x": 65.479,
+      "y": 67.48,
+      "kibeliskId": "88c604d5-e041-49a5-bc42-55f431055b64"
+    },
+    {
+      "name": "Garden of the Illusion God West Observatory",
+      "areaKey": "GardenoftheIllusionGod",
+      "x": 61.353,
+      "y": 72.498,
+      "kibeliskId": "afeb9856-2f7e-400b-9997-2aa12b7d09f1"
+    },
+    {
+      "name": "Coastal Camp",
+      "areaKey": "SouthernAltamiaHighland",
+      "x": 38.367,
+      "y": 45.911,
+      "kibeliskId": "1f031b1c-95d6-4b66-a022-3a1a8690eeec"
+    },
+    {
+      "name": "Altamia Highland Ruins",
+      "areaKey": "EasternAltamiaHighland",
+      "x": 67.31,
+      "y": 52.502,
+      "kibeliskId": "c463b435-cf5a-40a4-911f-3bfa65adb860"
+    },
+    {
+      "name": "Kraka Footpath Campsite",
+      "areaKey": "KrakaFootpath",
+      "x": 62.158,
+      "y": 49.744,
+      "kibeliskId": "b3717663-31b6-4c79-a02f-58b389335faa"
+    },
+    {
+      "name": "Illusion Oratory Entrance",
+      "areaKey": "GardenoftheIllusionGod",
+      "x": 47.131,
+      "y": 51.147,
+      "kibeliskId": "0bfd0d02-c085-4912-8624-d433dab3a21c"
+    },
+    {
+      "name": "Zumion Temple Pilgrimage Path",
+      "areaKey": "PilgrimsRidge",
+      "x": 50.293,
+      "y": 60.779,
+      "kibeliskId": "49692b31-3dae-43e6-83a8-653b6a29c3df"
+    },
+    {
+      "name": "Hideout in Front of the Ruins",
+      "areaKey": "VerteronFortressRuins",
+      "x": 44.836,
+      "y": 48.083,
+      "kibeliskId": "1bacf715-6079-40a9-9561-4a708911b3a6"
+    },
+    {
+      "name": "Valley Outpost",
+      "x": 38.599,
+      "y": 40.747,
+      "kibeliskId": "952537e7-0a8a-4742-a024-550554680ac3"
+    },
+    {
+      "name": "Spirit's Rest",
+      "x": 54.004,
+      "y": 37.268,
+      "kibeliskId": "ea3c8375-fa53-4c6e-95f4-57298b7fe8a1"
+    },
+    {
+      "name": "Phantom Tenpair Camp",
+      "x": 47.693,
+      "y": 44.592,
+      "kibeliskId": "5f334a9e-bdae-40bc-80fa-7caedfce0a90"
+    },
+    {
+      "name": "Ruin Exploration Campsite",
+      "x": 41.968,
+      "y": 49.695,
+      "kibeliskId": "0f310a22-7edf-4ce4-8dff-4d58ea68dfb6"
+    },
+    {
+      "name": "Wind Breeze Merchants HQ",
+      "x": 39.587,
+      "y": 54.907,
+      "kibeliskId": "d8ba6dce-aca6-45be-92a1-72748a472326"
+    },
+    {
+      "name": "Southern Shugo Station",
+      "x": 41.357,
+      "y": 57.178,
+      "kibeliskId": "226e716d-a52c-4abb-9f3c-5e863ff43413"
+    },
+    {
+      "name": "Astin Mercenaries Base",
+      "x": 42.053,
+      "y": 60.62,
+      "kibeliskId": "5e66bf2d-53e2-4f3b-bc78-8e2c56a3ea2e"
+    },
+    {
+      "name": "Abandoned Wind Breeze Office",
+      "x": 44.836,
+      "y": 64.294,
+      "kibeliskId": "0d4d8ad6-5fa9-43f4-89fd-5e9c32e0054d"
+    },
+    {
+      "name": "Rock Hill Outpost",
+      "x": 54.382,
+      "y": 57.263,
+      "kibeliskId": "e7fec432-c704-4337-a8ed-c4428a989bb4"
+    },
+    {
+      "name": "Alert Observation Post",
+      "x": 64.819,
+      "y": 54.285,
+      "kibeliskId": "172cf3a8-0dd0-409e-8a8b-0065399530a0"
+    },
+    {
+      "name": "Hill of Purification",
+      "x": 69.812,
+      "y": 55.188,
+      "kibeliskId": "5d33d64d-eeda-4cb5-9985-24b48a9ae8f5"
+    },
+    {
+      "name": "Notos Legion Outpost",
+      "x": 63.904,
+      "y": 44.421,
+      "kibeliskId": "b47cf722-3211-4a16-98a9-7d456ab23c6c"
+    },
+    {
+      "name": "Laborer's Rest Stop",
+      "x": 60.242,
+      "y": 43.335,
+      "kibeliskId": "50082305-4419-4ebc-a83e-174683bd61e1"
+    },
+    {
+      "name": "Beast Hunter Campsite",
+      "x": 55.701,
+      "y": 64.355,
+      "kibeliskId": "fce1aa76-e434-44f6-b463-9b8eda162099"
+    },
+    {
+      "name": "Pilgrim's Rest",
+      "x": 59.729,
+      "y": 68.152,
+      "kibeliskId": "799b6758-69ff-4f17-90b9-7b612d147bd4"
+    },
+    {
+      "name": "Crimson Isle Outpost",
+      "x": 61.108,
+      "y": 26.672,
+      "kibeliskId": "e22ddc2b-35c8-4af4-bcce-eef331e0c8c9"
+    },
+    {
+      "name": "Pamos Farm",
+      "x": 42.041,
+      "y": 47.131,
+      "kibeliskId": "6302e04a-697f-4dd1-b57b-6fea2b3fdc0e"
+    },
+    {
+      "name": "Aullaeu Funeral Island",
+      "x": 34.363,
+      "y": 58.191,
+      "kibeliskId": "1dc00815-6bea-4acc-850f-e5a699ba526d"
+    },
+    {
+      "name": "Highland's End Campsite",
+      "x": 57.239,
+      "y": 69.861,
+      "kibeliskId": "010cec84-8e74-4552-a247-5433ba88b7c5"
+    },
+    {
+      "name": "Cantas Valley Sky Island",
+      "x": 30.908,
+      "y": 42.883,
+      "kibeliskId": "291e5b1c-6a20-4fb5-80ae-b6e9905c3ec2"
+    },
+    {
+      "name": "Ellun River Midstream Highland",
+      "x": 36.609,
+      "y": 54.114,
+      "kibeliskId": "a9b0a139-62fd-4652-8742-3bad8d85bc51"
+    },
+    {
+      "name": "Ancient Zumion Temple Site",
+      "x": 63.354,
+      "y": 57.715,
+      "kibeliskId": "215ad48b-9cfd-4930-9332-23044d051a1c"
+    },
+    {
+      "name": "Kraka Uphill Path",
+      "x": 54.309,
+      "y": 45.715,
+      "kibeliskId": "b335de89-eff5-4eea-9b75-274d90d4517a"
+    },
+    {
+      "name": "Pilgrims’ Rest",
+      "x": 59.729,
+      "y": 68.152,
+      "kibeliskId": "799b6758-69ff-4f17-90b9-7b612d147bd4"
+    },
+    {
+      "name": "Spirit Rest Area",
+      "x": 54.004,
+      "y": 37.268,
+      "kibeliskId": "ea3c8375-fa53-4c6e-95f4-57298b7fe8a1"
+    },
+    {
+      "name": "End of Plateau Camp",
+      "x": 57.239,
+      "y": 69.861,
+      "kibeliskId": "010cec84-8e74-4552-a247-5433ba88b7c5"
+    }
+  ]
+}

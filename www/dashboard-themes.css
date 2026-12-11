@@ -1,0 +1,44 @@
+:root{--surface-shadow:0 10px 34px -14px #0006}
+.sidebar,.card,.hero{box-shadow:var(--surface-shadow)!important}
+.alert-toast{background:linear-gradient(120deg,#44341e,#241e18)!important;border:1px solid #e2b85e!important;border-left:4px solid #ffd477!important;box-shadow:0 12px 38px -8px #000b!important;color:#fff4dc!important}
+.alert-toast .alert-toast-state{color:#ffe098!important}.alert-toast .alert-toast-countdown{color:#fff7e7!important}.alert-toast .alert-toast-top{border-bottom-color:#d5b67855!important}
+:root[data-dashboard-theme="graphite"]{--teal:#7fc8d3;--gold:#d7ba84;--line:#41484f;--bg:#191c21;--text:#e5e9ee}
+:root[data-dashboard-theme="aurora"]{--teal:#b3a2ee;--gold:#e3bf8c;--line:#494462;--bg:#201f2d;--text:#efecf5}
+html[data-dashboard-theme="graphite"] body{background:#191c21!important}html[data-dashboard-theme="aurora"] body{background:#201f2d!important}
+html[data-dashboard-theme="graphite"] :is(.sidebar,.card,.hero,.settings-panel,.hub-settings-shell){background:linear-gradient(130deg,#292e35,#20252b)!important;border-color:#454e58!important}
+html[data-dashboard-theme="aurora"] :is(.sidebar,.card,.hero,.settings-panel,.hub-settings-shell){background:linear-gradient(130deg,#302d44,#242838)!important;border-color:#514d70!important}
+html[data-dashboard-theme] .nav a.active{background:color-mix(in srgb,var(--teal) 14%,transparent)!important;color:var(--text)!important}
+html[data-dashboard-theme="graphite"] :is(.grade-price-panel,.clock-card,.field input,.field select,.field textarea){background:#20262d!important}
+html[data-dashboard-theme="aurora"] :is(.grade-price-panel,.clock-card,.field input,.field select,.field textarea){background:#25263a!important}
+
+/* Typography and surfaces: native font rasterization, no text blur/glow. */
+body{font-family:"Segoe UI",Arial,sans-serif}button,input,textarea,select{font-family:inherit}
+.sidebar .nav a,.sidebar .nav a[href="#news"]{font-size:13px!important;line-height:1.4!important;font-weight:600!important;letter-spacing:0!important}
+.sidebar .nav a[href="#news"]{white-space:normal!important}.sidebar .nav a{min-height:40px}
+:root{--surface-shadow:0 8px 28px -10px rgba(0,0,0,.28)}
+.card,.sidebar,.hero,.settings-panel,.grade-price-panel,.market-feed-card{box-shadow:var(--surface-shadow)!important}
+.stat-card:after{border:0!important;box-shadow:none!important;background:radial-gradient(circle,rgba(116,171,201,.05),transparent 70%)}
+.hero-rank-data{position:absolute;right:22px;top:50%;transform:translateY(-50%);z-index:3;width:260px;max-width:34%;text-align:right}
+.hero .hero-rank-data .hero-abyss{justify-content:flex-end;margin-top:0}
+.hero-rank-data .hero-abyss span{font-size:10px;letter-spacing:.08em;color:#c6d1e0}
+.hero-rank-data .hero-abyss-stats span{display:block;font-size:10px;letter-spacing:.04em}
+.hero-rank-data .hero-abyss-stats b{font-size:12px}
+.hero-rank-data .hero-rank-source{font-size:10px;line-height:1.4;color:#c1cddd}
+.hero-profile,.hero-rank-data,.hero-clock-strip,.home-event-row .event-name,.boss-spawn-name,.grade-price-row{text-shadow:none!important}
+.hero .hero-clock-strip .clock-note{font-size:8px!important;line-height:1.25!important}
+.grade-price-row .grade-item-name em,.stat-foot,.small,.hint{font-size:11px!important;line-height:1.5!important}
+@media(max-width:900px){.hero-rank-data{top:65px;transform:none;width:260px;max-width:80%;right:16px}}
+
+/* Readable sidebar summaries and distinct, subdued reminder surfaces. */
+.sidebar-next-item>b{font-size:11px!important;line-height:1.4!important}
+.sidebar-next-item>strong,.sidebar-next-item.arena-live>strong{font-size:12px!important}
+.sidebar-next-item>small{font-size:9px!important}
+#alertToastStack .alert-toast{background:linear-gradient(120deg,#283348,#182435)!important;border:1px solid #7c99ba!important;border-left:3px solid #9ebddd!important;box-shadow:0 12px 32px -8px #0009!important;color:#eff4fb!important;backdrop-filter:none!important}
+#alertToastStack .alert-toast-copy b{color:#f1f5fc!important;font-size:13px!important}
+#alertToastStack .alert-toast .alert-toast-state,#alertToastStack .alert-toast .alert-toast-state.is-open{color:#c9dced!important;font-size:11px!important;font-weight:600!important;letter-spacing:.02em!important;text-transform:none!important}
+#alertToastStack .alert-toast-countdown{color:#f3f7ff!important;font-size:15px!important}
+#alertToastStack .alert-toast-close{color:#dce9f6!important;background:#172333!important;border-color:#657e98!important}
+#alertToastStack .alert-toast-bottom{padding-top:9px!important}
+.hero-rank-data{top:calc((100% + var(--hero-identity-bottom,60px))/2)}
+@media(max-width:900px){.hero-rank-data{top:calc((185px + var(--hero-identity-bottom,60px))/2);transform:translateY(-50%)}}
+.hint,.stat-foot,.clock-note,.news-reader-meta,.market-price-ref,.grade-item-name em{color:#b4c3d5}

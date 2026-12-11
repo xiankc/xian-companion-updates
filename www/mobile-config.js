@@ -1,0 +1,1 @@
+window.XIAN_MOBILE={"uiVersion":"1.31.6","appVersion":"0.3.0","webVersion":"202612112000","builtAt":"2026-12-11T20:00:12.976Z","server":"https://xian-aion2-command-center.onrender.com","updateChannel":"https://github.com/xiankc/xian-companion-updates/releases/download/companion-preview/latest.json"};

@@ -1,0 +1,54 @@
+// Main-character readings share the checklist's per-character cache and native updates.
+window.XianHomeKeys=(()=>{
+ 'use strict';
+ const cubeCache='xian-checklist-1316-elyos-XIAN-cube-v1',resourceCache='xian-checklist-1316-elyos-XIAN-resources-v1';
+ function read(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
+ const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
+ let cube=read(cubeCache),shugo=read(resourceCache)?.[1],otherCharacter=false,altShugo=null;
+ function accept(m){
+  if(!m)return;
+  if(m.type==='game-status'){
+   otherCharacter=m.running&&m.main===false;
+   if(otherCharacter){altShugo={count:m.keys,extra:m.extra,at:m.observedAt};return}
+   if(m.running&&count(m.keys)&&count(m.extra)&&m.observedAt>0&&m.observedAt>=(shugo?.at||0))
+    shugo={count:m.keys,extra:m.extra,at:m.observedAt};
+  }else if(m.type==='hidden-cubes'||m.type==='checklist'){
+   if(m.main!==true)return;
+   const keys=m.type==='hidden-cubes'?m.keys:m.cubeKeys;
+   if(m.inventoryAt>0&&m.inventoryAt>=Math.max(cube?.at||0,cube?.uncertainAt||0)){
+    if(count(keys))cube={keys,at:m.inventoryAt,partial:!!(m.partialKeys??m.partial)};
+    else if(cube&&m.discardSavedKeys)cube={...cube,uncertain:true,uncertainAt:m.inventoryAt};
+   }
+   const t=m.tickets?.[1];
+   if(t&&count(t.count)&&count(t.extra)&&t.at>0&&t.at>=(shugo?.at||0))shugo=t;
+  }
+ }
+ const day=86400000,resetOffset=7*3600000;
+ function projectShugo(t,now=Date.now()){
+  if(!count(t?.count)||!count(t.extra)||!Number.isFinite(t.at)||t.at<=0||t.at>now+2000)return null;
+  const resets=Math.floor((now-resetOffset)/day)-Math.floor((t.at-resetOffset)/day);
+  if(resets<=0)return t;
+  // Use the standard cap unless the observed base balance itself proves a higher cap.
+  const cap=t.count>12?21:12;
+  return {...t,count:Math.max(t.count,Math.min(cap,t.count+3*resets)),estimated:true};
+ }
+ function currentShugo(now){return projectShugo(otherCharacter?altShugo:shugo,now)}
+ function eligible(now){const t=currentShugo(now);return !!t&&(t.count>0||t.extra>0)}
+ function render(){
+  const show=(id,text)=>{const n=document.getElementById(id);if(n&&n.textContent!==text)n.textContent=text};
+  show('home-cube-count',count(cube?.keys)?String(cube.keys):'—');
+  show('home-cube-detail',!count(cube?.keys)?'Awaiting XIAN’s inventory':cube.uncertain||cube.partial?'Last known · total unconfirmed':'Regular cube · 1 key · Large cube · 5 keys');
+  const t=projectShugo(shugo);
+  show('home-shugo-count',t?String(t.count)+(t.extra?' + '+t.extra:''):'—');
+  show('home-shugo-detail',t?.estimated?'Estimated after daily reset':t?(t.extra?'Base + extra reward keys':'Festival reward keys'):'Awaiting XIAN’s tickets');
+ }
+ window.chrome?.webview?.addEventListener('message',({data:m})=>{
+  if(m?.type==='game-status'||m?.type==='hidden-cubes'||m?.type==='checklist'){accept(m);render()}
+ });
+ function onReset(){
+  render();
+  window.setTimeout?.(onReset,day-((Date.now()-resetOffset)%day));
+ }
+ document.addEventListener?.('visibilitychange',render);
+ onReset();return {eligible,currentShugo,projectShugo};
+})();

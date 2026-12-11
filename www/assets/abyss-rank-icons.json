@@ -1,0 +1,116 @@
+[
+  {
+    "name": "Supreme Commander",
+    "image": "assets/icons/abyss-supreme-commander.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qcb48a169ce0e4390328d14ba457beeb8f873fc32d",
+    "sha256": "b48a169ce0e4390328d14ba457beeb8f873fc32df28f752ff54d25b57e5c3c02"
+  },
+  {
+    "name": "Commander",
+    "image": "assets/icons/abyss-commander.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qcf3d4142f59b3485c2f3d088de32a0fa04c9a2ec8",
+    "sha256": "f3d4142f59b3485c2f3d088de32a0fa04c9a2ec8e511452d23c3f2535d855b0f"
+  },
+  {
+    "name": "Marshal",
+    "image": "assets/icons/abyss-marshal.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qc43a23eda7343f2160e952a269da3bb4f49e84579",
+    "sha256": "43a23eda7343f2160e952a269da3bb4f49e84579c01c727021635e918660e244"
+  },
+  {
+    "name": "General",
+    "image": "assets/icons/abyss-general.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qc4ab42f5d2ad47cf573ffbcc7c7bcc0fdcc6eea3e",
+    "sha256": "4ab42f5d2ad47cf573ffbcc7c7bcc0fdcc6eea3ed4d2708f8f9c8202f6a943b9"
+  },
+  {
+    "name": "5-Star Officer",
+    "image": "assets/icons/abyss-5-star-officer.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qc24504a7970856e7ef0e5e9d5ceec1c3bb7d165a4",
+    "sha256": "24504a7970856e7ef0e5e9d5ceec1c3bb7d165a4bc01d6971bc9dfd57119b0d6"
+  },
+  {
+    "name": "4-Star Officer",
+    "image": "assets/icons/abyss-4-star-officer.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qcff16fc3e6cf37895228a2b8991f302c3923ccce7",
+    "sha256": "ff16fc3e6cf37895228a2b8991f302c3923ccce730fc05b96357e885f8c1a049"
+  },
+  {
+    "name": "3-Star Officer",
+    "image": "assets/icons/abyss-3-star-officer.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qca098414eceb3cccb125ad3dfd5be5c527b86d932",
+    "sha256": "a098414eceb3cccb125ad3dfd5be5c527b86d932bc59816548b4ca2d4085bc40"
+  },
+  {
+    "name": "2-Star Officer",
+    "image": "assets/icons/abyss-2-star-officer.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qcbf3c4c549fe387c1dea2629bdf76265740539e0a",
+    "sha256": "bf3c4c549fe387c1dea2629bdf76265740539e0a5f093f97cde0464e34f2a4ba"
+  },
+  {
+    "name": "1-Star Officer",
+    "image": "assets/icons/abyss-1-star-officer.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qcb7d1693fb5caaf785c633c4e8262bb708d6595e9",
+    "sha256": "b7d1693fb5caaf785c633c4e8262bb708d6595e9ec463b05802783474ff6f426"
+  },
+  {
+    "name": "First-Class Soldier",
+    "image": "assets/icons/abyss-first-class-soldier.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qcdbdfde4471b9a1043b6b1e7b9e3a63e4908cb3e0",
+    "sha256": "dbdfde4471b9a1043b6b1e7b9e3a63e4908cb3e044eb8a45a036b5935ddc8f06"
+  },
+  {
+    "name": "Second-Class Soldier",
+    "image": "assets/icons/abyss-second-class-soldier.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qc461f0e129dcede68991b95dac07bd32944f534bd",
+    "sha256": "461f0e129dcede68991b95dac07bd32944f534bd34c56871f27ca6caa44e657b"
+  },
+  {
+    "name": "Third-Class Soldier",
+    "image": "assets/icons/abyss-third-class-soldier.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qc200f9359f7be7d845d0a8d59b73db01aa8adc515",
+    "sha256": "200f9359f7be7d845d0a8d59b73db01aa8adc515ba004ee9b59aa8a971519e32"
+  },
+  {
+    "name": "Fourth-Class Soldier",
+    "image": "assets/icons/abyss-fourth-class-soldier.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qccd4afbbca02f8e253732d2f66f9205940956852a",
+    "sha256": "cd4afbbca02f8e253732d2f66f9205940956852a5c7afe527ee93459fa868463"
+  },
+  {
+    "name": "Fifth-Class Soldier",
+    "image": "assets/icons/abyss-fifth-class-soldier.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qc03f9a0e0a51f1c27d626131446f35760327726b2",
+    "sha256": "03f9a0e0a51f1c27d626131446f35760327726b2264857825996b2f7b105ede9"
+  },
+  {
+    "name": "Sixth-Class Soldier",
+    "image": "assets/icons/abyss-sixth-class-soldier.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qc929a22c1c2470329ae9d6771dead03e325c3265a",
+    "sha256": "929a22c1c2470329ae9d6771dead03e325c3265aca1140e6f7a521861d359f64"
+  },
+  {
+    "name": "Seventh-Class Soldier",
+    "image": "assets/icons/abyss-seventh-class-soldier.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qcb7bd6dd61844cef5ebe9601992a708a825854f82",
+    "sha256": "b7bd6dd61844cef5ebe9601992a708a825854f82b90fad30e6defd2ff5df8cdf"
+  },
+  {
+    "name": "Eighth-Class Soldier",
+    "image": "assets/icons/abyss-eighth-class-soldier.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qc6c530635730e042851b71833bee4fe1b10ea316a",
+    "sha256": "6c530635730e042851b71833bee4fe1b10ea316a7fb159cd441a7485e099b768"
+  },
+  {
+    "name": "Ninth-Class Soldier",
+    "image": "assets/icons/abyss-ninth-class-soldier.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qc55a8220df91d98033bfc899d9d340d1ac782eb34",
+    "sha256": "55a8220df91d98033bfc899d9d340d1ac782eb34291f5e356214c76436b07727"
+  },
+  {
+    "name": "Trainee",
+    "image": "assets/icons/abyss-trainee.webp",
+    "sourceImage": "https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qc61dba99f13f49347a55608ac0dfcbf4e293ba874",
+    "sha256": "61dba99f13f49347a55608ac0dfcbf4e293ba874b2ce8504982cea1a8ec01ba6"
+  }
+]
