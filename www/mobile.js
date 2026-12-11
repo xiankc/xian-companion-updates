@@ -80,17 +80,33 @@ function renderSheet(){
   const r=row(linkLabel(a),linkIcon(a),()=>{closeSheet();go(id)});r.dataset.page=id;list.append(r);
  }
  const settings=document.getElementById('openSettings');
- if(settings&&visible(settings))list.append(row('Settings','url("assets/menu/settings.svg")',()=>{closeSheet();settings.click()}));
- const phone=el('div','mobile-sheet-list mobile-sheet-phone');
- phone.append(el('h3','mobile-sheet-heading','Phone'));
- phone.append(row('Edit Home','url("assets/menu/settings.svg")',()=>{closeSheet();window.XianMobileEditHome?.()},'Order, size, show or hide'));
- phone.append(row('Edit menu','url("assets/menu/layers.svg")',()=>{closeSheet();openMenuEditor()},'Bottom tabs and names'));
- phone.append(row('News alerts','url("assets/menu/activity.svg")',()=>{closeSheet();toggleNewsAlerts()},newsAlertsOn()?'On':'Off'));
- phone.append(row('Test news alert','url("assets/menu/calendar-clock.svg")',()=>{closeSheet();testNewsAlert()},'Red dots + push'));
- phone.append(row('Test notification','url("assets/menu/calendar-clock.svg")',()=>{closeSheet();testNotification()},'Kashapa · in 5 sec'));
- phone.append(row('Check for updates','url("assets/menu/activity.svg")',()=>{closeSheet();checkForUpdate(true)},'App '+cfg.appVersion+(cfg.webVersion?' · pages '+cfg.webVersion.slice(6,8)+'-'+cfg.webVersion.slice(4,6)+' '+cfg.webVersion.slice(8,10)+':'+cfg.webVersion.slice(10,12):'')));
- sheet.append(list,phone);
+ const bottom=el('div','mobile-sheet-list mobile-sheet-phone');
+ if(settings&&visible(settings))bottom.append(row('Settings','url("assets/menu/settings.svg")',()=>{closeSheet();settings.click()},'Home, menu, alerts'));
+ bottom.append(row('Check for updates','url("assets/menu/activity.svg")',()=>{closeSheet();checkForUpdate(true)},'App '+cfg.appVersion+(cfg.webVersion?' · pages '+cfg.webVersion.slice(6,8)+'-'+cfg.webVersion.slice(4,6)+' '+cfg.webVersion.slice(8,10)+':'+cfg.webVersion.slice(10,12):'')));
+ sheet.append(list,bottom);
 }
+// Settings dialog: a "Phone" block at the top with the phone's own layout tools and alerts.
+function phoneSettings(){
+ const dlg=document.getElementById('hubSettingsDialog'),grid=dlg?.querySelector('.hub-settings-grid');if(!grid)return;
+ let box=grid.querySelector(':scope>.mobile-settings-panel');
+ if(!box){box=el('section','settings-panel mobile-settings-panel');grid.prepend(box)}
+ const close=()=>dlg.open&&dlg.close();
+ const item=(label,hint,icon,run)=>{const b=row(label,icon,()=>{close();run()},hint);b.classList.add('mobile-settings-row');return b};
+ const alerts=el('label','mobile-sheet-row mobile-settings-row mobile-settings-switch');
+ const ai=el('span','mobile-tab-icon');ai.style.setProperty('--icon','url("assets/menu/activity.svg")');
+ const sw=el('input');sw.type='checkbox';sw.className='app-switch';sw.checked=newsAlertsOn();sw.setAttribute('aria-label','News alerts');
+ sw.onchange=async()=>{if(sw.checked===newsAlertsOn())return;await toggleNewsAlerts();sw.checked=newsAlertsOn()};
+ const txt=el('span','mobile-settings-text');txt.append(el('span','','News alerts'),el('small','','A notification for new AION 2 posts'));
+ alerts.append(ai,txt,sw);
+ box.replaceChildren(
+  el('h3','mobile-settings-title','Phone'),
+  item('Edit Home','Order, size, banner','url("assets/menu/settings.svg")',()=>window.XianMobileEditHome?.()),
+  item('Edit menu','Bottom tabs and names','url("assets/menu/layers.svg")',openMenuEditor),
+  alerts,
+  item('Test news alert','Red dots + push','url("assets/menu/calendar-clock.svg")',testNewsAlert),
+  item('Test notification','Kashapa · in 5 sec','url("assets/menu/calendar-clock.svg")',testNotification));
+}
+{const dlg=document.getElementById('hubSettingsDialog');if(dlg)new MutationObserver(()=>{if(dlg.open)phoneSettings()}).observe(dlg,{attributes:true,attributeFilter:['open']})}
 function openSheet(){renderSheet();updateNewsBadges();sheet.hidden=backdrop.hidden=false;requestAnimationFrame(()=>sheet.classList.add('open'));markActive()}
 function closeSheet(){if(sheet.hidden)return;sheet.classList.remove('open');sheet.hidden=backdrop.hidden=true;markActive()}
 backdrop.addEventListener('click',closeSheet);

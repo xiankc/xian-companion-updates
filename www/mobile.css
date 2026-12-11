@@ -435,3 +435,13 @@ html.mobile-banner-editing .hero:active{cursor:grabbing}
 .mobile-banner-panel .mobile-home-foot{flex:none}
 html[data-mobile-app][data-desktop-app] body .app main>section#notes>.section-head{grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important}
 html[data-mobile-app][data-desktop-app] body .app main>section#notes>.section-head>.note-icon{grid-column:2!important;grid-row:1!important;justify-self:end}
+
+/* Settings: phone block on top */
+.mobile-settings-panel{display:grid;gap:2px;padding:12px 10px!important}
+.mobile-settings-title{margin:0 8px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a8a8a}
+.mobile-settings-row{min-height:48px}
+.mobile-settings-text{flex:1;display:grid;gap:2px;min-width:0}
+.mobile-settings-text small{margin:0!important;color:#8a8a8a;font-size:12px;font-weight:400}
+.mobile-settings-switch .app-switch{flex:none;margin-left:auto}
+.mobile-settings-switch .mobile-settings-text>span{color:#e8eef5;font-size:15px!important;font-weight:500!important;line-height:1.2;letter-spacing:0;text-transform:none}
+.mobile-settings-switch{cursor:pointer}
