@@ -282,3 +282,14 @@ html[data-mobile-app] .hero .hero-abyss-stats>span::before{margin-right:5px;font
 html[data-mobile-app] .hero .hero-abyss-stats>span:nth-child(1)::before{content:'KDA:'}
 html[data-mobile-app] .hero .hero-abyss-stats>span:nth-child(2)::before{content:'RANK POINTS:'}
 html[data-mobile-app] .hero .hero-abyss-stats>span>b{white-space:nowrap}
+
+/* Home clocks: no fixed gap (Weekly reset stays inside), title close to its time */
+html[data-mobile-app] .hero .hero-clock-strip{gap:0!important;column-gap:0!important;padding-top:12px!important}
+html[data-mobile-app] .hero .hero-clock-strip .clock-value{margin-top:3px!important}
+html[data-mobile-app] .hero .hero-clock-strip .clock-note{display:none!important}
+html[data-mobile-app] .hero .mobile-clock-divider{height:26px}
+html[data-mobile-app][data-desktop-app] body .app .hero .hero-copy .hero-clock-strip{display:flex!important;justify-content:space-between!important;width:100%!important;gap:0!important;padding-top:12px!important;align-items:center!important}
+
+/* Checklist: energy first, then the key counters */
+html[data-mobile-app] #checklist [data-layout-key="checklist-resources"]>[data-edit-key="checklist-basic"]{order:-4!important}
+html[data-mobile-app] #checklist [data-layout-key="checklist-resources"]>[data-edit-key="checklist-charged"]{order:-3!important}
