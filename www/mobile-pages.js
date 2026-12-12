@@ -399,13 +399,22 @@ function clockDividers(){
 
 /* Map: pinch with two fingers to zoom (sent to the map's own wheel zoom), one finger pans.
    The live tools (pointer, prediction, follow) show once the phone is paired with the PC. */
+// Map icons are drawn for a desktop screen; on the phone they start bigger (once, before the map
+// reads its settings). The map settings button lets the owner change them afterwards.
+(()=>{const KEY='xian-atlas-map-v1';try{
+ const p=JSON.parse(localStorage.getItem(KEY)||'{}');if(p.mobileIconsV1)return;
+ for(const k of ['markerSize','travelSize'])p[k]=Math.max(Number.isFinite(p[k])?p[k]:100,170);
+ p.mobileIconsV1=true;localStorage.setItem(KEY,JSON.stringify(p));
+}catch{}})();
 // Folded tracker: the map fills the screen and the page itself does not scroll.
 function syncMapFull(){const m=$('#map'),on=location.hash==='#map'&&!!m?.classList.contains('at-hide-tracker');document.documentElement.classList.toggle('mobile-map-full',on);if(on)scrollTo(0,0)}
 function setupMapTouch(){
  const stage=$('#map .at-map-stage'),canvas=stage?.querySelector('canvas');
  if(!stage||!canvas||stage.dataset.mobileReady)return;stage.dataset.mobileReady='1';
  for(const mode of ['pointer','predict','follow'])stage.querySelector(`[data-mode="${mode}"]`)?.setAttribute('data-mobile-live','true');
- stage.querySelector('.at-map-settings')?.setAttribute('data-mobile-hidden','true');
+ // A shorter label keeps the tools and the settings button on one row.
+ const predict=stage.querySelector('[data-mode="predict"]'),label=predict&&[...predict.childNodes].find(n=>n.nodeType===3&&/Position prediction/.test(n.textContent));
+ if(label){label.textContent=' Prediction';predict.setAttribute('aria-label','Position prediction')}
  // Choosing a world or region should not pop up the keyboard; it opens when you tap the search field.
  const pickInput=$('#at-map-picker input');if(pickInput)pickInput.focus=()=>{};
  // Tracker header: the whole bar folds the tracker away (and back), the chevron shows which way.

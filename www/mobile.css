@@ -120,6 +120,10 @@ html[data-mobile-app] #map .at-worlds{display:flex!important;gap:6px;width:100%!
 html[data-mobile-app] #map .at-worlds>*{flex:1;min-width:0;margin:0!important}
 html[data-mobile-app] #map .at-layer-tools{width:auto!important}
 html[data-mobile-app] #map .at-zoom{display:none!important}
+/* Map settings on the phone: map icon sizes and a short pointer section (shape, colour, size). */
+html[data-mobile-app] #map .at-marker-settings{top:calc(100% + 6px)!important;right:0!important;width:min(300px,calc(100vw - 40px))!important;max-height:min(50dvh,430px)!important}
+html[data-mobile-app] #map .at-arrow-preview,html[data-mobile-app] #map .at-arrow-colors label:not(:first-child),html[data-mobile-app] #map .at-arrow-editor label:has(>[data-arrow="stroke"],>[data-arrow="round"],>[data-arrow="shadow"]){display:none!important}
+html[data-mobile-app] #map .at-arrow-colors label:first-child{grid-template-columns:1fr 64px!important;justify-items:start!important;align-items:center;font-size:inherit!important}
 html[data-mobile-app] #map .at-boss{max-width:calc(100% - 16px)!important;left:8px!important;right:8px!important;width:auto!important}
 
 /* Field bosses: compact cards instead of the wide desktop table */
