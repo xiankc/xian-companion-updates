@@ -177,7 +177,8 @@ function relabelBossStates(){
 /* Community boss timers. Windows fetches this public feed natively and posts it to the
    page; the phone fetches the same feed (native HTTP, no CORS) and posts it the same way. */
 const bossFeedUrl=cfg.bossFeed||'https://questlog.gg/aion-2/api/trpc/fieldBoss.timers?input=%7B%22server%22%3A1316%2C%22language%22%3A%22en%22%7D';
-async function refreshBossFeed(){
+async function refreshBossFeed(){try{return await loadBossFeed()}finally{setTimeout(()=>window.XianSplash?.step('bosses'),200)}}
+async function loadBossFeed(){
  const bridge=window.XianMobileBridge;if(!bridge||document.hidden)return;
  try{
   const r=await fetch(bossFeedUrl,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
@@ -530,8 +531,8 @@ function setupAsk(){
 const tidy=later(()=>{compactLayouts();clockDividers();setupHomeEditor();tidySettings();addTimerSwitches();mountHomeTimers();relabelBossStates();tidyChecklist();tidyNews();setupChecklistResets();setupGuides();setupMapTouch();setupAsk()});
 new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true,characterData:true});
 addEventListener('hashchange',tidy);tidy();
-// Hide the loading screen once the pages are laid out and the page has loaded.
-{const done=()=>setTimeout(()=>window.XianSplashDone?.(),250);if(document.readyState==='complete')done();else addEventListener('load',done,{once:true})}
+// Loading screen: the phone pages count as ready once Home has its Edit button and timer lists.
+{const check=()=>{if($('#overview .mobile-home-edit')&&document.querySelectorAll('#overview .mobile-home-timers .mobile-timer-row').length){window.XianSplash?.step('pages');return}setTimeout(check,150)};check()}
 refreshBossFeed();setInterval(refreshBossFeed,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBossFeed()});
 })();

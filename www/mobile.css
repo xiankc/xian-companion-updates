@@ -650,3 +650,13 @@ html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .ask-stop{background
 @media (prefers-reduced-motion:reduce){html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .ask-send{animation:none!important}}
 /* Message box keeps the full width, also while an answer is being written. */
 html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose{width:calc(100% - 24px)!important;align-self:stretch!important;justify-self:stretch!important}
+/* Edit menu: Bottom menu / More menu switch, and the More order rows. */
+.mobile-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:12px;padding:4px;border-radius:12px;background:#1b1b1b;border:1px solid var(--mobile-line)}
+.mobile-seg-btn{all:unset;box-sizing:border-box;height:34px;border-radius:9px;text-align:center;font-size:13px;font-weight:600;color:#9d9d9d;cursor:pointer;transition:background .18s,color .18s}
+.mobile-seg-btn[aria-selected="true"]{background:#2a2a2a;color:#f0f0f0}
+.mobile-more-order-row{display:grid;grid-template-columns:22px minmax(0,1fr) 36px 36px;align-items:center;gap:10px;min-height:52px;padding:0 6px 0 12px;border-bottom:1px solid #262626}
+.mobile-more-order-row:last-child{border-bottom:0}
+.mobile-more-order-row .mobile-tab-icon{width:20px;height:20px;color:var(--mobile-link)}
+.mobile-more-order-row .mobile-sheet-svg{display:grid;place-items:center;width:20px;height:20px;color:var(--mobile-link)}
+.mobile-more-order-row .mobile-sheet-svg svg{width:20px;height:20px}
+.mobile-more-order-name{font-size:15px;font-weight:500;color:#e8eef5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

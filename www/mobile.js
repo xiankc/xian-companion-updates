@@ -89,12 +89,19 @@ function row(label,icon,onClick,extra){
 const linkLabel=a=>(a.querySelector('.app-menu-label')||[...a.children].find(c=>c.tagName==='SPAN'&&!c.classList.contains('nav-ico')&&!c.hidden)||a).textContent.trim();
 const linkIcon=a=>{const ico=a.querySelector('.nav-ico');return ico?.style.getPropertyValue('--menu-icon')||ico?.querySelector('svg')?.cloneNode(true)||''};
 buildBar();swipeToClose(sheet,()=>closeSheet());
+// Pages in the More sheet, in the order the user chose in Edit menu (new pages go last).
+const MORE_ORDER_KEY='xian.mobile.more.order.v1';
+const readMoreOrder=()=>{try{const v=JSON.parse(localStorage.getItem(MORE_ORDER_KEY)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]}catch{return []}};
+function morePages(){
+ const tabIds=new Set(tabs.map(t=>t.id).concat('desktop-events'));
+ const links=[...nav.querySelectorAll(':scope>a')].filter(a=>{const id=a.hash.slice(1);return id&&!tabIds.has(id)&&visible(a)});
+ const order=readMoreOrder(),rank=id=>{const i=order.indexOf(id);return i<0?order.length+links.findIndex(a=>a.hash.slice(1)===id):i};
+ return links.map(a=>({id:a.hash.slice(1),link:a})).sort((x,y)=>rank(x.id)-rank(y.id));
+}
 function renderSheet(){
  sheet.replaceChildren(el('div','mobile-sheet-grip'));
  const list=el('div','mobile-sheet-list');
- const tabIds=new Set(tabs.map(t=>t.id).concat('desktop-events'));
- for(const a of nav.querySelectorAll(':scope>a')){
-  const id=a.hash.slice(1);if(!id||tabIds.has(id)||!visible(a))continue;
+ for(const {id,link:a} of morePages()){
   const r=row(linkLabel(a),linkIcon(a),()=>{closeSheet();go(id)});r.dataset.page=id;list.append(r);
  }
  const settings=document.getElementById('openSettings');
@@ -194,11 +201,31 @@ function openMenuEditor(){
  const back=el('div','mobile-sheet-backdrop mobile-menu-editor'),box=el('section','mobile-home-sheet mobile-menu-sheet');box.setAttribute('role','dialog');box.setAttribute('aria-label','Edit menu');
  const head=el('div','mobile-home-sheet-head');head.append(el('div','mobile-sheet-grip'),el('h2','','Edit menu'),el('p','mobile-home-hint','Choose the four pages in the bottom menu and give each a short name (up to '+TAB_LABEL_MAX+' characters). More always stays last.'));
  const list=el('div','mobile-home-list mobile-menu-list');
+ // Two parts: the four bottom tabs, and the order of the pages in More.
+ const seg=el('div','mobile-seg');seg.setAttribute('role','tablist');let part='bar';
+ const segBtn=(id,label)=>{const b=el('button','mobile-seg-btn',label);b.type='button';b.setAttribute('role','tab');b.onclick=()=>{part=id;for(const x of seg.children)x.setAttribute('aria-selected',String(x===b));hint.textContent=id==='bar'?barHint:moreHint;draw()};seg.append(b);return b};
+ const hint=head.querySelector('.mobile-home-hint'),barHint=hint.textContent,moreHint='Put the pages in the More menu in the order you like. Settings and Check for updates stay at the bottom.';
+ segBtn('bar','Bottom menu').setAttribute('aria-selected','true');segBtn('more','More menu').setAttribute('aria-selected','false');
+ head.append(seg);
  const foot=el('div','mobile-home-foot'),reset=el('button','mobile-text-button mobile-home-reset','Reset menu'),done=el('button','mobile-done','Done');reset.type=done.type='button';foot.append(reset,done);
  box.append(head,list,foot);document.body.append(back,box);
+ const drawMore=()=>{
+  const items=morePages(),top=list.scrollTop;list.replaceChildren();
+  items.forEach((p,i)=>{
+   const card=el('div','mobile-more-order-row');
+   const ic=linkIcon(p.link);let icon;if(ic instanceof Element){icon=el('span','mobile-sheet-svg');icon.append(ic)}else{icon=el('span','mobile-tab-icon');if(ic)icon.style.setProperty('--icon',ic)}
+   const up=el('button','mobile-arrow','↑'),down=el('button','mobile-arrow','↓');up.type=down.type='button';up.disabled=i===0;down.disabled=i===items.length-1;
+   const label=linkLabel(p.link);up.setAttribute('aria-label','Move '+label+' up');down.setAttribute('aria-label','Move '+label+' down');
+   const move=d=>{const ids=items.map(x=>x.id);[ids[i],ids[i+d]]=[ids[i+d],ids[i]];localStorage.setItem(MORE_ORDER_KEY,JSON.stringify(ids));drawMore()};
+   up.onclick=()=>move(-1);down.onclick=()=>move(1);
+   card.append(icon,el('span','mobile-more-order-name',label),up,down);list.append(card);
+  });
+  list.scrollTop=top;
+ };
  const pages=pageList();
  const save=v=>{localStorage.setItem(TABS_KEY,JSON.stringify(v));buildBar()};
  const draw=focusIndex=>{
+  if(part==='more'){drawMore();return}
   const cur=readTabs(),top=list.scrollTop;list.replaceChildren();
   cur.forEach((t,i)=>{
    const card=el('div','mobile-menu-slot'),row=el('div','mobile-menu-slot-head');
@@ -222,7 +249,9 @@ function openMenuEditor(){
  };
  draw();
  const close=()=>{back.remove();box.remove();document.removeEventListener('keydown',esc)};const esc=e=>{if(e.key==='Escape'&&!document.querySelector('.mobile-confirm'))close()};
- reset.onclick=()=>(window.XianMobileConfirm||((t,b,l,run)=>run()))('Reset menu?','The bottom menu goes back to Home, Timers, Checklist and Guides with their own names.','Reset',()=>{localStorage.removeItem(TABS_KEY);buildBar();draw()});
+ reset.onclick=()=>part==='more'
+  ?(window.XianMobileConfirm||((t,b,l,run)=>run()))('Reset More menu?','The pages in More go back to their standard order.','Reset',()=>{localStorage.removeItem(MORE_ORDER_KEY);draw()})
+  :(window.XianMobileConfirm||((t,b,l,run)=>run()))('Reset menu?','The bottom menu goes back to Home, Timers, Checklist and Guides with their own names.','Reset',()=>{localStorage.removeItem(TABS_KEY);buildBar();draw()});
  done.onclick=close;back.onclick=close;document.addEventListener('keydown',esc);
  box.dataset.mobileClosable='';box.addEventListener('mobile-close',close);swipeToClose(box,close,head);
 }
