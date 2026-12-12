@@ -44,6 +44,8 @@ function timerRow(item){
 }
 // One painter for every timer list: the Timers page and the two Home cards.
 const homeViews=[];
+// Names that fit one line on a phone.
+const SHORT_TIMER_NAMES={'Battlefield · Arena of Tactics':'Battlefield'};
 function paintRows(view,items){
  const {list,rows}=view;
  const keep=new Set(items.map(i=>i.id));
@@ -54,7 +56,7 @@ function paintRows(view,items){
  items.forEach((item,index)=>{
   let row=rows.get(item.id);if(!row){row=timerRow(item);rows.set(item.id,row)}
   const img=row.querySelector('img');if(item.img&&img.getAttribute('src')!==item.img)img.src=item.img;
-  const nm=row.querySelector('.event-name');if(nm.textContent!==item.name)nm.textContent=item.name;
+  const nm=row.querySelector('.event-name'),shown=SHORT_TIMER_NAMES[item.name]||item.name;if(nm.textContent!==shown)nm.textContent=shown;
   const secs=timerSeconds(item.next),live=secs<0,upNext=index===nextIndex,src=home.get(item.name);
   const state=row.querySelector('.event-state'),time=row.querySelector('b');
   let progress='',st='',tm=item.next;
@@ -92,6 +94,8 @@ function mountHomeTimers(){
   homeViews.push({kind,list,rows:new Map()});
  }
  renderTimers();
+ const eventHead=$('#overview .event-timer-card h3');
+ if(eventHead&&!eventHead.querySelector('img')){const i=el('img','app-event-title-icon');i.src='assets/xian-app-events.svg';i.alt='';eventHead.prepend(i)}
  const basic=$('#overview [data-layout-item="basic-energy"]');
  if(basic&&!basic.dataset.mobileTick){basic.dataset.mobileTick='1';basic.addEventListener('click',()=>basic.classList.toggle('mobile-show-tick'))}
 }
