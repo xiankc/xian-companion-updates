@@ -5966,6 +5966,8 @@ window.XianChecklist = { mount() {
  window.XianChecklist.acceptPrivateCharacter=c=>{
   if(!c||typeof c!=='object')return;
   rememberBalances(c.balances,c.balancesAt);
+  // The alts' readings (roster) fill the alt tabs, like the Windows bridge does.
+  if(c.roster&&typeof c.roster==='object'&&!Array.isArray(c.roster))window.XianRoster.ingest({roster:c.roster});
   if(typeof c.location==='string'&&c.location)window.XianRoster.ingest({main:true,location:c.location,locationAt:c.locationAt});
   last='';refresh();
  };

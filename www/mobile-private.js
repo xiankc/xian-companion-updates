@@ -258,7 +258,7 @@ window.XianAtlasRemote={
 };
 
 /* ---------- Checklist "Character" block from the PC ----------
-   The PC keeps the main's Kinah, bound Kinah, Abyss Points and map region on the server (store
+   The PC keeps the main's Kinah, bound Kinah, Abyss Points, map region and the alts' readings on the server (store
    "character" of the private channel). While the Checklist is open this phone reads it about every
    20 seconds and hands it to checklist.js. */
 const CHARACTER_EVERY=20000;
@@ -269,7 +269,7 @@ async function askCharacter(force){
  characterBusy=true;characterAskAt=Date.now();
  try{
   const c=(await transport({action:'sync',store:'character'})).character;
-  if(c)window.XianChecklist?.acceptPrivateCharacter?.({balances:c.balances,balancesAt:c.balancesAt,location:c.location,locationAt:Date.now()-(Number(c.age)||0)});
+  if(c)window.XianChecklist?.acceptPrivateCharacter?.({balances:c.balances,balancesAt:c.balancesAt,roster:c.roster,location:c.location,locationAt:Date.now()-(Number(c.locationAge??c.age)||0)});
  }catch{}finally{characterBusy=false}
 }
 setInterval(askCharacter,1000);
