@@ -566,3 +566,32 @@ html[data-mobile-app] #overview [data-layout-item="basic-energy"]{cursor:pointer
 html[data-mobile-app] #overview .event-timer-card .event-card-title .inline-link{display:none!important}
 html[data-mobile-app] #overview .event-timer-card h3{display:flex!important;align-items:center;gap:10px}
 html[data-mobile-app] #overview .event-timer-card h3 .app-event-title-icon{width:32px;height:24px;object-fit:contain}
+
+/* Assistant: the desktop aligns pages to the start, which made this fixed page as tall as its content (the composer fell under the tab bar). Stretch it between top and tab bar. */
+html[data-mobile-app] body .app main>#ask-xian.mobile-ask{align-self:stretch!important;justify-self:stretch!important;height:auto!important;min-height:0!important;max-height:none!important}
+/* Composer: one surface, no grey box behind the text. */
+html[data-mobile-app] #ask-xian .ask-compose textarea{background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;padding:4px 4px!important}
+/* Composer toolbar: one size for every control (34px), same icon size and stroke. */
+html[data-mobile-app] #ask-xian .ask-compose .ask-tools{display:flex!important;align-items:center!important;gap:8px!important}
+html[data-mobile-app] #ask-xian .ask-compose .ask-attach,html[data-mobile-app] #ask-xian .mobile-ask-opt-btn{box-sizing:border-box!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;display:grid!important;place-items:center!important;border:1px solid #373737!important;border-radius:50%!important;background:transparent!important;color:#c2c2c2!important;flex:0 0 34px!important}
+html[data-mobile-app] #ask-xian .ask-compose .ask-attach svg,html[data-mobile-app] #ask-xian .mobile-ask-opt-btn svg{width:17px!important;height:17px!important;stroke-width:1.8!important;fill:none!important;stroke:currentColor!important}
+html[data-mobile-app] #ask-xian .mobile-ask-model select{box-sizing:border-box!important;height:34px!important;border-radius:17px!important;background-color:transparent!important;border:1px solid #373737!important;padding:0 30px 0 13px!important;font-size:13px!important;font-weight:600!important}
+html[data-mobile-app] #ask-xian .ask-compose .ask-send{width:34px!important;height:34px!important;min-width:34px!important}
+/* Drawer "More" chevron: one clean chevron, turns up when open. */
+html[data-mobile-app] #ask-xian .mobile-ask-extra>summary .mobile-chevron{box-sizing:border-box;width:8px!important;height:8px!important;border:0!important;border-right:1.6px solid #9d9d9d!important;border-bottom:1.6px solid #9d9d9d!important;background:none!important;transform:translateY(-2px) rotate(45deg)!important;margin-right:4px;transition:transform .15s}
+html[data-mobile-app] #ask-xian .mobile-ask-extra[open]>summary .mobile-chevron{transform:translateY(2px) rotate(-135deg)!important}
+html[data-mobile-app] #ask-xian .mobile-ask-extra>summary .mobile-chevron::before,html[data-mobile-app] #ask-xian .mobile-ask-extra>summary .mobile-chevron::after{content:none!important}
+/* Usage card in the drawer: gauge and title side by side, then the numbers, then a full-width credit row. */
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-panel{padding:14px!important;display:flex!important;flex-direction:column!important;gap:12px!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-top{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;align-items:center!important;gap:12px!important;margin:0!important;padding:0 0 12px!important;border-bottom:1px solid #2b2b2b}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-gauge{position:relative!important;width:48px!important;height:48px!important;display:grid!important;place-items:center!important;margin:0!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-gauge svg{position:absolute!important;inset:0!important;width:48px!important;height:48px!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-gauge span{position:static!important;font-size:12px!important;font-weight:700!important;color:#d7d7d7!important;line-height:1!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-big{margin:0 0 2px!important;font-size:15px!important;line-height:1.25!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-top small{display:block;font-size:12px!important;line-height:1.35!important;color:#9d9d9d!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage dl{margin:0!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-form{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;align-items:center!important;margin:0!important;padding:12px 0 0!important;border-top:1px solid #2b2b2b}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-label{grid-column:1/-1;font-size:12px!important;color:#9d9d9d!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-money{box-sizing:border-box;width:100%!important;height:36px!important;min-width:0!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-save{height:36px!important;padding:0 16px!important;border-radius:8px!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-note{display:block;margin:0!important;font-size:11.5px!important;line-height:1.4!important;color:#8a8a8a!important}
