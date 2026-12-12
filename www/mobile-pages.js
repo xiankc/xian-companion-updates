@@ -24,46 +24,105 @@ const readHidden=()=>{try{const v=JSON.parse(localStorage.getItem(TIMER_HIDDEN_K
 const timerSeconds=t=>{t=String(t||'').trim();if(!t||/progress|live|open|now/i.test(t))return -1;const p=t.split(':').map(Number);if(p.some(Number.isNaN))return 1e9;return p.reduce((a,b)=>a*60+b,0)};
 const bellSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"></path></svg>';
 function sourceTimers(){
- return $$('#event-alerts [data-alert-item]').map(r=>({id:r.dataset.alertItem,kind:r.dataset.alertItem.split(':')[0],name:r.querySelector('strong')?.textContent.trim()||'',img:r.querySelector('img')?.getAttribute('src')||'',next:r.querySelector('.app-next-in')?.textContent.trim()||'',sw:r.querySelector('.app-switch')}));
+ return $$('#event-alerts [data-alert-item]').map(r=>({id:r.dataset.alertItem,kind:r.dataset.alertItem.split(':')[0],name:r.querySelector('strong')?.textContent.trim()||'',img:r.querySelector('img')?.getAttribute('src')||'',next:r.querySelector('.app-next-in')?.textContent.trim()||'',sw:r.querySelector('.app-switch[aria-label^="Enable "]')||r.querySelector('.app-switch')}));
 }
+// A bell shows its new state at once; the alerts list underneath is rebuilt a moment later.
+const bellPending=new Map();
 function timerRow(item){
  const row=el('div','home-event-row mobile-timer-row');row.dataset.timerId=item.id;
  const img=el('img','event-mini-icon');img.alt='';img.loading='lazy';
  const name=el('span','event-name');
  const stack=el('span','event-timer-stack'),state=el('small','event-state'),time=el('b');stack.append(state,time);
  const bell=el('button','event-bell-toggle');bell.type='button';bell.innerHTML=bellSvg;
- bell.onclick=()=>{const sw=sourceTimers().find(s=>s.id===item.id)?.sw;if(sw){sw.click();setTimeout(renderTimers,50)}};
+ bell.onclick=e=>{
+  e.stopPropagation();const sw=sourceTimers().find(s=>s.id===item.id)?.sw;if(!sw)return;
+  sw.click();bellPending.set(item.id,{on:sw.checked,until:Date.now()+2500});
+  if(sw.checked)window.XianMobile?.ensureNotifications?.();
+  renderTimers();setTimeout(renderTimers,300);setTimeout(scheduleAlerts,600);
+ };
  row.append(img,name,stack,bell);return row;
 }
-function renderTimers(){
- const {list,root}=timerState;if(!list||!root?.isConnected)return;
- const hidden=readHidden(),tab=timerState.tab,all=sourceTimers();
- // The alerts list is rebuilt now and then; skip a read that catches it empty.
- if(!all.length)return;
- const items=all.filter(i=>tab==='all'?!hidden.has(i.id):i.kind===tab).sort((a,b)=>timerSeconds(a.next)-timerSeconds(b.next));
+// One painter for every timer list: the Timers page and the two Home cards.
+const homeViews=[];
+function paintRows(view,items){
+ const {list,rows}=view;
  const keep=new Set(items.map(i=>i.id));
- for(const [id,row]of timerState.rows)if(!keep.has(id)){row.remove();timerState.rows.delete(id)}
- // Home's event rows already know how long an open event has left; reuse that for live rows.
- const home=new Map([...document.querySelectorAll('#overview .home-event-row')].map(r=>[r.querySelector('.event-name')?.textContent.trim(),r]));
+ for(const [id,row]of rows)if(!keep.has(id)){row.remove();rows.delete(id)}
+ // Home's own event rows know how long an open event has left; reuse that for live rows.
+ const home=new Map([...document.querySelectorAll('#overview .home-event-row:not(.mobile-timer-row)')].map(r=>[r.querySelector('.event-name')?.textContent.trim(),r]));
  const nextIndex=items.findIndex(i=>timerSeconds(i.next)>=0);
  items.forEach((item,index)=>{
-  let row=timerState.rows.get(item.id);if(!row){row=timerRow(item);timerState.rows.set(item.id,row)}
+  let row=rows.get(item.id);if(!row){row=timerRow(item);rows.set(item.id,row)}
   const img=row.querySelector('img');if(item.img&&img.getAttribute('src')!==item.img)img.src=item.img;
-  row.querySelector('.event-name').textContent=item.name;
+  const nm=row.querySelector('.event-name');if(nm.textContent!==item.name)nm.textContent=item.name;
   const secs=timerSeconds(item.next),live=secs<0,upNext=index===nextIndex,src=home.get(item.name);
   const state=row.querySelector('.event-state'),time=row.querySelector('b');
-  let progress='';
-  if(live){state.textContent=src?.querySelector('.event-state')?.textContent.trim()||'NOW';time.textContent=src?.querySelector('b')?.textContent.trim()||'Live';progress=src?.style.getPropertyValue('--event-progress')||'100%'}
-  else if(upNext){state.textContent='UP NEXT';time.textContent=item.next;progress=Math.max(4,Math.min(100,(1-secs/3600)*100)).toFixed(1)+'%'}
-  else{state.textContent='';time.textContent=item.next}
-  state.hidden=!state.textContent;time.classList.toggle('timer-active',live||upNext);
+  let progress='',st='',tm=item.next;
+  if(live){st=src?.querySelector('.event-state')?.textContent.trim()||'NOW';tm=src?.querySelector('b')?.textContent.trim()||'Live';progress=src?.style.getPropertyValue('--event-progress')||'100%'}
+  else if(upNext){st='UP NEXT';progress=Math.max(4,Math.min(100,(1-secs/3600)*100)).toFixed(1)+'%'}
+  if(state.textContent!==st)state.textContent=st;if(time.textContent!==tm)time.textContent=tm;
+  state.hidden=!st;time.classList.toggle('timer-active',live||upNext);
   row.classList.toggle('join-now',live);row.classList.toggle('up-next',upNext);row.classList.toggle('has-progress',!!progress);
   if(progress)row.style.setProperty('--timer-progress',progress);else row.style.removeProperty('--timer-progress');
-  const bell=row.querySelector('button'),on=!!item.sw?.checked;bell.classList.toggle('is-enabled',on);bell.setAttribute('aria-pressed',String(on));bell.setAttribute('aria-label',(on?'Disable':'Enable')+' alert for '+item.name);
+  const p=bellPending.get(item.id);let on=!!item.sw?.checked;if(p){if(p.until>Date.now())on=p.on;else bellPending.delete(item.id)}
+  const bell=row.querySelector('button');bell.classList.toggle('is-enabled',on);bell.setAttribute('aria-pressed',String(on));bell.setAttribute('aria-label',(on?'Disable':'Enable')+' alert for '+item.name);
   if(list.children[index]!==row)list.insertBefore(row,list.children[index]||null);
  });
- root.querySelector('.mobile-timers-empty').classList.toggle('is-shown',items.length===0);
 }
+function renderTimers(){
+ // The alerts list is rebuilt now and then; skip a read that catches it empty.
+ const all=sourceTimers();if(!all.length)return;
+ const sorted=all.sort((a,b)=>timerSeconds(a.next)-timerSeconds(b.next));
+ const {list,root}=timerState;
+ if(list&&root?.isConnected){
+  const hidden=readHidden(),tab=timerState.tab;
+  const items=sorted.filter(i=>tab==='all'?!hidden.has(i.id):i.kind===tab);
+  paintRows(timerState,items);
+  root.querySelector('.mobile-timers-empty').classList.toggle('is-shown',items.length===0);
+ }
+ for(const v of homeViews)if(v.list.isConnected)paintRows(v,sorted.filter(i=>i.kind===v.kind));
+}
+/* Home: the Event Timers and Field Bosses cards use the same rows as the Timers page
+   (boss portraits, larger text, Up next, progress and one-tap bells). */
+function mountHomeTimers(){
+ for(const [sel,kind]of [['#overview .event-timer-card','event'],['#overview .boss-card','boss']]){
+  const card=$(sel);if(!card||card.querySelector('.mobile-home-timers'))continue;
+  const list=el('div','mobile-timers-list mobile-home-timers');card.append(list);
+  for(const v of homeViews.splice(0))if(v.list.isConnected)homeViews.push(v);
+  homeViews.push({kind,list,rows:new Map()});
+ }
+ renderTimers();
+}
+/* Alerts on the phone: every timer with its bell on becomes an Android notification at the
+   chosen lead time (5 minutes unless set otherwise), so it arrives with the app closed too. */
+const ALERT_IDS=[7000,7400];let alertSig='',alertBusy=false;
+async function scheduleAlerts(){
+ const ln=window.Capacitor?.Plugins?.LocalNotifications;if(!ln||alertBusy)return;
+ const all=sourceTimers();if(!all.length)return;
+ let prefs={};try{prefs=JSON.parse(localStorage.getItem('xian-alert-workspace-v1'))||{}}catch{}
+ const now=Date.now(),plan=[];
+ for(const it of all){
+  if(!it.sw?.checked)continue;const s=timerSeconds(it.next);if(s<=0||s>=1e9)continue;
+  const start=now+s*1000,leads=Array.isArray(prefs.items?.[it.id]?.leadMinutes)&&prefs.items[it.id].leadMinutes.length?prefs.items[it.id].leadMinutes:[5];
+  for(const m of leads){const at=start-Number(m)*60000;if(at>now+5000)plan.push({it,at,m:Number(m)})}
+ }
+ plan.sort((a,b)=>a.at-b.at);const pick=plan.slice(0,40);
+ const sig=JSON.stringify(pick.map(p=>[p.it.id,Math.round(p.at/30000)]));if(sig===alertSig)return;
+ alertBusy=true;
+ try{
+  const perm=await ln.checkPermissions();if(perm.display!=='granted')return;
+  const pending=(await ln.getPending()).notifications||[];
+  const old=pending.filter(n=>Number(n.id)>=ALERT_IDS[0]&&Number(n.id)<ALERT_IDS[1]);
+  if(old.length)await ln.cancel({notifications:old.map(n=>({id:Number(n.id)}))});
+  const lead=m=>m<1?'30 seconds':m===1?'1 minute':m+' minutes';
+  if(pick.length)await ln.schedule({notifications:pick.map((p,i)=>({id:ALERT_IDS[0]+i,channelId:'boss-timers',
+   title:p.it.name,body:(p.it.kind==='boss'?'Field boss':'Starts')+' in '+lead(p.m),
+   schedule:{at:new Date(p.at),allowWhileIdle:true},smallIcon:'ic_stat_xian',extra:{page:'desktop-events'}}))});
+  alertSig=sig;
+ }catch{}finally{alertBusy=false}
+}
+setInterval(()=>{if(!document.hidden)scheduleAlerts()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)scheduleAlerts()});
 function openTimerSettings(){
  const hidden=readHidden(),back=el('div','mobile-dialog-backdrop'),box=el('div','mobile-dialog');box.setAttribute('role','dialog');box.setAttribute('aria-label','Timers in All');
  box.append(el('h2','','Show in All'));
@@ -98,7 +157,7 @@ function addTimerSwitches(){
  timerState.root=root;timerState.list=list;timerState.rows.clear();
  seg.querySelector('[data-tab="all"]').click();
 }
-setInterval(()=>{if(!document.hidden&&timerState.root?.offsetParent)renderTimers()},1000);
+setInterval(()=>{if(!document.hidden&&(timerState.root?.offsetParent||homeViews.some(v=>v.list.offsetParent)))renderTimers()},1000);
 // A map reading whose respawn time has passed reads "CHECK MAP" on Windows (open the map in
 // game). On the phone that is not possible, so it says the boss is likely up.
 function relabelBossStates(){
@@ -354,7 +413,7 @@ function setupMapTouch(){
 }
 
 /* Run after the shared pages render, and again when they change. */
-const tidy=later(()=>{compactLayouts();clockDividers();setupHomeEditor();tidySettings();addTimerSwitches();relabelBossStates();tidyChecklist();tidyNews();setupChecklistResets();setupGuides();setupMapTouch()});
+const tidy=later(()=>{compactLayouts();clockDividers();setupHomeEditor();tidySettings();addTimerSwitches();mountHomeTimers();relabelBossStates();tidyChecklist();tidyNews();setupChecklistResets();setupGuides();setupMapTouch()});
 new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true,characterData:true});
 addEventListener('hashchange',tidy);tidy();
 refreshBossFeed();setInterval(refreshBossFeed,60000);

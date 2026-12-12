@@ -1216,7 +1216,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
         <article class="card stat-card energy-stat" data-layout-item="charged-energy"><div class="stat-label"><img class="stat-item-icon" data-asset="odyle-energy" src="assets/icons/odyle-energy.svg" alt=""> Charged Energy<button class="overview-edit-toggle" type="button" aria-label="Edit Charged Energy" aria-expanded="false" aria-controls="chargedEnergyEdit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div><div class="stat-value teal" id="overviewCharged">600 / 2,000</div><div class="meter"><span id="chargedMeter"></span></div><div class="stat-foot" id="chargedPercent">30% of capacity</div><div class="overview-edit-area" id="chargedEnergyEdit" hidden><input class="energy-range" id="overviewChargedSlider" type="range" min="0" max="2000" step="5" value="600" aria-label="Adjust Charged Energy"></div></article>
         <article class="card stat-card energy-stat" data-layout-item="basic-energy"><div class="stat-label"><img class="stat-item-icon" data-asset="odyle-energy" src="assets/icons/odyle-energy.svg" alt=""> Odyle Energy<button class="overview-edit-toggle" type="button" aria-label="Edit Basic Energy" aria-expanded="false" aria-controls="basicEnergyEdit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div><div class="stat-value" id="overviewBasic">120 / 840</div><div class="meter basic-meter" id="basicMeterWrap"><span id="basicMeter"></span></div><div class="stat-foot" id="basicPercent">14% of Basic Energy capacity</div><div class="live-energy-line"><span>Next +15 in</span><b id="basicTickCountdown">02:00:00</b></div><div class="overview-edit-area" id="basicEnergyEdit" hidden><input class="energy-range" id="overviewBasicSlider" type="range" min="0" max="840" step="5" value="120" aria-label="Adjust Basic Energy"><div class="live-energy-status" id="basicEnergyStatus">+15 every 3 hours · EU server time</div></div></article>
         <article class="card stat-card" data-layout-item="home-cube-keys"><div class="stat-label"><img class="stat-item-icon" src="assets/icons/hidden-cube.png" alt=""> Hidden Cube Keys</div><div class="stat-value" id="home-cube-count">—</div><div class="stat-foot" id="home-cube-detail">Regular cube · 1 key · Large cube · 5 keys</div></article>
-        <article class="card stat-card" data-layout-item="home-shugo-keys"><div class="stat-label"><img class="stat-item-icon" src="assets/icons/shugo-key.svg" alt=""> Shugo Festival Keys</div><div class="stat-value" id="home-shugo-count">—</div><div class="stat-foot" id="home-shugo-detail">Festival reward keys</div></article>
+        <article class="card stat-card" data-layout-item="home-shugo-keys"><div class="stat-label"><img class="stat-item-icon" src="assets/icons/shugo-key.svg" alt=""> Shugo Keys</div><div class="stat-value" id="home-shugo-count">—</div><div class="stat-foot" id="home-shugo-detail">Festival reward keys</div></article>
         <article class="card stat-card" data-layout-item="arcana-progress"><div class="stat-label"><img class="stat-item-icon arcana-stat-icon" data-asset="arcana-card" src="assets/icons/arcana-card.svg" alt=""> Arcana Cards owned<button class="overview-edit-toggle" type="button" aria-label="Edit Arcana card count" aria-expanded="false" aria-controls="arcanaCardsEdit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div><div class="stat-value gold" id="arcanaHomeValue">0 / 1,000</div><div class="meter"><span id="arcanaHomeMeter"></span></div><div class="overview-edit-area" id="arcanaCardsEdit" hidden><div class="quick-arcana"><input id="arcanaQuick" type="number" min="0" value="0" aria-label="Arcana cards owned quick counter"></div></div><div class="stat-foot">Transcendence target</div></article>
       </div>
       <article class="card home-gather-recommendation" id="homeGatherRecommendation" data-layout-item="gather-pick">
@@ -5861,7 +5861,7 @@ window.XianChecklist = { mount() {
   const header=node('header'),label=node('h3',name),meter=node('small'),list=node('div');
   label.dataset.appTextKey='checklist-'+id+'-heading';header.append(label,meter);panel.append(header,list);panels.set(id,{panel,meter,list});
  }
- for(const [key,title] of [['cube','Hidden Cube Keys'],['shugo','Shugo Festival Keys'],['basic','Basic Energy'],['charged','Charged Energy']]){
+ for(const [key,title] of [['cube','Hidden Cube Keys'],['shugo','Shugo Keys'],['basic','Basic Energy'],['charged','Charged Energy']]){
   const card=block(resources,key,'cl-tile',title),inner=node('div',null,'cl-tile-inner');card.append(inner);tiles.set(key,inner);
  }
  page.append(head,resources,bar,content);
@@ -5984,7 +5984,7 @@ window.XianChecklist = { mount() {
  const walletRows=[[930100031,'Unbound Kinah','kina'],[930100001,'Bound Kinah','bound'],[930100003,'Abyss Points','abyss']];
  const rows=[
   ...walletRows.map(([id,label,image])=>({id:'currency-'+id,label,image,group:'Character'})),{id:'location',label:'Location',image:'location',group:'Character'},
-  ...[['basic','Basic Energy','energy'],['charged','Charged Energy','energy'],['cube','Hidden Cube Keys','cube'],['ticket-1','Shugo Festival Keys','shugo']].map(([id,label,image])=>({id,label,image,cap:id==='basic'?840:id==='charged'?2000:null,group:'Resources'})),
+  ...[['basic','Basic Energy','energy'],['charged','Charged Energy','energy'],['cube','Hidden Cube Keys','cube'],['ticket-1','Shugo Keys','shugo']].map(([id,label,image])=>({id,label,image,cap:id==='basic'?840:id==='charged'?2000:null,group:'Resources'})),
   ...entryRows.map(([id,label,image])=>({id:'ticket-'+id,label,image,group:'Entries & keys'})),
   ...[...daily,...weekly].map(([id,label,cap,scope,image])=>({id,label,cap,image,shared:scope==='Bakarma',group:periods.get(id)==='daily'?'Daily':'Weekly',period:periods.get(id)}))];
  const roster=window.XianRoster.checklist({page,head,resources,bar,content,box,rows,icon,refresh,requestSnapshot,duration});
@@ -6039,7 +6039,7 @@ window.XianChecklist = { mount() {
   const odyle=resource('energy',data.energy),shugo=ticket(1);
   const live=num(data.cubeKeys)&&(!lastCube||data.inventoryAt>=Math.max(lastCube.at,lastCube.uncertainAt??0)),cubeCount=live?data.cubeKeys:lastCube?.keys;
   const cubeDetail=(live?data.partial:lastCube?.partial||lastCube?.uncertain)?'Total unconfirmed':'';
-  const shugoTile=tile('shugo','Shugo Festival Keys','shugo',amount(shugo?.count),shugo?.estimated?'Estimated after daily reset':'');
+  const shugoTile=tile('shugo','Shugo Keys','shugo',amount(shugo?.count),shugo?.estimated?'Estimated after daily reset':'');
   function addExtra(target,n){if(n>0)target.append(node('span',' + '+pretty(n),'cl-extra'))}
   addExtra(shugoTile.querySelector('strong'),shugo?.extra);
   tile('cube','Hidden Cube Keys','cube',amount(cubeCount),cubeDetail);
@@ -6122,7 +6122,13 @@ window.XianChecklist = { mount() {
   roster.apply(mainValues,dReset,wReset,mainAt);
  }
  function requestSnapshot(requestId){
-  requested=Date.now();bridge?.postMessage({action:'checklist',requestId});
+  requested=Date.now();
+  if(bridge){bridge.postMessage({action:'checklist',requestId});return}
+  // Website and phone: a refresh reads the read-only server snapshot again.
+  if(requestId==null)return;
+  fetch('companion-public-state.php',{cache:'no-store',headers:{Accept:'application/json'}}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
+   if(d?.snapshot)window.XianChecklist.acceptSyncedResources(d.snapshot);roster.received(requestId);
+  }).catch(()=>{});
  }
  function refresh(){
   if(document.hidden)return;

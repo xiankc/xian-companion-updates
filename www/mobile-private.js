@@ -212,7 +212,8 @@ function placeAskRow(){
  open.onclick=()=>{document.getElementById('openSettings')?.click();requestAnimationFrame(()=>document.getElementById('mobilePcLink')?.scrollIntoView({block:'start'}))};
  const draw=()=>{status.textContent=state.paired?'Paired':'Not paired';status.dataset.connected=String(!!state.paired)};listeners.add(draw);draw();
 }
-function place(){placePanel();placeAskRow()}
+// The PC link needs the native part of app 0.5.0; an older app shows nothing here.
+function place(){if(!plugin)return;placePanel();placeAskRow()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',place);else place();
 setTimeout(place,500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});

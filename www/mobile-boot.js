@@ -11,6 +11,10 @@ if(query.get('desktop')!=='1'){query.set('desktop','1');history.replaceState(his
 // Phone stand-in for the Windows bridge, used only by pages that opt in
 // (alerts-workspace.js reads it when chrome.webview is missing). It carries public
 // boss timers the phone fetches itself; commands sent to it are ignored.
+// Alerts on the phone are Android notifications (mobile-pages.js). The browser's own
+// Notification API waits for an answer that never comes in the app, which left a bell
+// half switched on; without it the shared code skips that step.
+try{delete window.Notification}catch{}
 const bridge=new EventTarget();
 bridge.postMessage=()=>{};
 bridge.deliver=data=>bridge.dispatchEvent(new MessageEvent('message',{data}));
@@ -35,7 +39,69 @@ const relativeApi=url=>typeof url==='string'&&!/^[a-z][a-z0-9+.-]*:|^\/\//i.test
 const toServer=url=>server+'/'+url.replace(/^\.?\//,'');
 window.XIAN_MOBILE_API=url=>relativeApi(url)?toServer(url):url;
 const pageFetch=window.fetch.bind(window);
+// Character data. On Windows the app answers "armory-live/…" itself from NCSOFT's public
+// character pages; the phone does the same here. These pages need no login, and the
+// native HTTP layer (CapacitorHttp) makes the requests, so no website sits in between.
+const external=url=>cfg.extProxy?cfg.extProxy+url.replace(/^https:\/\//,''):url;
+const readJson=async url=>{const r=await pageFetch(external(url),{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
+const armories=new Map();
+const ARMORY_ROOT='https://aion2.plaync.com/api/character/';
+async function armoryRefresh(name,a){
+ const found=await readJson('https://api-search.plaync.com/aion2global/search/v2/character?region=eu&serverId=1316&keyword='+encodeURIComponent(name)+'&page=1&size=100&localeInfo=en-US');
+ const match=(found?.list||[]).find(x=>String(x.serverId)==='1316'&&String(x.name||'').replace(/<[^>]+>/g,'').toLowerCase()===name.toLowerCase());
+ const id=match&&decodeURIComponent(match.characterId||'');if(!id)throw Error('Not found');
+ const query='?region=eu&lang=en-US&serverId=1316&characterId='+encodeURIComponent(id);
+ const [info,equipped]=await Promise.all([readJson(ARMORY_ROOT+'info'+query),readJson(ARMORY_ROOT+'equipment'+query)]);
+ const profile=info?.profile,gear=equipped?.equipment?.equipmentList;
+ if(profile?.characterName!==name||String(profile.serverId)!=='1316'||profile.raceName!=='Elyos'||!Array.isArray(gear))throw Error('Unexpected');
+ const copy={...profile};delete copy.characterId;
+ a.query=query;a.details.clear();
+ a.current={at:new Date().toISOString(),profile:copy,gear,appearance:equipped.equipment.skinList||[],companions:equipped.petwing||{},
+  skills:equipped.skill?.skillList||[],stats:info.stat?.statList||[],boards:info.daevanion?.boardList||[],titles:info.title||{}};
+ return a.current;
+}
+async function armoryGet(name,key,force){
+ let a=armories.get(name);if(!a)armories.set(name,a={current:null,query:'',details:new Map(),pending:null,retryAt:0});
+ if(key==='rankings-pve'||key==='rankings-pvp'){
+  const r=await pageFetch(external('https://aion2index.com/c/eu/bakarma/XIAN/upgrades'+(key==='rankings-pvp'?'?meta=pvp':'')),{headers:{accept:'text/html'},cache:'no-store'});
+  if(!r.ok)throw Error('HTTP '+r.status);return await r.text();
+ }
+ const now=Date.now();
+ if(key==='profile'){
+  if(a.pending)return a.pending;
+  const fresh=a.current&&now-Date.parse(a.current.at)<900000;
+  if(!force&&(fresh||now<a.retryAt)){if(a.current)return a.current;throw Error('Retry later')}
+  a.retryAt=now+60000;
+  try{a.pending=armoryRefresh(name,a);return await a.pending}finally{a.pending=null}
+ }
+ if(!a.current)await armoryGet(name,'profile',false);
+ if(a.details.has(key))return a.details.get(key);
+ const m=/^(board|item)-(\d+)$/.exec(key);if(!m)throw Error('Unknown');
+ const n=Number(m[2]),board=m[1]==='board';
+ const item=(board?a.current.boards:a.current.gear).find(x=>Number(board?x.id:x.slotPos)===n);if(!item)throw Error('Unknown');
+ const endpoint=board?'daevanion/detail'+a.query+'&boardId='+n:'equipment/item'+a.query+['id','slotPos','enchantLevel','exceedLevel'].map(k=>'&'+k+'='+Number(item[k]||0)).join('');
+ const task=readJson(ARMORY_ROOT+endpoint);a.details.set(key,task);
+ try{return await task}catch(e){a.details.delete(key);throw e}
+}
+async function armoryResponse(path){
+ const u=new URL(path,'https://x/');const key=u.pathname.split('/').pop();
+ const name=u.searchParams.get('character')||'XIAN';
+ if(!/^[\p{L}\p{N}]{1,16}$/u.test(name))return new Response(null,{status:400});
+ try{
+  const data=await armoryGet(name,key,u.searchParams.get('refresh')==='1');
+  return new Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});
+ }catch{return new Response(null,{status:503,statusText:'Profile unavailable'})}
+}
+const armoryPath=input=>{const s=typeof input==='string'?input:input instanceof Request&&new URL(input.url).origin===location.origin?new URL(input.url).pathname.slice(1)+new URL(input.url).search:'';return /^(?:\.?\/)?armory-live\//.test(s)?s.replace(/^\.?\//,''):null};
+// Portraits and item icons: the Windows app serves "armory-image?url=…"; the phone loads
+// the same NCSOFT picture directly (only these two picture hosts).
+const imageSrc=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,enumerable:imageSrc.enumerable,get(){return imageSrc.get.call(this)},set(v){
+ if(typeof v==='string'&&v.startsWith('armory-image?')){const raw=new URLSearchParams(v.slice(13)).get('url')||'';
+  if(/^https:\/\/(?:assets\.playnccdn\.com\/static-aion2-gamedata\/resources\/[\w.-]+\.png|profileimg\.plaync\.com\/game_profile_images\/aion2global\/images\?[\w=&%-]+)$/.test(raw))v=external(raw)}
+ imageSrc.set.call(this,v)}});
 window.fetch=(input,init)=>{
+ {const p=armoryPath(input);if(p)return armoryResponse(p)}
  if(relativeApi(input))input=toServer(input);
  else if(input instanceof Request){const u=new URL(input.url);if(u.origin===location.origin&&relativeApi(u.pathname.slice(1)+u.search))input=new Request(toServer(u.pathname.slice(1)+u.search),input)}
  return pageFetch(input,init);

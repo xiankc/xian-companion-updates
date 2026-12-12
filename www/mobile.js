@@ -81,8 +81,8 @@ function renderSheet(){
  }
  const settings=document.getElementById('openSettings');
  const bottom=el('div','mobile-sheet-list mobile-sheet-phone');
- if(settings&&visible(settings))bottom.append(row('Settings','url("assets/menu/settings.svg")',()=>{closeSheet();settings.click()},'Home, menu, alerts'));
- bottom.append(row('Check for updates','url("assets/menu/activity.svg")',()=>{closeSheet();checkForUpdate(true)},'App '+cfg.appVersion+(cfg.webVersion?' · pages '+cfg.webVersion.slice(6,8)+'-'+cfg.webVersion.slice(4,6)+' '+cfg.webVersion.slice(8,10)+':'+cfg.webVersion.slice(10,12):'')));
+ if(settings&&visible(settings))bottom.append(row('Settings','url("assets/menu/settings.svg")',()=>{closeSheet();settings.click()}));
+ bottom.append(row('Check for updates','url("assets/menu/activity.svg")',()=>{closeSheet();checkForUpdate(true)},'App '+cfg.appVersion));
  sheet.append(list,bottom);
 }
 // Settings dialog: a "Phone" block at the top with the phone's own layout tools and alerts.
@@ -267,7 +267,7 @@ async function testNewsAlert(){
  const sent=await notifyNews(1,'[Test] New patch notes',5000).catch(()=>false);
  showDialog('Test news alert','The red dots now show 3 unread for 20 seconds.'+(sent?'\n\nA test notification arrives in about 5 seconds; close the app to see it in the notification bar.':native?'\n\nAllow notifications for XIAN Companion to get the test notification.':''));
 }
-window.XianMobile={checkForUpdate,testNotification,openSheet,closeSheet,go,swipeToClose,openMenuEditor};
+window.XianMobile={checkForUpdate,testNotification,openSheet,closeSheet,go,swipeToClose,openMenuEditor,ensureNotifications};
 
 // Android back button: close the sheet or dialog first, then go back through pages.
 plugins.App?.addListener?.('backButton',({canGoBack})=>{
