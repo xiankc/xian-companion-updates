@@ -395,18 +395,35 @@ function clockDividers(){
 
 /* Map: pinch with two fingers to zoom (sent to the map's own wheel zoom), one finger pans.
    Desktop-only map tools (live pointer, prediction, follow) are hidden on the phone. */
+// Folded tracker: the map fills the screen and the page itself does not scroll.
+function syncMapFull(){const m=$('#map'),on=location.hash==='#map'&&!!m?.classList.contains('at-hide-tracker');document.documentElement.classList.toggle('mobile-map-full',on);if(on)scrollTo(0,0)}
 function setupMapTouch(){
  const stage=$('#map .at-map-stage'),canvas=stage?.querySelector('canvas');
  if(!stage||!canvas||stage.dataset.mobileReady)return;stage.dataset.mobileReady='1';
  for(const mode of ['pointer','predict','follow'])stage.querySelector(`[data-mode="${mode}"]`)?.setAttribute('data-mobile-hidden','true');
  stage.querySelector('.at-map-settings')?.setAttribute('data-mobile-hidden','true');
- const touches=new Map();let pinch=null;
+ // Choosing a world or region should not pop up the keyboard; it opens when you tap the search field.
+ const pickInput=$('#at-map-picker input');if(pickInput)pickInput.focus=()=>{};
+ // Tracker header: the whole bar folds the tracker away (and back), the chevron shows which way.
+ const head=$('#map .at-tracker header');
+ if(head)head.addEventListener('click',e=>{if(!e.target.closest('button'))$('button',head)?.click();requestAnimationFrame(syncMapFull)});
+ addEventListener('hashchange',()=>requestAnimationFrame(syncMapFull));syncMapFull();
+ // Hide the controls on the map (pickers, Layers), keeping the markers. Remembered on this phone.
+ const CLEAN='xian.mobile.map.clean';
+ const clean=el('button','mobile-map-clean');clean.type='button';
+ const EYE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
+ const setClean=on=>{$('#map')?.classList.toggle('mobile-map-ui-off',on);clean.setAttribute('aria-pressed',String(on));clean.innerHTML=on?EYE_OFF:EYE;clean.setAttribute('aria-label',on?'Show map controls':'Hide map controls');try{localStorage.setItem(CLEAN,on?'1':'0')}catch{}};
+ clean.onclick=()=>setClean(!$('#map').classList.contains('mobile-map-ui-off'));
+ stage.append(clean);setClean(localStorage.getItem(CLEAN)==='1');
+ const touches=new Map();let pinch=null,releasing=false;
  const dist=()=>{const [a,b]=[...touches.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
  const mid=()=>{const [a,b]=[...touches.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
  stage.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'||e.target!==canvas)return;
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(touches.size===2){e.stopImmediatePropagation();pinch=dist();canvas.dispatchEvent(new PointerEvent('pointerup',{pointerId:[...touches.keys()][0],bubbles:true,clientX:e.clientX,clientY:e.clientY}))}
+  if(touches.size===2){e.stopImmediatePropagation();pinch=dist();
+   // End the one-finger drag the map started, without forgetting that finger here.
+   releasing=true;try{canvas.dispatchEvent(new PointerEvent('pointerup',{pointerId:[...touches.keys()][0],pointerType:'touch',bubbles:true,clientX:e.clientX,clientY:e.clientY}))}finally{releasing=false}}
   else if(touches.size>2)e.stopImmediatePropagation();
  },true);
  stage.addEventListener('pointermove',e=>{
@@ -415,7 +432,7 @@ function setupMapTouch(){
   const d=dist();if(!d||!pinch)return;const factor=d/pinch;if(Math.abs(factor-1)<.01)return;pinch=d;
   const m=mid();canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:-Math.log(factor)/.002,deltaMode:0,clientX:m.x,clientY:m.y,bubbles:true,cancelable:true}));
  },true);
- const end=e=>{if(!touches.delete(e.pointerId))return;if(pinch!=null){e.stopImmediatePropagation();if(touches.size<2)pinch=touches.size?pinch:null;if(!touches.size)pinch=null}};
+ const end=e=>{if(releasing||!touches.delete(e.pointerId))return;if(pinch!=null){e.stopImmediatePropagation();if(touches.size<2)pinch=touches.size?pinch:null;if(!touches.size)pinch=null}};
  stage.addEventListener('pointerup',end,true);stage.addEventListener('pointercancel',end,true);
 }
 
