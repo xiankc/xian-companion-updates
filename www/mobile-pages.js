@@ -544,6 +544,16 @@ function setupCharacter(){
  }
  if(top.nextElementSibling!==hero)hero.before(top);
  if(actions&&actions.parentElement!==top)top.append(actions);
+ // Numbers like in game: Combat Power as 263.4K, Item Level with its helmet icon.
+ for(const m of hero.querySelectorAll('.arm-metric')){
+  const label=$('small',m)?.textContent.trim().toLowerCase(),v=$('strong',m);if(!v)continue;
+  const text=[...v.childNodes].find(n=>n.nodeType===3&&/\d/.test(n.nodeValue));
+  if(label==='combat power'&&text&&/^[\d,.\s]+$/.test(text.nodeValue)){
+   const n=Number(text.nodeValue.replace(/[^\d]/g,''));
+   if(n>=10000){const k=(n/1000).toFixed(1).replace(/\.0$/,'')+'K';v.title=text.nodeValue.trim();text.nodeValue=k}
+  }
+  if(label==='item level'&&!v.querySelector('img')){const i=document.createElement('img');i.src='assets/armory/level.webp';i.alt='';i.className='mobile-il-icon';v.prepend(i)}
+ }
  const status=$('.arm-status',hero),when=$('.mobile-arm-when',top);
  if(status&&when.textContent!==status.textContent){when.textContent=status.textContent;when.title=status.title||''}
  // Keep the chosen tab in view when it changes.

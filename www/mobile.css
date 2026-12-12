@@ -691,16 +691,22 @@ html[data-mobile-app] #character .arm-identity .arm-region{font-size:13px!import
 html[data-mobile-app] #character .arm-hero .arm-metric{margin:0!important;min-height:0!important;height:auto!important;padding:12px 14px!important;border-radius:14px!important;gap:4px!important;align-content:start!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
 html[data-mobile-app] #character .arm-hero .arm-metric small{font-size:11px!important;letter-spacing:.06em}
 html[data-mobile-app] #character .arm-hero .arm-metric strong{display:flex!important;align-items:center;gap:8px;font-size:24px!important;line-height:30px!important;height:30px}
-html[data-mobile-app] #character .arm-hero .arm-metric strong img{width:26px!important;height:26px!important}
+html[data-mobile-app] #character .arm-hero .arm-metric strong img{width:26px!important;height:26px!important;object-fit:contain;display:block;margin:0!important;vertical-align:middle;align-self:center;flex:none}
+html[data-mobile-app] #character .arm-hero .arm-metric strong .mobile-il-icon{width:20px!important;height:28px!important;opacity:.9}
 html[data-mobile-app] #character .arm-hero .arm-rank{display:none!important;font-size:12px!important;line-height:1.35!important}
 html[data-mobile-app] #character.mobile-show-ranks .arm-hero .arm-rank{display:flex!important;animation:mobile-fade-in .18s ease}
 @keyframes mobile-fade-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
-/* Tabs: a rounded strip that scrolls sideways and stays at the top while you scroll. */
-html[data-mobile-app] #character .arm-tabs{position:sticky;top:var(--mobile-status,0px);z-index:20;display:block!important;margin:12px 0 14px!important;padding:8px 0!important;border:0!important;background:#141414;box-shadow:0 0 0 100vmax #141414;clip-path:inset(0 -100vmax)}
-html[data-mobile-app] #character .arm-tablist{display:flex!important;flex-wrap:nowrap!important;gap:4px!important;overflow-x:auto;padding:4px!important;margin:0!important;background:#1b1b1b;border:1px solid var(--mobile-line);border-radius:14px;scroll-padding:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+/* Tabs: plain icons and words in one sideways row; the chosen one is white with a blue line under it. */
+html[data-mobile-app] #character .arm-tabs{position:sticky;top:var(--mobile-status,0px);z-index:20;display:block!important;margin:10px 0 14px!important;padding:0!important;border:0!important;border-bottom:1px solid var(--mobile-line)!important;background:#141414;box-shadow:0 0 0 100vmax #141414;clip-path:inset(0 -100vmax)}
+html[data-mobile-app] #character .arm-tablist{display:flex!important;flex-wrap:nowrap!important;gap:2px!important;overflow-x:auto;padding:0!important;margin:0!important;background:none!important;border:0!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 html[data-mobile-app] #character .arm-tablist::-webkit-scrollbar{display:none}
-html[data-mobile-app] #character .arm-tablist .btn{flex:none;height:36px!important;min-height:36px!important;padding:0 14px!important;border-radius:10px!important;border:1px solid transparent!important;background:transparent!important;color:#b5b5b5!important;font-size:13px!important;white-space:nowrap}
-html[data-mobile-app] #character .arm-tablist .btn[aria-pressed="true"]{background:rgba(66,153,225,.16)!important;border-color:rgba(66,153,225,.55)!important;color:#fff!important}
+html[data-mobile-app] #character .arm-tablist .btn{position:relative;flex:none;height:44px!important;min-height:44px!important;padding:0 12px!important;--ql-raised:transparent;--ql-raised-hover:transparent;--ql-selected:transparent;border-radius:0!important;border:0!important;background:none!important;box-shadow:none!important;color:#9a9a9a!important;font-size:13.5px!important;white-space:nowrap}
+html[data-mobile-app] #character .arm-tablist .btn:first-child{padding-left:2px!important}
+html[data-mobile-app] #character .arm-tablist .btn::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:transparent;transition:background .2s}
+html[data-mobile-app] #character .arm-tablist .btn:first-child::after{left:2px}
+html[data-mobile-app] #character .arm-tablist .btn[aria-pressed="true"]{color:#fff!important}
+html[data-mobile-app] #character .arm-tablist .btn[aria-pressed="true"]::after{background:var(--mobile-accent)}
+html[data-mobile-app] #character .arm-tablist .btn[aria-pressed="true"] .arm-tab-icon{background:var(--mobile-accent)!important}
 html[data-mobile-app] #character .arm-tablist .mobile-hidden-tab{display:none!important}
 /* Cards and tiles. */
 html[data-mobile-app] #character .arm-card{padding:14px!important;border-radius:16px!important}
