@@ -806,12 +806,26 @@ function altBannerSheet(n,onChange){
 }
 // Details for an alt tile: a panel from the bottom, like the main's.
 let altTip=null;
+// Details panels close with a swipe down that starts on the grab bar at the top (it turns white while
+// held). Anywhere else a swipe just scrolls the details.
+function grabToClose(panel,close){
+ let y0=null,dy=0;
+ panel.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const r=panel.getBoundingClientRect();if(e.touches[0].clientY-r.top>36)return;y0=e.touches[0].clientY;dy=0;panel.classList.add('mobile-grab');panel.style.transition='none'},{passive:true});
+ panel.addEventListener('touchmove',e=>{if(y0==null)return;e.preventDefault();dy=Math.max(0,e.touches[0].clientY-y0);panel.style.transform=dy?'translateY('+dy+'px)':''},{passive:false});
+ const end=()=>{
+  if(y0==null)return;y0=null;panel.classList.remove('mobile-grab');panel.style.transition='transform .16s ease';
+  if(dy>60){panel.style.transform='translateY(110%)';setTimeout(()=>{close();panel.style.transition=panel.style.transform=''},160)}
+  else{panel.style.transform='';setTimeout(()=>{panel.style.transition=''},170)}
+ };
+ panel.addEventListener('touchend',end);panel.addEventListener('touchcancel',end);
+}
 function altTipShow(anchor,fill){
  if(!altTip){
   const tip=el('aside','arm-tip mobile-alt-tip'),shade=el('div','mobile-tip-shade');tip.hidden=shade.hidden=true;tip.tabIndex=0;document.body.append(shade,tip);
   const close=()=>{tip.hidden=shade.hidden=true;altTip.anchor?.removeAttribute('aria-describedby');altTip.anchor=null;document.documentElement.classList.remove('mobile-tip-open')};
   shade.onclick=close;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tip.hidden)close()});
   addEventListener('hashchange',close);
+  grabToClose(tip,close);
   altTip={tip,shade,close,anchor:null};
  }
  if(altTip.anchor===anchor){altTip.close();return}
@@ -1056,6 +1070,12 @@ function setupCharacter(){
   const shade=document.createElement('div');shade.className='mobile-tip-shade';shade.hidden=true;document.body.append(shade);
   const sync=()=>{const open=!tip.hidden;shade.hidden=!open;document.documentElement.classList.toggle('mobile-tip-open',open)};
   new MutationObserver(sync).observe(tip,{attributes:true,attributeFilter:['hidden']});sync();
+  // On a touch screen the details stay open while you scroll them: the PC hover rules (close when the
+  // pointer leaves the item or the panel) would otherwise close them as soon as scrolling starts.
+  tip.onpointerleave=null;
+  document.addEventListener('pointerleave',e=>{if(e.pointerType!=='mouse'&&(e.target===tip||e.target.closest?.('#character')))e.stopPropagation()},true);
+  document.addEventListener('blur',e=>{if(!tip.hidden&&(e.target===tip||e.target.getAttribute?.('aria-describedby')===tip.id))e.stopPropagation()},true);
+  grabToClose(tip,()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
  }
 }
 
