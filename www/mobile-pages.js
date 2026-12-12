@@ -530,6 +530,8 @@ function setupAsk(){
 const tidy=later(()=>{compactLayouts();clockDividers();setupHomeEditor();tidySettings();addTimerSwitches();mountHomeTimers();relabelBossStates();tidyChecklist();tidyNews();setupChecklistResets();setupGuides();setupMapTouch();setupAsk()});
 new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true,characterData:true});
 addEventListener('hashchange',tidy);tidy();
+// Hide the loading screen once the pages are laid out and the page has loaded.
+{const done=()=>setTimeout(()=>window.XianSplashDone?.(),250);if(document.readyState==='complete')done();else addEventListener('load',done,{once:true})}
 refreshBossFeed();setInterval(refreshBossFeed,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBossFeed()});
 })();
