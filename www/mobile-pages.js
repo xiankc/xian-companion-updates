@@ -80,7 +80,7 @@ function renderTimers(){
   paintRows(timerState,items);
   root.querySelector('.mobile-timers-empty').classList.toggle('is-shown',items.length===0);
  }
- for(const v of homeViews)if(v.list.isConnected)paintRows(v,sorted.filter(i=>i.kind===v.kind));
+ for(const v of homeViews)if(v.list.isConnected)paintRows(v,sorted.filter(i=>i.kind===v.kind&&!(v.kind==='event'&&i.id==='event:blackcloud')));
 }
 /* Home: the Event Timers and Field Bosses cards use the same rows as the Timers page
    (boss portraits, larger text, Up next, progress and one-tap bells). */
@@ -92,6 +92,8 @@ function mountHomeTimers(){
   homeViews.push({kind,list,rows:new Map()});
  }
  renderTimers();
+ const basic=$('#overview [data-layout-item="basic-energy"]');
+ if(basic&&!basic.dataset.mobileTick){basic.dataset.mobileTick='1';basic.addEventListener('click',()=>basic.classList.toggle('mobile-show-tick'))}
 }
 /* Alerts on the phone: every timer with its bell on becomes an Android notification at the
    chosen lead time (5 minutes unless set otherwise), so it arrives with the app closed too. */
