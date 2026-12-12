@@ -257,6 +257,26 @@ window.XianAtlasRemote={
  },
 };
 
+/* ---------- Checklist "Character" block from the PC ----------
+   The PC keeps the main's Kinah, bound Kinah, Abyss Points and map region on the server (store
+   "character" of the private channel). While the Checklist is open this phone reads it about every
+   20 seconds and hands it to checklist.js. */
+const CHARACTER_EVERY=20000;
+let characterAskAt=0,characterBusy=false;
+async function askCharacter(force){
+ if(!state.paired||!plugin||characterBusy||document.hidden||location.hash!=='#checklist')return;
+ if(force!==true&&Date.now()-characterAskAt<CHARACTER_EVERY)return;
+ characterBusy=true;characterAskAt=Date.now();
+ try{
+  const c=(await transport({action:'sync',store:'character'})).character;
+  if(c)window.XianChecklist?.acceptPrivateCharacter?.({balances:c.balances,balancesAt:c.balancesAt,location:c.location,locationAt:Date.now()-(Number(c.age)||0)});
+ }catch{}finally{characterBusy=false}
+}
+setInterval(askCharacter,1000);
+window.addEventListener('hashchange',()=>askCharacter(true));
+document.addEventListener('visibilitychange',()=>askCharacter(true));
+ready.then(()=>askCharacter(true));
+
 // The PC link needs the native part of app 0.5.0; an older app shows nothing here.
 function place(){if(!plugin)return;placePanel();placeAskRow()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',place);else place();

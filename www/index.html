@@ -5191,7 +5191,11 @@ window.XianRoster = (() => {
  }
  function ingest(message){
   if(message.roster && JSON.stringify(message.roster)!==JSON.stringify(members)){members=message.roster;save('members',members);window.dispatchEvent(new Event('xian-roster'))}
-  if(message.main&&message.location&&message.location!==mainPlace?.name){mainPlace={name:message.location,at:Date.now()};save('location',mainPlace)}
+  if(message.main&&message.location){
+   // locationAt: when the PC saw it (the phone's copy); otherwise now. An older copy never wins.
+   const given=Number.isSafeInteger(message.locationAt),at=given?message.locationAt:Date.now();
+   if(message.location!==mainPlace?.name?!(given&&at<mainPlace?.at):given&&at>mainPlace.at){mainPlace={name:message.location,at};save('location',mainPlace)}
+  }
  }
  async function loadProfile(name,force=false){
   if(requests.has(name))return requests.get(name);
@@ -5958,6 +5962,13 @@ window.XianChecklist = { mount() {
  rememberResources(syncedTickets(state.companionTickets));
  // The website and phone receive the main's readings from the read-only server snapshot.
  // On Windows the live bridge stays leading: a server echo only counts when it is newer.
+ // Phone: the main's wallet and map region from the paired PC (private channel, mobile-private.js).
+ window.XianChecklist.acceptPrivateCharacter=c=>{
+  if(!c||typeof c!=='object')return;
+  rememberBalances(c.balances,c.balancesAt);
+  if(typeof c.location==='string'&&c.location)window.XianRoster.ingest({main:true,location:c.location,locationAt:c.locationAt});
+  last='';refresh();
+ };
  window.XianChecklist.acceptSyncedResources=snapshot=>{
   if(snapshot?.character!=='XIAN'||String(snapshot.serverId)!=='1316'||snapshot.region!=='eu')return;
   const rows=syncedTickets(snapshot.tickets);
