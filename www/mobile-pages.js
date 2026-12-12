@@ -939,9 +939,17 @@ function altView(page,top){
   top.append(acts);
  }
  let box=$(':scope>.mobile-alt',page);
+ // With an alt chosen, every part of the main's page is switched off directly (not only by the
+ // stylesheet), and back on for the main.
+ for(const c of page.children){
+  if(c===top||c.classList.contains('mobile-alt'))continue;
+  if(altShown){if(!c.dataset.mobileAltOff){c.dataset.mobileAltOff='1';c.style.setProperty('display','none','important')}}
+  else if(c.dataset.mobileAltOff){delete c.dataset.mobileAltOff;c.style.removeProperty('display')}
+ }
+ if(box)box.style.setProperty('display',altShown?'block':'none','important');
  if(!altShown){return}
  // Last in the page, so the banner tools and page code keep finding the main's own hero first.
- if(!box){box=el('div','mobile-alt');page.append(box)}else if(page.lastElementChild!==box)page.append(box);
+ if(!box){box=el('div','mobile-alt');box.style.setProperty('display','block','important');page.append(box)}else if(page.lastElementChild!==box)page.append(box);
  const n=altShown,s=altEntry(n);
  acts.classList.toggle('busy',s.busy);
  renderAlt(box,n);
