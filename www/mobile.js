@@ -367,3 +367,21 @@ setTimeout(()=>checkForUpdate(false),2500);
  };
  addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(draw)},{passive:true});
 }
+
+/* Back to top: on long pages a small round button appears above the bottom menu once you have
+   scrolled down more than one and a half screens. Not on the assistant (its message box sits there)
+   or the map. */
+{
+ const btn=document.createElement('button');btn.type='button';btn.className='mobile-to-top';btn.setAttribute('aria-label','Back to top');btn.tabIndex=-1;
+ btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 14l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ btn.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));
+ document.body.append(btn);
+ let frame=0;
+ const update=()=>{
+  frame=0;const page=(location.hash||'#overview').slice(1);
+  const show=!['ask-xian','map'].includes(page)&&scrollY>innerHeight*1.5;
+  btn.classList.toggle('show',show);btn.tabIndex=show?0:-1;
+ };
+ addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(update)},{passive:true});
+ addEventListener('hashchange',()=>setTimeout(update,50));
+}
