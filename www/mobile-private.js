@@ -10,6 +10,7 @@ async function refresh(){
  if(!plugin)return;
  try{state=await plugin.status()}catch{}
  sync?.setTransport(state.paired?transport:null);
+ document.documentElement.classList.toggle('mobile-pc-linked',!!state.paired);
  changed();
 }
 async function transport(payload){
@@ -212,6 +213,50 @@ function placeAskRow(){
  open.onclick=()=>{document.getElementById('openSettings')?.click();requestAnimationFrame(()=>document.getElementById('mobilePcLink')?.scrollIntoView({block:'start'}))};
  const draw=()=>{status.textContent=state.paired?'Paired':'Not paired';status.dataset.connected=String(!!state.paired)};listeners.add(draw);draw();
 }
+/* ---------- Live map from the PC ----------
+   atlas-map.js asks window.XianAtlasRemote instead of the Windows bridge. While the Map page is open
+   this phone asks the server about once a second (store "live" on the private channel); that also
+   tells the PC a phone is watching. The answer has the same shape as the desktop "atlas-position". */
+const LIVE_EVERY=1000,LIVE_KEEP=6000;
+let live=null,liveOkAt=0,liveAskAt=0,liveBusy=false,liveNodes=null,glideTimer=0,mapTouched=false;
+async function askLive(options){
+ liveBusy=true;liveAskAt=Date.now();
+ try{
+  const body=await transport({action:'sync',store:'live',...options,gatherRevision:liveNodes?.revision??-1});
+  const l=body.live;liveOkAt=Date.now();
+  if(!l){live=null;liveNodes=null;return}
+  let g=l.gathering||null;
+  if(g&&!Array.isArray(g.nodes))g=liveNodes&&liveNodes.revision===g.revision&&liveNodes.world===g.world?liveNodes:null;
+  liveNodes=g;
+  live={type:'atlas-position',cameraConfigured:!!l.cameraConfigured,fix:l.fix||null,gathering:g};
+ }catch{}finally{liveBusy=false}
+}
+// The pointer glides to each new point; panning or zooming the map stops the glide at once.
+function glide(){
+ const dot=document.querySelector('#map .at-player-dot');if(!dot||mapTouched)return;
+ dot.classList.add('mobile-glide');clearTimeout(glideTimer);
+ glideTimer=setTimeout(()=>dot.classList.remove('mobile-glide'),LIVE_EVERY+100);
+}
+for(const type of ['pointerdown','wheel'])document.addEventListener(type,e=>{
+ if(!e.target?.closest?.('#map .at-map-stage'))return;
+ mapTouched=type==='pointerdown';clearTimeout(glideTimer);document.querySelector('#map .at-player-dot')?.classList.remove('mobile-glide');
+},{capture:true,passive:true});
+for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{mapTouched=false},{capture:true,passive:true});
+let lastFix='';
+window.XianAtlasRemote={
+ request(ask,reply){
+  const options={predict:!!ask?.predict,camera:!!ask?.camera,gathering:!!ask?.gathering,gatherMinutes:Number.isInteger(ask?.gatherMinutes)?ask.gatherMinutes:3};
+  if(state.paired&&plugin&&!liveBusy&&Date.now()-liveAskAt>=LIVE_EVERY)askLive(options);
+  const fresh=state.paired&&live&&Date.now()-liveOkAt<=LIVE_KEEP?live:null;
+  const key=fresh?.fix?[fresh.fix.world,fresh.fix.x,fresh.fix.y].join():'';
+  setTimeout(()=>{
+   if(key&&lastFix&&key!==lastFix)glide();
+   lastFix=key;
+   reply(fresh||{type:'atlas-position',cameraConfigured:false,fix:null,gathering:null});
+  },0);
+ },
+};
+
 // The PC link needs the native part of app 0.5.0; an older app shows nothing here.
 function place(){if(!plugin)return;placePanel();placeAskRow()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',place);else place();

@@ -4730,12 +4730,24 @@ window.XianPrivate=window.XianPrivate||(()=>{
  function mountPhoneCard(card){
   const make=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
   const list=make('div','app-phone-list'),pair=make('div','app-phone-pair'),note=make('p','app-phone-note');note.dataset.mode='info';
-  card.append(list,pair,note);
+  // Live map: the app sends the map position only while a paired phone has its Map page open (PhoneLiveMap.cs).
+  const live=make('label','app-phone-row app-phone-live'),liveCopy=make('div'),liveHint=make('p'),liveSwitch=make('input','app-switch');
+  liveSwitch.type='checkbox';liveSwitch.checked=true;liveSwitch.setAttribute('aria-label','Live map on phone');
+  liveCopy.append(make('h3','','Live map on phone'),liveHint);live.append(liveCopy,liveSwitch);live.hidden=true;
+  let liveState={enabled:true,watching:false,problem:null};
+  const drawLive=()=>{
+   live.hidden=!desktop||!devices?.length;liveSwitch.checked=liveState.enabled;
+   liveHint.textContent=!liveState.enabled?'Off. Your phone map shows no character position.':liveState.watching?'Your phone is showing the live map now.':liveState.problem||'Shows your character and live gathering nodes on the phone map while AION 2 runs.';
+  };
+  liveSwitch.onchange=()=>{liveState.enabled=liveSwitch.checked;drawLive();desktop?.postMessage({action:'phone-live',enabled:liveSwitch.checked})};
+  desktop?.addEventListener('message',({data:m})=>{if(m?.type==='phone-live'){liveState={enabled:m.enabled!==false,watching:!!m.watching,problem:m.problem||null};drawLive()}});
+  desktop?.postMessage({action:'phone-live'});
+  card.append(list,live,pair,note);
   let devices=null,confirming=null,code=null,expires=0,poll=null;
   const ago=iso=>{const t=Date.parse(iso);if(!t)return 'not seen yet';const m=Math.round((Date.now()-t)/60000);return m<2?'active now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short'}).format(t)};
   const day=iso=>{const t=Date.parse(iso);return t?new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short'}).format(t):''};
   function drawList(){
-   list.replaceChildren();
+   list.replaceChildren();drawLive();
    if(!devices)return;
    if(!devices.length){list.append(make('p','app-phone-empty','No phone is paired yet.'));return}
    for(const d of devices){

@@ -5,6 +5,9 @@ html[data-mobile-app] body .app{display:block!important;grid-template-columns:no
 html[data-mobile-app] body .app>.sidebar{display:none!important}
 html[data-mobile-app] main{min-width:0;max-width:100%}
 html[data-mobile-app] [data-mobile-hidden]{display:none!important}
+/* Live map: the PC's pointer tools only make sense on a phone paired with the PC. */
+html[data-mobile-app]:not(.mobile-pc-linked) [data-mobile-live]{display:none!important}
+html[data-mobile-app] #map .at-player-dot.mobile-glide{transition:left .95s linear,top .95s linear}
 html[data-mobile-app] .card,html[data-mobile-app] .section{max-width:100%}
 
 /* Home header: photo fills the card, rank on top, title and clocks at the bottom. */

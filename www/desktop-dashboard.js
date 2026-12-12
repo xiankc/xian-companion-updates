@@ -1367,8 +1367,11 @@ page.innerHTML='<div class="at-map-layout"><div class="at-map-stage"><canvas tab
     if(performance.now()-lastReply>2200){acceptPosition(null);acceptGathering(null)}
     if(positionPending&&performance.now()-positionSent<800)return;
     positionPending=true;positionSent=performance.now();
-    bridge?.postMessage({action:'atlas-position',predict:!!pref.predict,camera:sampleMinimap.checked&&!!(pref.predict||pref.pointer),gathering:!!pref.liveGathering,gatherMinutes:gatherMinutes(),gatherRevision:sendNodes?-1:gatherRevision});
+    const ask={predict:!!pref.predict,camera:sampleMinimap.checked&&!!(pref.predict||pref.pointer),gathering:!!pref.liveGathering,gatherMinutes:gatherMinutes(),gatherRevision:sendNodes?-1:gatherRevision};
     sendNodes=false;
+    if(bridge){bridge.postMessage({action:'atlas-position',...ask});return}
+    // Phone: a paired phone mirrors the PC's position through mobile-private.js (store "live").
+    window.XianAtlasRemote?.request(ask,message=>{if(visible&&!document.hidden&&message?.type==='atlas-position')receivePosition(message)});
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden){acceptPosition(null);acceptGathering(null)}else pollPosition()});
   const mapGroups={

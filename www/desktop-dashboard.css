@@ -718,6 +718,8 @@ html[data-desktop-app] .app-menu-move svg{width:15px;height:15px;fill:none;strok
 .app-sync-card .app-phone-row .btn{margin:0}
 .app-phone-confirm{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex-basis:100%;font-size:12px;color:#d6e3ee}
 .app-phone-confirm span{margin-right:auto}
+.app-phone-live{cursor:pointer}
+.app-phone-live .app-switch{flex:none}
 .app-phone-empty{font-size:12px;color:#9fb3c4;margin:0 0 4px!important}
 .app-phone-pair{padding-top:6px}
 .app-pair-code{margin:12px 0 4px}

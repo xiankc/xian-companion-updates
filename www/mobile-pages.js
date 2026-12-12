@@ -394,13 +394,13 @@ function clockDividers(){
 }
 
 /* Map: pinch with two fingers to zoom (sent to the map's own wheel zoom), one finger pans.
-   Desktop-only map tools (live pointer, prediction, follow) are hidden on the phone. */
+   The live tools (pointer, prediction, follow) show once the phone is paired with the PC. */
 // Folded tracker: the map fills the screen and the page itself does not scroll.
 function syncMapFull(){const m=$('#map'),on=location.hash==='#map'&&!!m?.classList.contains('at-hide-tracker');document.documentElement.classList.toggle('mobile-map-full',on);if(on)scrollTo(0,0)}
 function setupMapTouch(){
  const stage=$('#map .at-map-stage'),canvas=stage?.querySelector('canvas');
  if(!stage||!canvas||stage.dataset.mobileReady)return;stage.dataset.mobileReady='1';
- for(const mode of ['pointer','predict','follow'])stage.querySelector(`[data-mode="${mode}"]`)?.setAttribute('data-mobile-hidden','true');
+ for(const mode of ['pointer','predict','follow'])stage.querySelector(`[data-mode="${mode}"]`)?.setAttribute('data-mobile-live','true');
  stage.querySelector('.at-map-settings')?.setAttribute('data-mobile-hidden','true');
  // Choosing a world or region should not pop up the keyboard; it opens when you tap the search field.
  const pickInput=$('#at-map-picker input');if(pickInput)pickInput.focus=()=>{};
