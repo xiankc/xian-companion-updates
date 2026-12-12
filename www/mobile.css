@@ -738,3 +738,101 @@ html[data-mobile-app]::-webkit-scrollbar,html[data-mobile-app] body::-webkit-scr
 .mobile-scroll-track.show{opacity:1;transition-duration:.1s}
 .mobile-scroll-thumb{width:100%;border-radius:2px;background:rgba(255,255,255,.32);will-change:transform}
 html.mobile-tip-open .mobile-scroll-track{display:none}
+
+/* Character overview (phone): section order. */
+html[data-mobile-app] #character .arm-overview{display:flex!important;flex-direction:column!important;gap:14px!important}
+html[data-mobile-app] #character .arm-overview>article{margin:0!important;width:auto!important}
+html[data-mobile-app] #arm-overview-equipment{order:1}
+html[data-mobile-app] #arm-overview-attributes{order:2}
+html[data-mobile-app] #arm-overview-arcana{order:3}
+html[data-mobile-app] #arm-overview-skills{order:4}
+html[data-mobile-app] #arm-overview-equipped-stigmas{order:5}
+html[data-mobile-app] #arm-overview-daevanion{order:6}
+html[data-mobile-app] #arm-overview-pets-wings{order:7}
+html[data-mobile-app] #arm-overview-appearance{order:8}
+html[data-mobile-app] #arm-overview-titles{order:9}
+html[data-mobile-app] #character .arm-overview>article.mobile-rich>.arm-grid{display:none!important}
+html[data-mobile-app] #character .mobile-arc-title{margin:18px 0 10px;font-size:14px;font-weight:700;color:#e8e8e8;letter-spacing:.01em}
+/* Arcana cards: one per row, like the in-game card panel. */
+html[data-mobile-app] .mobile-arcana{display:grid;gap:10px}
+html[data-mobile-app] .mobile-arc{border:1px solid #3d3423;border-radius:14px;background:linear-gradient(180deg,rgba(217,164,65,.07),rgba(217,164,65,0) 70px),#171717;padding:12px 14px 10px}
+html[data-mobile-app] .mobile-arc-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+html[data-mobile-app] .mobile-arc-art{position:relative;flex:none;width:52px;height:52px;border-radius:10px;border:1px solid #6b5426;background:#211b10;overflow:hidden}
+html[data-mobile-app] .mobile-arc-art img{width:100%;height:100%;object-fit:cover;display:block}
+html[data-mobile-app] .mobile-arc-plus{position:absolute;right:2px;bottom:2px;min-width:20px;padding:0 4px;border-radius:5px;background:#1d3b52;border:1px solid #4a7da3;color:#dff0ff;font-size:11px;line-height:16px;text-align:center}
+html[data-mobile-app] .mobile-arc-head strong{display:block;color:#f2c46b;font-size:15px;line-height:1.25}
+html[data-mobile-app] .mobile-arc-head small{color:#a3a3a3;font-size:12px}
+html[data-mobile-app] .mobile-arc h4{margin:10px 0 4px;padding-top:9px;border-top:1px solid #2c2c2c;color:#8f8f8f;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+html[data-mobile-app] .mobile-arc-row{display:flex;align-items:center;gap:8px;min-height:28px;font-size:13.5px;color:#e6e6e6}
+html[data-mobile-app] .mobile-arc-row>span{flex:1;min-width:0}
+html[data-mobile-app] .mobile-arc-row>b{flex:none;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+html[data-mobile-app] .mobile-arc-skill>span{color:#7fdde9}
+html[data-mobile-app] .mobile-arc-skill img{width:22px;height:22px;border-radius:5px;flex:none}
+html[data-mobile-app] .mobile-arc-note{display:block;margin:-3px 0 4px;color:#7bb8ea;font-size:12px}
+html[data-mobile-app] .mobile-arc-empty{color:#8f8f8f;font-size:13px;margin:6px 0}
+/* Set effects. */
+html[data-mobile-app] .mobile-set{border:1px solid #2f3a2f!important;border-radius:14px;background:#161a16;padding:12px 14px}
+html[data-mobile-app] .mobile-set-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+html[data-mobile-app] .mobile-set-head strong{color:var(--arc-green)!important;font-size:16px}
+html[data-mobile-app] .mobile-set-head span{color:#9a9a9a;font-size:12px;white-space:nowrap}
+html[data-mobile-app] .mobile-set-bonus{display:flex;gap:10px;align-items:flex-start;padding:5px 0;color:#7a7a7a;font-size:13px;line-height:1.4}
+html[data-mobile-app] .mobile-set-bonus.on{color:#ececec}
+html[data-mobile-app] .mobile-set-bonus i{position:relative;flex:none;width:20px;height:20px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:#9a9a9a!important;z-index:0}
+html[data-mobile-app] .mobile-set-bonus i::before{content:"";position:absolute;inset:3px;transform:rotate(45deg);border:1px solid #555;border-radius:3px;z-index:-1}
+html[data-mobile-app] .mobile-set-bonus.on i{color:var(--arc-green)!important}
+html[data-mobile-app] .mobile-set-bonus.on i::before{border-color:var(--arc-green);background:color-mix(in srgb,var(--arc-green) 12%,transparent)}
+html[data-mobile-app] .mobile-set-members{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:9px;border-top:1px solid #2a2a2a}
+html[data-mobile-app] .mobile-set-members span{padding:3px 8px;border-radius:999px;border:1px solid #333;color:#7d7d7d;font-size:11.5px}
+html[data-mobile-app] .mobile-set-members span.on{border-color:color-mix(in srgb,var(--arc-green) 50%,transparent);color:#cdeedd}
+/* Skills with where each level comes from. */
+html[data-mobile-app] .mobile-sk-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#b0b0b0}
+html[data-mobile-app] .mobile-sk-legend span{color:#b0b0b0!important}
+html[data-mobile-app] .mobile-sk-legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:var(--sk)}
+html[data-mobile-app] .mobile-skills{--sk-base:#6e6e6e;--sk-board:#4299e1;--sk-arcana:#e0a63f;}
+html[data-mobile-app] .mobile-sk-base{--sk:var(--sk-base)}html[data-mobile-app] .mobile-sk-board{--sk:var(--sk-board)}html[data-mobile-app] .mobile-sk-arcana{--sk:var(--sk-arcana)}html[data-mobile-app] .mobile-sk-gear{--sk:var(--sk-gear)}
+html[data-mobile-app] .mobile-sk{border-top:1px solid #262626}
+html[data-mobile-app] .mobile-sk>summary{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html[data-mobile-app] .mobile-sk>summary::-webkit-details-marker{display:none}
+html[data-mobile-app] .mobile-sk>summary>img{width:36px;height:36px;border-radius:8px;align-self:start}
+html[data-mobile-app] .mobile-sk.unequipped>summary>img{opacity:.55}
+html[data-mobile-app] .mobile-sk-mid strong{display:block;font-size:14px;color:#f0f0f0;margin-bottom:5px}
+html[data-mobile-app] .mobile-sk-level{font-size:15px;color:#fff;font-variant-numeric:tabular-nums;align-self:start;padding-top:1px}
+html[data-mobile-app] .mobile-sk-bar{display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;background:#232323}
+html[data-mobile-app] .mobile-sk-bar i{display:block;flex-basis:0;background:var(--sk)}
+html[data-mobile-app] .mobile-sk-chips{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11.5px;line-height:1.3}
+html[data-mobile-app] .mobile-sk-chips span{color:var(--sk)!important}
+html[data-mobile-app] .mobile-sk-chips .mobile-sk-base{color:#9a9a9a!important}
+html[data-mobile-app] .mobile-sk-more{margin:0 0 10px 48px;padding:8px 12px;border-radius:10px;background:#1b1b1b;border:1px solid #2c2c2c}
+html[data-mobile-app] .mobile-sk-line{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:12.5px;color:#cfcfcf}
+html[data-mobile-app] .mobile-sk-line span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:7px;background:var(--sk,transparent);vertical-align:1px}
+html[data-mobile-app] .mobile-sk-line.mobile-sk-total{margin-top:4px;padding-top:7px;border-top:1px solid #2c2c2c;color:#fff;font-weight:600}
+/* Daevanion boards: crystal and colour per board type. */
+html[data-mobile-app] #character [data-tier]{--tier:#7fb8ec;--crystal:url(xian-crystal-blue.webp)}
+html[data-mobile-app] #character [data-tier="orange"]{--tier:#f0a040;--crystal:url(xian-crystal-orange.webp)}
+html[data-mobile-app] #character [data-tier="purple"]{--tier:#b97cf2;--crystal:url(xian-crystal-purple.webp)}
+html[data-mobile-app] #arm-overview-daevanion .arm-tile[data-tier] .arm-tile-art img{opacity:0}
+html[data-mobile-app] #arm-overview-daevanion .arm-tile[data-tier] .arm-tile-art{background:var(--crystal) center/88% no-repeat!important;border-color:transparent!important}
+html[data-mobile-app] #arm-overview-daevanion .arm-tile[data-tier] .arm-name{color:var(--tier)!important}
+html[data-mobile-app] #arm-overview-daevanion .arm-tile[data-tier]{border-color:color-mix(in srgb,var(--tier) 35%,transparent)!important}
+html[data-mobile-app] #character .arm-board-picker button[data-tier]{position:relative;padding-left:48px!important}
+html[data-mobile-app] #character .arm-board-picker button[data-tier]::before{content:"";position:absolute;left:10px;top:12px;width:30px;height:30px;background:var(--crystal) center/contain no-repeat}
+html[data-mobile-app] #character .arm-board-picker button[data-tier] strong{color:var(--tier)!important}
+html[data-mobile-app] #character .arm-board-picker button[data-tier] progress{accent-color:var(--tier)}
+html[data-mobile-app] #character .arm-board-picker button[data-tier] progress::-webkit-progress-value{background:var(--tier)}
+html[data-mobile-app] #character .arm-board-picker button[data-tier][aria-pressed="true"]{border-color:var(--tier)!important;background:color-mix(in srgb,var(--tier) 12%,#161616)!important}
+html[data-mobile-app] #character .mobile-board-note{display:block;font-style:normal;font-size:11px;color:#9a9a9a;margin-top:2px}
+html[data-mobile-app] #character .arm-board-heading h3[data-tier]{color:var(--tier)}
+html[data-mobile-app] #character .arm-board-heading h3[data-tier]::before{content:"";display:inline-block;width:22px;height:22px;margin-right:8px;vertical-align:-5px;background:var(--crystal) center/contain no-repeat}
+/* Banner picker thumbnails in the Character banner dialog. */
+.mobile-banner-gallery h4{margin:4px 0 8px;font-size:13px;color:#cfcfcf}
+.mobile-banner-gallery .mobile-banner-thumbs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.mobile-banner-gallery .mobile-banner-thumbs::-webkit-scrollbar{display:none}
+.mobile-banner-gallery .mobile-banner-thumb{flex:none;width:112px;height:63px;padding:0;border-radius:10px;overflow:hidden;border:2px solid #333;background:#1b1b1b}
+.mobile-banner-gallery .mobile-banner-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.mobile-banner-gallery .mobile-banner-thumb.active{border-color:var(--mobile-accent,#4299e1)}
+.mobile-banner-gallery .mobile-banner-thumb.loading{opacity:.5}
+.mobile-banner-gallery .mobile-banner-own{display:grid;place-content:center;gap:0;color:#cfcfcf;border-style:dashed}
+.mobile-banner-gallery .mobile-banner-own span{font-size:22px;line-height:1;text-align:center}
+.mobile-banner-gallery .mobile-banner-own small{font-size:11px}
+html[data-mobile-app] #arm-overview-skills.mobile-rich>button{margin-top:12px}
+html[data-mobile-app] .hero-crop-stage .arm-status,html[data-mobile-app] .hero-crop-stage .arm-rank{display:none!important}

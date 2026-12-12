@@ -530,6 +530,161 @@ function setupAsk(){
 /* Character page on the phone: a small top row with the profile time and the two buttons,
    no Alts tab, tabs in one sideways row, rankings shown on a tap, and item details as a
    bottom panel that holds the page still while it is open. */
+/* Character data for the phone sections: the same observation the page shows (live, saved or
+   bundled), with item and board details, so Arcana and Skills can show where levels come from. */
+const ARM_KEY='xian-armory-1/';
+const armRead=k=>{try{return JSON.parse(localStorage.getItem(ARM_KEY+k))}catch{return null}};
+const armJson=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
+const armIcon=u=>u?'armory-image?url='+encodeURIComponent(u):'';
+let armSeed=null,armCache=null;
+async function armState(){
+ armSeed??=armJson('assets/armory/profile.json').catch(e=>{armSeed=null;throw e});
+ const seed=await armSeed;let cur=seed;
+ const stored=armRead('profile');if(stored?.at&&Array.isArray(stored.gear)&&Date.parse(stored.at)>Date.parse(cur.at))cur=stored;
+ try{const live=await armJson('armory-live/profile');if(live?.at&&Array.isArray(live.gear)&&Date.parse(live.at)>=Date.parse(cur.at))cur=live}catch{}
+ return {cur,seed};
+}
+async function armDetail(kind,x,st){
+ const key=kind==='board'?'board-'+x.id:'item-'+x.slotPos;
+ const ok=d=>kind==='board'?Array.isArray(d?.nodeList):d?.id===x.id;
+ if(st.cur!==st.seed){
+  try{const d=await armJson('armory-live/'+key);if(ok(d))return d}catch{}
+  const saved=armRead(key);if(saved?.at===st.cur.at&&ok(saved.data))return saved.data;
+ }
+ const ref=(kind==='board'?st.seed.boards:st.seed.gear).find(y=>kind==='board'?y.id===x.id:y.slotPos===x.slotPos);
+ const sameAsSeed=kind==='board'?ref&&ref.openNodeCount===x.openNodeCount:ref&&ref.id===x.id&&ref.enchantLevel===x.enchantLevel&&ref.exceedLevel===x.exceedLevel;
+ if(sameAsSeed){try{const d=await armJson('assets/armory/'+key+'.json');if(ok(d))return d}catch{}}
+ const saved=armRead(key);if(saved&&ok(saved.data))return saved.data;
+ return null;
+}
+function armLoad(){
+ return (async()=>{
+  const st=await armState();
+  if(armCache?.at===st.cur.at)return armCache.data;
+  if(armCache?.loading&&armCache.loadingAt===st.cur.at)return armCache.loading;
+  const loading=(async()=>{
+   const jobs=[...st.cur.boards.map(b=>['board',b]),...st.cur.gear.map(g=>['item',g])],out=new Map();
+   const worker=async()=>{while(jobs.length){const [k,x]=jobs.shift();out.set(k+(k==='board'?x.id:x.slotPos),await armDetail(k,x,st).catch(()=>null))}};
+   await Promise.all([worker(),worker(),worker(),worker()]);
+   const data={cur:st.cur,detail:(k,x)=>out.get(k+(k==='board'?x.id:x.slotPos))};
+   armCache={at:st.cur.at,data};return data;
+  })();
+  armCache={...(armCache||{}),loading,loadingAt:st.cur.at};
+  return loading;
+ })();
+}
+const fmtPct=n=>(Math.round(n*10)/10).toString();
+// What a number of divine points gives, from the character's own stat line (each point is the same share).
+function divineEffect(cur,statName,points){
+ const st=cur.stats.find(x=>x.name===statName);if(!st||!st.value)return '';
+ return (st.statSecondList||[]).map(t=>{const m=t.match(/^(.*?)\s*([+-])\s*([\d.]+)%$/);return m?m[1]+' '+m[2]+fmtPct(Number(m[3])/st.value*points)+'%':''}).filter(Boolean).join(' · ');
+}
+function renderArcana(section,data){
+ const cur=data.cur,cards=cur.gear.filter(x=>x.slotPos>=41).sort((a,b)=>a.slotPos-b.slotPos);
+ const box=el('div','mobile-arcana');box.dataset.at=cur.at;box.style.setProperty('--arc-green','#5fd39a');const sets=new Map();
+ for(const x of cards){
+  const d=data.detail('item',x),card=el('article','mobile-arc');card.dataset.grade=(x.grade||'').toLowerCase();
+  const head=el('header','mobile-arc-head'),art=el('span','mobile-arc-art'),pic=el('img');pic.alt='';pic.src=armIcon(x.icon);art.append(pic);
+  if(x.enchantLevel)art.append(el('b','mobile-arc-plus','+'+x.enchantLevel));
+  const t=el('div');t.append(el('strong','',x.name),el('small','',(x.slotPosName||'').replace(/^Arcana(\d)$/,'Arcana $1')+' · '+(x.grade||'')));head.append(art,t);card.append(head);
+  if(!d){card.append(el('p','mobile-arc-empty','Details unavailable right now.'));box.append(card);continue}
+  card.append(el('h4','','Equipped effect'));
+  for(const m of d.mainStats||[]){
+   const pts=Number(m.value||0)+Number(m.extra||0),row=el('div','mobile-arc-row');
+   const name=el('span','mobile-arc-stat',m.name.replace(' [',' · ').replace(']',''));row.append(name,el('b','',String(pts)));card.append(row);
+   const eff=divineEffect(cur,m.name,pts);if(eff)card.append(el('small','mobile-arc-note',eff));
+  }
+  for(const k of d.subSkills||[]){const row=el('div','mobile-arc-row mobile-arc-skill'),i=el('img');i.alt='';i.src=armIcon(k.icon);row.append(i,el('span','',k.name),el('b','','Lv. +'+k.level));card.append(row)}
+  if(d.set?.id&&!sets.has(d.set.id))sets.set(d.set.id,d.set);
+  box.append(card);
+ }
+ if(sets.size){
+  box.append(el('h3','mobile-arc-title','Set effects'));
+  for(const set of sets.values()){
+   const s=el('div','mobile-set'),head=el('div','mobile-set-head');head.append(el('strong','',set.name),el('span','',set.equippedCount+' / '+(set.items?.length||0)+' equipped'));s.append(head);
+   for(const b of set.bonuses||[]){const row=el('div','mobile-set-bonus'+(set.equippedCount>=b.degree?' on':''));row.append(el('i','',String(b.degree)),el('span','',(b.descriptions||[]).join(' · ')));s.append(row)}
+   const mem=el('div','mobile-set-members');for(const it of set.items||[])mem.append(el('span',it.equipped?'on':'',it.name));s.append(mem);
+   box.append(s);
+  }
+ }
+ section.append(box);
+}
+function renderSkills(section,data){
+ const cur=data.cur,src={};
+ const add=(skill,kind,name,n)=>{if(n)(src[skill]??=[]).push({kind,name,n:Number(n)})};
+ for(const b of cur.boards){const d=data.detail('board',b);for(const e of d?.openSkillEffectList||[]){const m=e.desc?.match(/^(.+) \+(\d+)$/);if(m)add(m[1],'board',b.name,m[2])}}
+ for(const g of cur.gear){const d=data.detail('item',g);for(const k of d?.subSkills||[])add(k.name,g.slotPos>=41?'arcana':'gear',g.name,k.level)}
+ const box=el('div','mobile-skills');box.dataset.at=cur.at;box.style.setProperty('--sk-gear','#5fc38a');
+ const legend=el('div','mobile-sk-legend');for(const [k,t] of [['base','Base'],['board','Daevanion'],['arcana','Arcana'],['gear','Gear']])legend.append(el('span','mobile-sk-'+k,t));box.append(legend);
+ const list=cur.skills.filter(x=>x.category!=='Dp'&&x.acquired);
+ for(const cat of ['Active','Passive']){
+  const rows=list.filter(x=>x.category===cat).sort((a,b)=>(b.equip?1:0)-(a.equip?1:0));if(!rows.length)continue;
+  box.append(el('h3','mobile-arc-title',cat+' skills'));
+  for(const x of rows){
+   const parts=src[x.name]||[],sum=k=>parts.filter(p=>p.kind===k).reduce((n,p)=>n+p.n,0);
+   const board=sum('board'),gear=sum('gear'),base=Math.max(0,x.skillLevel-board-gear-sum('arcana'));
+   const row=el('details','mobile-sk'+(x.equip?'':' unequipped')),top=el('summary'),i=el('img');i.alt='';i.src=armIcon(x.icon);
+   const mid=el('div','mobile-sk-mid'),bar=el('div','mobile-sk-bar'),chips=el('div','mobile-sk-chips');
+   const seg=(k,n)=>{if(n>0){const b=el('i','mobile-sk-'+k);b.style.flexGrow=n;bar.append(b)}};
+   seg('base',base);seg('board',board);for(const p of parts.filter(p=>p.kind==='arcana'))seg('arcana',p.n);seg('gear',gear);
+   chips.append(el('span','mobile-sk-base','Base '+base));if(board)chips.append(el('span','mobile-sk-board','Daevanion +'+board));
+   for(const p of parts.filter(p=>p.kind==='arcana'))chips.append(el('span','mobile-sk-arcana',p.name+' +'+p.n));
+   if(gear)chips.append(el('span','mobile-sk-gear','Gear +'+gear));
+   mid.append(el('strong','',x.name),bar,chips);top.append(i,mid,el('b','mobile-sk-level','Lv. '+x.skillLevel));row.append(top);
+   const more=el('div','mobile-sk-more');
+   const line=(k,label,n)=>{const r=el('div','mobile-sk-line mobile-sk-'+k);r.append(el('span','',label),el('b','',n));more.append(r)};
+   line('base','Base level',String(base));
+   for(const p of parts.filter(p=>p.kind==='board'))line('board','Daevanion · '+p.name,'+'+p.n);
+   for(const p of parts.filter(p=>p.kind==='arcana'))line('arcana','Arcana · '+p.name,'+'+p.n);
+   for(const p of parts.filter(p=>p.kind==='gear'))line('gear','Gear · '+p.name,'+'+p.n);
+   line('total',x.equip?'Total · equipped':'Total · not equipped','Lv. '+x.skillLevel);
+   row.append(more);box.append(row);
+  }
+ }
+ section.append(box);const more=section.querySelector(':scope>button');if(more)section.append(more);
+}
+const BOARD_TIER={Ariel:'orange',Azphel:'purple'};
+const BOARD_NOTE={Ariel:'Hard mode dungeons',Azphel:'PvP · Abyss shop'};
+const boardTier=name=>BOARD_TIER[name]||'blue';
+function dressBoards(page){
+ for(const t of $$('#arm-overview-daevanion .arm-tile',page)){const n=$('.arm-name',t)?.textContent.trim();if(!n||t.dataset.tier)continue;t.dataset.tier=boardTier(n);
+  if(BOARD_NOTE[n]){const sm=$('small',t);if(sm&&!sm.dataset.note){sm.dataset.note='1';sm.textContent=BOARD_NOTE[n]+' · '+sm.textContent}}}
+ for(const b of $$('.arm-board-picker button',page)){const n=$('strong',b)?.textContent.trim();if(n&&!b.dataset.tier){b.dataset.tier=boardTier(n);if(BOARD_NOTE[n])b.append(el('em','mobile-board-note',BOARD_NOTE[n]))}}
+ const h=$('.arm-board-heading h3',page);if(h&&!h.dataset.tier){const n=h.textContent.replace(/ board$/,'');h.dataset.tier=boardTier(n)}
+}
+// Overview on the phone: order, names, sorted divine stats and the richer Arcana and Skills.
+function tidyCharacterOverview(page){
+ const pets=$('#arm-overview-pets-wings>h2',page);if(pets&&pets.textContent!=='Pet & Wings')pets.textContent='Pet & Wings';
+ for(const b of $$('.arm-divine .arm-stat',page)){const v=Number($('strong',b)?.textContent)||0;const o=String(-v);if(b.style.order!==o)b.style.order=o}
+ dressBoards(page);
+ const arc=$('#arm-overview-arcana',page),sk=$('#arm-overview-skills',page);
+ if((arc&&!$('.mobile-arcana',arc))||(sk&&!$('.mobile-skills',sk))){
+  armLoad().then(data=>{
+   if(arc?.isConnected&&!$('.mobile-arcana',arc)){renderArcana(arc,data);arc.classList.add('mobile-rich')}
+   if(sk?.isConnected&&!$('.mobile-skills',sk)){renderSkills(sk,data);sk.classList.add('mobile-rich')}
+  }).catch(()=>{});
+ }
+}
+// Banner picker: thumbnails of the pictures in the app, plus your own photo.
+function bannerGallery(){
+ const dlg=$('dialog.hero-image-dialog[open]'),file=dlg&&$('input[type=file][aria-label="Choose character image"]',dlg);
+ if(!file||$('.mobile-banner-gallery',dlg))return;
+ const wrap=el('div','mobile-banner-gallery'),strip=el('div','mobile-banner-thumbs');wrap.append(el('h4','','Choose a picture'),strip);
+ const pick=async(src,b)=>{b.classList.add('loading');try{const blob=await(await fetch(src)).blob();const type=/^image\/(png|jpeg|webp)$/.test(blob.type)?blob.type:'image/png';
+   const dt=new DataTransfer();dt.items.add(new File([blob],'banner.'+type.split('/')[1],{type}));file.files=dt.files;file.dispatchEvent(new Event('change',{bubbles:true}));
+   $$('.mobile-banner-thumb',strip).forEach(x=>x.classList.toggle('active',x===b))}catch{}finally{b.classList.remove('loading')}};
+ const thumb=(src,label)=>{const b=el('button','mobile-banner-thumb');b.type='button';b.setAttribute('aria-label',label);const i=el('img');i.alt='';i.loading='lazy';i.onerror=()=>b.remove();i.src=src;b.append(i);b.onclick=()=>pick(src,b);strip.append(b)};
+ const own=el('button','mobile-banner-thumb mobile-banner-own');own.type='button';own.setAttribute('aria-label','Your own photo');own.append(el('span','','+'),el('small','','Own photo'));own.onclick=()=>file.click();strip.append(own);
+ const seen=new Set();
+ const addSrc=(src,label)=>{if(!src||seen.has(src))return;seen.add(src);thumb(src,label)};
+ for(const [src,label] of [['assets/armory/hero.webp','Character art'],['assets/xian-character.jpg','XIAN banner'],['assets/xian-header-faded.png','XIAN header']])addSrc(new URL(src,location.href).href,label);
+ // Other wide pictures the app has shown (guide and tracker art and the like); icons and maps are left out.
+ for(const i of document.images){const s=(i.currentSrc||i.src||'').replace(/\?.*$/,'');if(!s||/\.svg$/i.test(s)||i.closest('dialog')||!s.startsWith(location.origin))continue;
+  if(i.naturalWidth>=360&&i.naturalWidth/i.naturalHeight>=1.1&&!/\/(atlas|bosses)\/map-|\/maps\//.test(s))addSrc(s,'App picture')}
+ bannerPhotos().then(list=>{for(const ph of list)addSrc(absUrl(ph.url),'PC banner photo')});
+ file.hidden=true;file.before(wrap);
+}
+
 let charTipWatch=null;
 function setupCharacter(){
  const page=$('#character');if(!page)return;
@@ -558,6 +713,7 @@ function setupCharacter(){
  if(status&&when.textContent!==status.textContent){when.textContent=status.textContent;when.title=status.title||''}
  // Keep the chosen tab in view when it changes.
  const cur=nav.querySelector('[aria-pressed="true"]');if(cur&&nav.dataset.mobileShown!==cur.textContent){nav.dataset.mobileShown=cur.textContent;const l=cur.offsetLeft-12;if(l<nav.scrollLeft||cur.offsetLeft+cur.offsetWidth>nav.scrollLeft+nav.clientWidth)nav.scrollTo({left:l,behavior:'smooth'})}
+ tidyCharacterOverview(page);bannerGallery();
  // Details panel: dim the page behind it and keep the page from scrolling under your finger.
  const tip=document.getElementById('xian-armory-detail');
  if(tip&&charTipWatch!==tip){
