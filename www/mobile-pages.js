@@ -685,6 +685,74 @@ function bannerGallery(){
  file.hidden=true;file.before(wrap);
 }
 
+// Class and level per character: the main from its profile card, alts from their public profile.
+const CLASS_ICON={Ranger:['ranger','#4bb693'],Templar:['templar','#81a5ff'],Gladiator:['gladiator','#6ce2f7'],Sorcerer:['sorcerer','#b88dfe'],Chanter:['chanter','#eea638'],Cleric:['cleric','#e9d165'],Assassin:['assassin','#90e386'],Spiritmaster:['elementalist','#d367d3'],Brawler:['fighter','#e85a66']};
+function classIcon(job){const b=el('span','rr-class');b.setAttribute('role','img');b.setAttribute('aria-label',job||'Character');const c=CLASS_ICON[job];
+ if(c){b.style.setProperty('--job-color',c[1]);b.style.maskImage=b.style.webkitMaskImage='url(assets/armory/combat-'+c[0]+'.webp)'}return b}
+const altProfiles=new Map();let altFetch=null;
+function charInfo(n,page,roster){
+ if(n===roster.main){const meta=$('#character .arm-hero .arm-meta',page);const job=$('strong',meta)?.textContent.trim(),lv=(meta?.textContent.match(/Lv\.\s*(\d+)/)||[])[1];return {job:job||'Ranger',level:lv}}
+ const p=altProfiles.get(n)||roster.read('profile/'+n,null),m=roster.member(n);
+ return {job:p?.profile?.className||m?.job||'',level:p?.profile?.characterLevel??m?.level};
+}
+// Look up the alts once per visit so the list shows the right class and level.
+function prefetchAlts(roster,done){
+ if(altFetch)return;
+ altFetch=(async()=>{
+  for(const n of roster.names().filter(x=>x!==roster.main)){
+   if(altProfiles.has(n))continue;
+   try{const r=await fetch('armory-live/profile?character='+encodeURIComponent(n),{cache:'no-store'});if(r.ok){const d=await r.json();if(d?.profile?.characterName===n)altProfiles.set(n,d)}}catch{}
+  }
+  done();
+ })().finally(()=>setTimeout(()=>{altFetch=null},900000));
+}
+
+/* Character picker on the Character page: main and alts with class icon and level. Picking an
+   alt opens that character's public profile on the same page; picking the main goes back. */
+function characterPicker(page,top,nav){
+ const roster=window.XianRoster;if(!roster)return;
+ const showingAlt=!!page.querySelector('.arm-show-alts')||page.classList.contains('arm-show-alts');
+ page.classList.toggle('mobile-alt-view',showingAlt);
+ const current=showingAlt?roster.read('active-alt',roster.names()[1]):roster.main;
+ const info=n=>charInfo(n,page,roster);
+ prefetchAlts(roster,()=>{const p=$('.mobile-char-pick',top);if(p)p.dataset.sig='';tidy()});
+ let pick=$('.mobile-char-pick',top);
+ if(!pick){
+  pick=el('button','mobile-char-pick');pick.type='button';pick.setAttribute('aria-haspopup','menu');pick.setAttribute('aria-expanded','false');
+  top.prepend(pick);
+  const close=()=>{$('.mobile-char-menu',top)?.remove();pick.setAttribute('aria-expanded','false')};
+  pick.onclick=()=>{
+   if($('.mobile-char-menu',top)){close();return}
+   const menu=el('div','mobile-char-menu');menu.setAttribute('role','menu');
+   const now=pick.dataset.name;
+   for(const n of roster.names()){
+    const item=el('button','mobile-char-item');item.type='button';item.setAttribute('role','menuitemradio');item.setAttribute('aria-checked',String(n===now));
+    const i=info(n);item.append(classIcon(i.job),el('span','mobile-char-name',n),el('small','',i.level?'Lv. '+i.level:''));
+    if(n===roster.main)item.append(el('em','mobile-char-main','Main'));
+    item.onclick=()=>{close();choose(n)};menu.append(item);
+   }
+   top.append(menu);
+  };
+  const choose=n=>{
+   const buttons=[...nav.querySelectorAll(':scope>button')],alts=buttons.find(b=>b.textContent.trim()==='Alts');
+   if(n===roster.main){buttons[0]?.click();scrollTo(0,0);return}
+   const inAlts=page.querySelector('.rr-tabs');
+   const tab=inAlts&&[...inAlts.querySelectorAll('button')].find(b=>b.textContent.trim()===n);
+   if(tab)tab.click();else{roster.save('active-alt',n);alts?.click()}
+   scrollTo(0,0);
+  };
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.mobile-char-pick,.mobile-char-menu'))close()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ }
+ const ci=info(current),sig=current+'|'+(ci.level||'')+'|'+(ci.job||'');
+ if(pick.dataset.sig!==sig){
+  pick.dataset.sig=sig;pick.dataset.name=current;
+  const chev=el('span','mobile-char-chev');chev.setAttribute('aria-hidden','true');
+  pick.replaceChildren(classIcon(ci.job),el('span','mobile-char-name',current),el('small','',ci.level?'Lv. '+ci.level:''),chev);
+  pick.setAttribute('aria-label','Character: '+current);
+ }
+}
+
 let charTipWatch=null;
 function setupCharacter(){
  const page=$('#character');if(!page)return;
@@ -710,7 +778,8 @@ function setupCharacter(){
   if(label==='item level'&&!v.querySelector('img')){const i=document.createElement('img');i.src='assets/armory/level.webp';i.alt='';i.className='mobile-il-icon';v.prepend(i)}
  }
  const status=$('.arm-status',hero),when=$('.mobile-arm-when',top);
- if(status&&when.textContent!==status.textContent){when.textContent=status.textContent;when.title=status.title||''}
+ if(status&&when.dataset.text!==status.textContent){when.dataset.text=status.textContent;const parts=status.textContent.split(' · ');when.replaceChildren(el('small','',parts[0]),el('span','',parts.slice(1).join(' · ')));when.title=status.title||''}
+ characterPicker(page,top,nav);
  // Keep the chosen tab in view when it changes.
  const cur=nav.querySelector('[aria-pressed="true"]');if(cur&&nav.dataset.mobileShown!==cur.textContent){nav.dataset.mobileShown=cur.textContent;const l=cur.offsetLeft-12;if(l<nav.scrollLeft||cur.offsetLeft+cur.offsetWidth>nav.scrollLeft+nav.clientWidth)nav.scrollTo({left:l,behavior:'smooth'})}
  tidyCharacterOverview(page);bannerGallery();

@@ -836,3 +836,24 @@ html[data-mobile-app] #character .arm-board-heading h3[data-tier]::before{conten
 .mobile-banner-gallery .mobile-banner-own small{font-size:11px}
 html[data-mobile-app] #arm-overview-skills.mobile-rich>button{margin-top:12px}
 html[data-mobile-app] .hero-crop-stage .arm-status,html[data-mobile-app] .hero-crop-stage .arm-rank{display:none!important}
+/* Character picker in the top row. */
+html[data-mobile-app] #character .mobile-arm-top{position:relative}
+html[data-mobile-app] #character .mobile-arm-when{display:grid;gap:1px;text-align:right;line-height:1.25}
+html[data-mobile-app] #character .mobile-arm-when small{font-size:10.5px;color:#7a7a7a}
+html[data-mobile-app] #character .mobile-arm-when span{font-size:11.5px;color:#9a9a9a;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile-app] .mobile-char-pick{flex:none;display:flex;align-items:center;gap:8px;height:36px;padding:0 10px 0 10px;border-radius:18px;border:1px solid var(--mobile-line);background:#1b1b1b;color:#f0f0f0;font:inherit;font-size:14px;font-weight:600;-webkit-tap-highlight-color:transparent}
+html[data-mobile-app] .mobile-char-pick small,html[data-mobile-app] .mobile-char-item small{font-size:12px;font-weight:500;color:#9a9a9a}
+html[data-mobile-app] .mobile-char-pick .rr-class,html[data-mobile-app] .mobile-char-item .rr-class{width:18px;height:18px}
+html[data-mobile-app] .mobile-char-chev{width:10px;height:10px;margin-left:2px;background:#9a9a9a;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 3.5 5 7l3.5-3.5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 3.5 5 7l3.5-3.5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .2s}
+html[data-mobile-app] .mobile-char-pick[aria-expanded="true"] .mobile-char-chev{transform:rotate(180deg)}
+html[data-mobile-app] .mobile-char-menu{position:absolute;left:0;top:calc(100% + 6px);z-index:60;min-width:220px;padding:6px;border-radius:14px;border:1px solid var(--mobile-line);background:#1b1b1b;box-shadow:0 12px 32px rgba(0,0,0,.55);animation:mobile-fade-in .15s ease}
+html[data-mobile-app] .mobile-char-item{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 10px;border:0;border-radius:10px;background:none;color:#e8e8e8;font:inherit;font-size:14px;text-align:left}
+html[data-mobile-app] .mobile-char-item .mobile-char-name{font-weight:600}
+html[data-mobile-app] .mobile-char-item[aria-checked="true"]{background:rgba(66,153,225,.14);color:#fff}
+html[data-mobile-app] .mobile-char-main{margin-left:auto;font-style:normal;font-size:11px;color:#7bb8ea;border:1px solid rgba(123,184,234,.4);border-radius:999px;padding:1px 7px}
+/* An alt on the Character page: its own profile card; the main's card, tabs and buttons step aside. */
+html[data-mobile-app] #character.mobile-alt-view .arm-hero,html[data-mobile-app] #character.mobile-alt-view .arm-tabs,html[data-mobile-app] #character.mobile-alt-view .rr-tabs,html[data-mobile-app] #character.mobile-alt-view .mobile-arm-top .arm-tab-actions,html[data-mobile-app] #character.mobile-alt-view .mobile-arm-when{display:none!important}
+html[data-mobile-app] #character.mobile-alt-view .rr-metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important}
+html[data-mobile-app] #character.mobile-alt-view .rr-metrics>div{min-width:0;padding:10px 12px!important}
+html[data-mobile-app] #character.mobile-alt-view .rr-metrics strong{font-size:18px!important}
+html[data-mobile-app] #character.mobile-alt-view .rr-metrics small{font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
