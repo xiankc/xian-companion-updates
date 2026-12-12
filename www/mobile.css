@@ -475,7 +475,7 @@ html[data-mobile-app] #overview .stat-card .stat-label>span{white-space:nowrap!i
 html[data-mobile-app] #overview .stat-card .stat-value{white-space:nowrap}
 
 /* Home timer cards use the Timers page rows. */
-html[data-mobile-app] #overview .event-timer-card>.home-event-row:not(.mobile-timer-row),html[data-mobile-app] #overview .boss-card #upcomingBossSpawns{display:none!important}
+html[data-mobile-app] #overview .home-event-row:not(.mobile-timer-row),html[data-mobile-app] #overview .boss-card #upcomingBossSpawns{display:none!important}
 html[data-mobile-app] #overview .mobile-home-timers{margin:2px -2px 0}
 html[data-mobile-app] .mobile-timers-list .event-bell-toggle{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* The desktop styles the Home event card by id; keep the Timers page look there too. */
@@ -491,7 +491,6 @@ html[data-mobile-app] #ask-xian .mobile-ask-bar button:active{background:rgba(25
 html[data-mobile-app] #ask-xian .mobile-ask-open{flex:1;min-width:0;justify-content:flex-start}
 html[data-mobile-app] #ask-xian .mobile-ask-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-mobile-app] #ask-xian .mobile-ask-new{flex:none;width:44px;justify-content:center;padding:0!important}
-html[data-mobile-app] #ask-xian .mobile-ask-bar svg,html[data-mobile-app] #ask-xian .mobile-ask-drawer svg,html[data-mobile-app] #ask-xian .mobile-ask-opt-btn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 /* Chat area */
 html[data-mobile-app] #ask-xian.mobile-ask>.ask-layout{flex:1;min-height:0;display:flex!important;flex-direction:column!important;gap:0!important;margin:0!important}
@@ -502,21 +501,6 @@ html[data-mobile-app] #ask-xian.mobile-ask .ask-stream::-webkit-scrollbar{width:
 html[data-mobile-app] #ask-xian.mobile-ask .ask-stream::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px}
 
 /* Message box */
-html[data-mobile-app] #ask-xian.mobile-ask .ask-compose{flex:none;margin:0 10px 10px!important;border-radius:22px!important;padding:10px 10px 8px 14px!important;background:#1d1d1d!important;border:1px solid var(--mobile-line)!important;box-shadow:none!important}
-html[data-mobile-app] #ask-xian.mobile-ask .ask-compose textarea{font-size:16px!important;max-height:140px}
-html[data-mobile-app] #ask-xian.mobile-ask .ask-tools{display:flex!important;align-items:center;gap:6px}
-html[data-mobile-app] #ask-xian.mobile-ask .ask-actions{margin-left:auto}
-html[data-mobile-app] #ask-xian .mobile-ask-opts{position:relative}
-html[data-mobile-app] #ask-xian .mobile-ask-opt-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--mobile-line);background:none;color:#c9d2dc}
-html[data-mobile-app] #ask-xian .mobile-ask-opt-btn[aria-expanded="true"]{border-color:var(--mobile-accent);color:var(--mobile-link)}
-html[data-mobile-app] #ask-xian .mobile-ask-pop{position:absolute;left:0;bottom:calc(100% + 10px);z-index:40;width:min(300px,calc(100vw - 40px));padding:12px;border-radius:14px;background:#1d1d1d;border:1px solid var(--mobile-line);box-shadow:0 12px 32px rgba(0,0,0,.5)}
-html[data-mobile-app] #ask-xian .mobile-ask-pop .ask-options{display:grid!important;gap:10px;margin:0!important}
-html[data-mobile-app] #ask-xian .mobile-ask-pop .ask-character-options{display:grid!important;gap:8px}
-html[data-mobile-app] #ask-xian .mobile-ask-pop label{display:flex!important;align-items:center;gap:8px;font-size:14px;color:#e8eef5}
-html[data-mobile-app] #ask-xian .mobile-ask-pop select{width:100%}
-html[data-mobile-app] #ask-xian .mobile-ask-model{position:relative;display:inline-flex;min-width:0}
-html[data-mobile-app] #ask-xian .mobile-ask-model[hidden]{display:none}
-html[data-mobile-app] #ask-xian .mobile-ask-model select{appearance:none;-webkit-appearance:none;height:32px;max-width:150px;padding:0 28px 0 12px;border-radius:16px;border:1px solid var(--mobile-line);background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a96a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/12px;color:#c9d2dc;font:500 13px/1 Inter,'Segoe UI',sans-serif;text-overflow:ellipsis}
 html[data-mobile-app] #ask-xian.mobile-ask .ask-footer{display:none!important}
 
 /* Side panel */
@@ -569,14 +553,6 @@ html[data-mobile-app] #overview .event-timer-card h3 .app-event-title-icon{width
 
 /* Assistant: the desktop aligns pages to the start, which made this fixed page as tall as its content (the composer fell under the tab bar). Stretch it between top and tab bar. */
 html[data-mobile-app] body .app main>#ask-xian.mobile-ask{align-self:stretch!important;justify-self:stretch!important;height:auto!important;min-height:0!important;max-height:none!important}
-/* Composer: one surface, no grey box behind the text. */
-html[data-mobile-app] #ask-xian .ask-compose textarea{background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;padding:4px 4px!important}
-/* Composer toolbar: one size for every control (34px), same icon size and stroke. */
-html[data-mobile-app] #ask-xian .ask-compose .ask-tools{display:flex!important;align-items:center!important;gap:8px!important}
-html[data-mobile-app] #ask-xian .ask-compose .ask-attach,html[data-mobile-app] #ask-xian .mobile-ask-opt-btn{box-sizing:border-box!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;display:grid!important;place-items:center!important;border:1px solid #373737!important;border-radius:50%!important;background:transparent!important;color:#c2c2c2!important;flex:0 0 34px!important}
-html[data-mobile-app] #ask-xian .ask-compose .ask-attach svg,html[data-mobile-app] #ask-xian .mobile-ask-opt-btn svg{width:17px!important;height:17px!important;stroke-width:1.8!important;fill:none!important;stroke:currentColor!important}
-html[data-mobile-app] #ask-xian .mobile-ask-model select{box-sizing:border-box!important;height:34px!important;border-radius:17px!important;background-color:transparent!important;border:1px solid #373737!important;padding:0 30px 0 13px!important;font-size:13px!important;font-weight:600!important}
-html[data-mobile-app] #ask-xian .ask-compose .ask-send{width:34px!important;height:34px!important;min-width:34px!important}
 /* Drawer "More" chevron: one clean chevron, turns up when open. */
 html[data-mobile-app] #ask-xian .mobile-ask-extra>summary .mobile-chevron{box-sizing:border-box;width:8px!important;height:8px!important;border:0!important;border-right:1.6px solid #9d9d9d!important;border-bottom:1.6px solid #9d9d9d!important;background:none!important;transform:translateY(-2px) rotate(45deg)!important;margin-right:4px;transition:transform .15s}
 html[data-mobile-app] #ask-xian .mobile-ask-extra[open]>summary .mobile-chevron{transform:translateY(2px) rotate(-135deg)!important}
@@ -595,3 +571,50 @@ html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-label{grid-column:1
 html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-money{box-sizing:border-box;width:100%!important;height:36px!important;min-width:0!important}
 html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-save{height:36px!important;padding:0 16px!important;border-radius:8px!important}
 html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-note{display:block;margin:0!important;font-size:11.5px!important;line-height:1.4!important;color:#8a8a8a!important}
+
+/* Home energy and key cards: as tall as their content, 16px space top and bottom; key cards lower than energy cards, each pair equal. */
+html[data-mobile-app] #overview :is([data-layout-item="charged-energy"],[data-layout-item="basic-energy"],[data-layout-item="home-cube-keys"],[data-layout-item="home-shugo-keys"]){min-height:0!important;height:auto!important;padding:16px!important;align-self:stretch!important}
+html[data-mobile-app] #overview :is([data-layout-item="charged-energy"],[data-layout-item="basic-energy"],[data-layout-item="home-cube-keys"],[data-layout-item="home-shugo-keys"]) .stat-value{margin-bottom:0!important}
+html[data-mobile-app] #overview :is([data-layout-item="charged-energy"],[data-layout-item="basic-energy"]) .meter{margin:12px 0 0!important}
+html[data-mobile-app] #overview [data-layout-item="basic-energy"].mobile-show-tick .live-energy-line{margin:12px 0 0!important}
+
+/* Message box, like a phone chat app (Xian colours).
+   Closed: + · text · send on one row. Open (typing, text or a menu open): text on top, then + · model · send. */
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose{box-sizing:border-box!important;flex:none!important;width:auto!important;max-width:none!important;margin:6px 12px 12px!important;padding:8px!important;border-radius:26px!important;background:#1d1d1d!important;border:1px solid #373737!important;box-shadow:none!important;display:grid!important;grid-template-columns:36px auto minmax(0,1fr) 36px!important;grid-template-areas:"att att att att" "plus text text send"!important;align-items:center!important;column-gap:8px!important;row-gap:0!important}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose.mobile-compose-open{grid-template-areas:"att att att att" "text text text text" "plus model . send"!important;padding:12px 10px 10px!important;border-radius:22px!important}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose :is(.ask-tools,.ask-actions){display:contents!important}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .ask-attachments{grid-area:att;margin:0 0 8px!important}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .ask-attachments[hidden]{display:none!important}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose textarea{grid-area:text;--ql-input:transparent;box-sizing:border-box!important;width:100%!important;min-height:36px!important;max-height:140px!important;margin:0!important;padding:8px 4px!important;font-size:16px!important;line-height:20px!important;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;resize:none!important}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose.mobile-compose-open textarea{padding:2px 6px 0!important}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .ask-attach{display:none!important}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .mobile-ask-plus{grid-area:plus}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .mobile-ask-model{grid-area:model;display:none}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose.mobile-compose-open .mobile-ask-model:not([hidden]){display:block}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .ask-send{grid-area:send;justify-self:end;box-sizing:border-box!important;width:36px!important;height:36px!important;min-width:36px!important;margin:0!important}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose.mobile-compose-open :is(.mobile-ask-plus,.mobile-ask-model,.ask-send){margin-top:14px!important}
+html[data-mobile-app] #ask-xian .mobile-ask-menu{position:relative;min-width:0}
+html[data-mobile-app] #ask-xian .mobile-ask-plus .mobile-ask-menu-btn{box-sizing:border-box;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#262626;color:#d7d7d7}
+html[data-mobile-app] #ask-xian .mobile-ask-plus .mobile-ask-menu-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+html[data-mobile-app] #ask-xian .mobile-ask-model-btn{box-sizing:border-box;height:36px;max-width:100%;padding:0 14px;border:0;border-radius:18px;background:#262626;color:#c2c2c2;font:600 13px/36px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile-app] #ask-xian .mobile-ask-menu-btn[aria-expanded="true"]{background:#2e2e2e;color:#f0f0f0}
+html[data-mobile-app] #ask-xian .mobile-ask-pop{position:absolute;left:0;bottom:calc(100% + 10px);z-index:40;box-sizing:border-box;width:min(280px,calc(100vw - 48px));padding:6px;border-radius:16px;background:#1d1d1d;border:1px solid #373737;box-shadow:0 14px 34px rgba(0,0,0,.55);display:grid;gap:2px}
+html[data-mobile-app] #ask-xian .mobile-ask-pop[hidden]{display:none}
+html[data-mobile-app] #ask-xian .mobile-ask-pop-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;color:#e8e8e8;font:500 14px/1.3 Inter,system-ui,sans-serif;cursor:pointer}
+html[data-mobile-app] #ask-xian .mobile-ask-pop-row:active{background:#262626}
+html[data-mobile-app] #ask-xian .mobile-ask-pop-row svg{flex:none;width:18px;height:18px;fill:none;stroke:#c2c2c2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html[data-mobile-app] #ask-xian .mobile-ask-pop .ask-options{display:grid!important;gap:2px;margin:4px 0 0!important;padding:6px 0 0!important;border-top:1px solid #2b2b2b}
+html[data-mobile-app] #ask-xian .mobile-ask-pop .ask-character-options{display:grid!important;gap:6px;padding:0 0 6px}
+html[data-mobile-app] #ask-xian .mobile-ask-pop label{display:flex!important;align-items:center;gap:12px;min-height:40px;padding:0 12px;font-size:14px;color:#e8e8e8}
+html[data-mobile-app] #ask-xian .mobile-ask-pop .ask-character-options select{margin:0 12px;width:calc(100% - 24px)}
+html[data-mobile-app] #ask-xian .mobile-ask-model .mobile-ask-pop{width:min(260px,calc(100vw - 48px))}
+html[data-mobile-app] #ask-xian .mobile-ask-model-text{flex:1;display:grid;gap:2px;min-width:0}
+html[data-mobile-app] #ask-xian .mobile-ask-model-text strong{font-weight:600;font-size:14px;color:#f0f0f0}
+html[data-mobile-app] #ask-xian .mobile-ask-model-text small{font-size:12px;color:#8a8a8a}
+html[data-mobile-app] #ask-xian .mobile-ask-model-row .mobile-ask-check{visibility:hidden;stroke:var(--mobile-link)}
+html[data-mobile-app] #ask-xian .mobile-ask-model-row[aria-pressed="true"] .mobile-ask-check{visibility:visible}
+html[data-mobile-app] #ask-xian .mobile-ask-bar svg,html[data-mobile-app] #ask-xian .mobile-ask-drawer svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* More tab: becomes Close with a cross while the sheet is open; the page you are on is marked in the sheet. */
+html[data-mobile-app] .mobile-tab.mobile-more-open .mobile-tab-icon{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")!important;mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")!important}
+html[data-mobile-app] .mobile-sheet-row.current{background:rgba(66,153,225,.12);color:#fff}
+html[data-mobile-app] .mobile-sheet-row.current::after{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--mobile-accent)}

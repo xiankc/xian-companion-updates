@@ -471,28 +471,47 @@ function setupAsk(){
  let sx=null;drawer.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
  drawer.addEventListener('touchend',e=>{if(sx!=null&&e.changedTouches[0].clientX-sx<-60)hide();sx=null},{passive:true});
 
- // Message box: options behind a small button, the model as a chip.
+ // Message box like a phone chat app: + menu (picture and options), text, send.
+ // While typing the box grows: text on top, then + · model · send underneath.
  if(tools&&attach){
-  const optWrap=el('div','mobile-ask-opts'),optBtn=el('button','mobile-ask-opt-btn'),pop=el('div','mobile-ask-pop');
-  optBtn.type='button';optBtn.setAttribute('aria-label','Options');optBtn.setAttribute('aria-expanded','false');
-  optBtn.innerHTML=askIcon('M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4');pop.hidden=true;
-  if(options)pop.append(options);optWrap.append(optBtn,pop);attach.after(optWrap);
-  const setPop=v=>{pop.hidden=!v;optBtn.setAttribute('aria-expanded',String(v))};
-  optBtn.onclick=()=>setPop(pop.hidden);
-  document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!optWrap.contains(e.target))setPop(false)},true);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)setPop(false)});
+  const form=tools.closest('.ask-compose'),box=form.querySelector('textarea');
+  const menu=(cls,label,icon)=>{const wrap=el('div','mobile-ask-menu '+cls),btn=el('button','mobile-ask-menu-btn');btn.type='button';btn.setAttribute('aria-label',label);btn.setAttribute('aria-expanded','false');btn.innerHTML=icon;const pop=el('div','mobile-ask-pop');pop.hidden=true;wrap.append(btn,pop);return {wrap,btn,pop}};
+  const pops=[];
+  const setPop=(m,v)=>{for(const o of pops){const on=o===m&&v;o.pop.hidden=!on;o.btn.setAttribute('aria-expanded',String(on))}state()};
+  const plus=menu('mobile-ask-plus','Add',askIcon('M12 5v14M5 12h14'));pops.push(plus);
+  const pic=el('button','mobile-ask-pop-row');pic.type='button';pic.innerHTML=askIcon('M21.4 11.1 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8')+'<span>Add a picture</span>';
+  pic.onclick=()=>{setPop(plus,false);attach.click()};
+  plus.pop.append(pic);if(options)plus.pop.append(options);
+  plus.btn.onclick=()=>setPop(plus,plus.pop.hidden);
+  attach.before(plus.wrap);
   if(modelPick){
-   const chip=el('label','mobile-ask-model'),pick=el('select');pick.setAttribute('aria-label','Claude model');chip.append(pick);
-   const label=t=>String(t).replace(/^Claude\s+/,'').replace(/\s*·.*$/,'');
+   const model=menu('mobile-ask-model','Claude model','');pops.push(model);model.btn.classList.add('mobile-ask-model-btn');
+   const name=t=>String(t).replace(/^Claude\s+/,'').replace(/\s*·.*$/,'');
+   const note=t=>{const m=String(t).match(/·\s*(.+)$/);return m?m[1].charAt(0).toUpperCase()+m[1].slice(1):''};
    const copy=()=>{
-    const sig=[...modelPick.options].map(o=>o.value+o.text).join('|')+'#'+modelPick.value;if(pick.dataset.sig===sig)return;pick.dataset.sig=sig;
-    pick.replaceChildren(...[...modelPick.options].map(o=>{const n=el('option','',label(o.text));n.value=o.value;return n}));pick.value=modelPick.value;
-    chip.hidden=!modelPick.options.length;
+    const sig=[...modelPick.options].map(o=>o.value+o.text).join('|')+'#'+modelPick.value;if(model.wrap.dataset.sig===sig)return;model.wrap.dataset.sig=sig;
+    const cur=modelPick.selectedOptions[0];model.btn.textContent=cur?name(cur.text):'';model.wrap.hidden=!modelPick.options.length;
+    model.pop.replaceChildren(...[...modelPick.options].map(o=>{
+     const row=el('button','mobile-ask-pop-row mobile-ask-model-row');row.type='button';row.setAttribute('aria-pressed',String(o.value===modelPick.value));
+     const txt=el('span','mobile-ask-model-text');txt.append(el('strong','',name(o.text)));const n=note(o.text);if(n)txt.append(el('small','',n));
+     row.append(txt);row.insertAdjacentHTML('beforeend','<svg class="mobile-ask-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>');
+     row.onclick=()=>{modelPick.value=o.value;modelPick.dispatchEvent(new Event('change',{bubbles:true}));setPop(model,false);copy();box.focus()};
+     return row}));
    };
-   pick.onchange=()=>{modelPick.value=pick.value;modelPick.dispatchEvent(new Event('change',{bubbles:true}))};
+   model.btn.onclick=()=>setPop(model,model.pop.hidden);
    new MutationObserver(copy).observe(modelPick,{childList:true,subtree:true,attributes:true});setInterval(()=>{if(page.offsetParent)copy()},1500);copy();
-   optWrap.after(chip);
+   attach.after(model.wrap);
   }
+  document.addEventListener('pointerdown',e=>{for(const o of pops)if(!o.pop.hidden&&!o.wrap.contains(e.target))setPop(o,false)},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const o of pops)if(!o.pop.hidden)setPop(o,false)});
+  // Open while typing, while a menu is open, or when there is text; a tap inside the box keeps it open.
+  let inside=false;
+  const state=()=>form.classList.toggle('mobile-compose-open',document.activeElement===box||inside||!!box.value.trim()||pops.some(o=>!o.pop.hidden)||!!form.querySelector('.ask-attachments:not([hidden])'));
+  form.addEventListener('pointerdown',()=>{inside=true;setTimeout(()=>{inside=false},400)},true);
+  box.addEventListener('focus',state);box.addEventListener('input',state);
+  box.addEventListener('blur',()=>setTimeout(state,200));
+  new MutationObserver(state).observe(form,{subtree:true,attributes:true,attributeFilter:['hidden']});
+  state();
  }
 }
 

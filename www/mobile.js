@@ -52,8 +52,12 @@ function buildBar(){
 document.body.append(bar);
 function markActive(){
  const h=location.hash.slice(1);let any=false;
- for(const t of tabs){const on=t.match(h);any||=on;t.button.classList.toggle('active',on);t.button.toggleAttribute('aria-current',on)}
- moreButton.classList.toggle('active',!any||!sheet.hidden);
+ // While the More sheet is open only More is lit, and it turns into Close; the current page is marked in the sheet.
+ const open=!sheet.hidden;
+ for(const t of tabs){const on=t.match(h);any||=on;t.button.classList.toggle('active',on&&!open);t.button.toggleAttribute('aria-current',on)}
+ moreButton.classList.toggle('active',!any||open);moreButton.classList.toggle('mobile-more-open',open);
+ const ml=moreButton.querySelector('.mobile-tab-label');if(ml)ml.textContent=open?'Close':'More';
+ for(const r of sheet.querySelectorAll('.mobile-sheet-row[data-page]'))r.classList.toggle('current',matcher(r.dataset.page)(h));
 }
 window.addEventListener('hashchange',()=>setTimeout(markActive));
 
