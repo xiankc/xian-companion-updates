@@ -58,7 +58,21 @@ function markActive(){
  moreButton.classList.toggle('active',!any||open);moreButton.classList.toggle('mobile-more-open',open);
  const ml=moreButton.querySelector('.mobile-tab-label');if(ml)ml.textContent=open?'Close':'More';
  for(const r of sheet.querySelectorAll('.mobile-sheet-row[data-page]'))r.classList.toggle('current',matcher(r.dataset.page)(h));
+ slideIndicator();
 }
+// One blue line that slides to the active tab.
+let indicator;
+function slideIndicator(){
+ if(!indicator||!indicator.isConnected){indicator=el('span','mobile-tab-indicator');indicator.setAttribute('aria-hidden','true');bar.append(indicator)}
+ const on=bar.querySelector('.mobile-tab.active');
+ if(!on){indicator.style.opacity='0';return}
+ const w=on.offsetWidth*.4,x=on.offsetLeft+(on.offsetWidth-w)/2;
+ const first=!indicator.dataset.ready;indicator.dataset.ready='1';
+ if(first)indicator.style.transition='none';
+ indicator.style.width=w+'px';indicator.style.transform='translateX('+x+'px)';indicator.style.opacity='1';
+ if(first)requestAnimationFrame(()=>{indicator.style.transition=''});
+}
+window.addEventListener('resize',()=>{if(indicator)indicator.dataset.ready='';slideIndicator()});
 window.addEventListener('hashchange',()=>setTimeout(markActive));
 
 // More sheet: every remaining page, in the order of the user's Edit Menu settings

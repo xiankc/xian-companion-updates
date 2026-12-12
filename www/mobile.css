@@ -618,3 +618,8 @@ html[data-mobile-app] #ask-xian .mobile-ask-bar svg,html[data-mobile-app] #ask-x
 html[data-mobile-app] .mobile-tab.mobile-more-open .mobile-tab-icon{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")!important;mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")!important}
 html[data-mobile-app] .mobile-sheet-row.current{background:rgba(66,153,225,.12);color:#fff}
 html[data-mobile-app] .mobile-sheet-row.current::after{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--mobile-accent)}
+/* Tab bar: a single blue line slides to the active tab instead of each tab drawing its own. */
+html[data-mobile-app] .mobile-tab::before{display:none!important}
+html[data-mobile-app] .mobile-tab-indicator{position:absolute;top:0;left:0;height:2px;border-radius:0 0 2px 2px;background:var(--mobile-accent);pointer-events:none;transition:transform .32s cubic-bezier(.2,.8,.2,1),width .32s cubic-bezier(.2,.8,.2,1),opacity .2s}
+@media (prefers-reduced-motion:reduce){html[data-mobile-app] .mobile-tab-indicator{transition:none}}
+html[data-mobile-app] .mobile-tab{transition:color .2s}
