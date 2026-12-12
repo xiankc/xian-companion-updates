@@ -527,8 +527,19 @@ function setupAsk(){
  }
 }
 
+/* Character page on the phone: no Alts tab, the two small buttons sit right of the tabs,
+   the tabs scroll sideways in one row, and item details open with a tap as a bottom panel. */
+function setupCharacter(){
+ const page=$('#character');if(!page)return;
+ const hero=$('.arm-hero',page),bar=$('.arm-tabs',page),nav=$('.arm-tablist',page),actions=$('.arm-tab-actions',page);
+ if(!hero||!nav)return;
+ for(const b of nav.querySelectorAll(':scope>button'))if(b.textContent.trim()==='Alts')b.classList.add('mobile-hidden-tab');
+ // Keep the chosen tab in view when it changes.
+ const cur=nav.querySelector('[aria-pressed="true"]');if(cur&&nav.dataset.mobileShown!==cur.textContent){nav.dataset.mobileShown=cur.textContent;const l=cur.offsetLeft-12;if(l<nav.scrollLeft||cur.offsetLeft+cur.offsetWidth>nav.scrollLeft+nav.clientWidth)nav.scrollTo({left:l,behavior:'smooth'})}
+}
+
 /* Run after the shared pages render, and again when they change. */
-const tidy=later(()=>{compactLayouts();clockDividers();setupHomeEditor();tidySettings();addTimerSwitches();mountHomeTimers();relabelBossStates();tidyChecklist();tidyNews();setupChecklistResets();setupGuides();setupMapTouch();setupAsk()});
+const tidy=later(()=>{compactLayouts();clockDividers();setupHomeEditor();tidySettings();addTimerSwitches();mountHomeTimers();relabelBossStates();tidyChecklist();tidyNews();setupChecklistResets();setupGuides();setupMapTouch();setupAsk();setupCharacter()});
 new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true,characterData:true});
 addEventListener('hashchange',tidy);tidy();
 // Loading screen: the phone pages count as ready once Home has its Edit button and timer lists.
