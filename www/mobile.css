@@ -485,3 +485,81 @@ html[data-mobile-app] #overview .mobile-home-timers .home-event-row.join-now .ev
 html[data-mobile-app] #overview .mobile-home-timers .home-event-row.up-next .event-state:not([hidden]){color:#7bb8ea!important}
 html[data-mobile-app] #overview .mobile-home-timers .home-event-row .event-timer-stack b{font:600 14px/1.3 Inter,'Segoe UI',sans-serif!important;text-align:right!important}
 html[data-mobile-app] #overview .mobile-home-timers .home-event-row .event-name{font-size:14px!important;font-weight:600!important}
+
+/* Daeva Assistant: chat-app layout. The page fills the screen above the bottom menu; the
+   chat scrolls on its own and the message box stays at the bottom. */
+html[data-mobile-app] body .app main>#ask-xian.mobile-ask{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:calc(var(--mobile-bar) + env(safe-area-inset-bottom))!important;z-index:30;flex-direction:column;margin:0!important;padding:env(safe-area-inset-top) 0 0!important;width:auto!important;max-width:none!important;background:var(--mobile-bg);overflow:hidden}
+html[data-mobile-app] body .app main>#ask-xian.mobile-ask:not(.desktop-page-hidden){display:flex!important}
+html[data-mobile-app] #ask-xian.mobile-ask>.ask-heading,html[data-mobile-app] #ask-xian.mobile-ask .ask-history,html[data-mobile-app] #ask-xian.mobile-ask .ask-disclaimer,html[data-mobile-app] #ask-xian.mobile-ask .ask-footer:empty{display:none!important}
+html[data-mobile-app] #ask-xian .mobile-ask-bar{flex:none;display:flex;align-items:center;gap:8px;height:56px;padding:0 8px 0 6px;border-bottom:1px solid rgba(255,255,255,.06)}
+html[data-mobile-app] #ask-xian .mobile-ask-bar button{display:inline-flex;align-items:center;gap:10px;min-height:44px;border:0;background:none;color:#e8eef5;border-radius:12px;padding:0 10px;font:600 17px/1.2 Inter,'Segoe UI',sans-serif}
+html[data-mobile-app] #ask-xian .mobile-ask-bar button:active{background:rgba(255,255,255,.06)}
+html[data-mobile-app] #ask-xian .mobile-ask-open{flex:1;min-width:0;justify-content:flex-start}
+html[data-mobile-app] #ask-xian .mobile-ask-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile-app] #ask-xian .mobile-ask-new{flex:none;width:44px;justify-content:center;padding:0!important}
+html[data-mobile-app] #ask-xian .mobile-ask-bar svg,html[data-mobile-app] #ask-xian .mobile-ask-drawer svg,html[data-mobile-app] #ask-xian .mobile-ask-opt-btn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Chat area */
+html[data-mobile-app] #ask-xian.mobile-ask>.ask-layout{flex:1;min-height:0;display:flex!important;flex-direction:column!important;gap:0!important;margin:0!important}
+html[data-mobile-app] #ask-xian.mobile-ask .ask-conversation{flex:1;min-height:0!important;height:auto!important;display:flex;flex-direction:column}
+html[data-mobile-app] #ask-xian.mobile-ask .ask-stream-frame{flex:1;min-height:0;margin:0!important;border:0!important;background:none!important;border-radius:0!important}
+html[data-mobile-app] #ask-xian.mobile-ask .ask-stream{padding:14px 18px 18px 14px!important;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;overscroll-behavior:contain}
+html[data-mobile-app] #ask-xian.mobile-ask .ask-stream::-webkit-scrollbar{width:3px}
+html[data-mobile-app] #ask-xian.mobile-ask .ask-stream::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px}
+
+/* Message box */
+html[data-mobile-app] #ask-xian.mobile-ask .ask-compose{flex:none;margin:0 10px 10px!important;border-radius:22px!important;padding:10px 10px 8px 14px!important;background:#1d1d1d!important;border:1px solid var(--mobile-line)!important;box-shadow:none!important}
+html[data-mobile-app] #ask-xian.mobile-ask .ask-compose textarea{font-size:16px!important;max-height:140px}
+html[data-mobile-app] #ask-xian.mobile-ask .ask-tools{display:flex!important;align-items:center;gap:6px}
+html[data-mobile-app] #ask-xian.mobile-ask .ask-actions{margin-left:auto}
+html[data-mobile-app] #ask-xian .mobile-ask-opts{position:relative}
+html[data-mobile-app] #ask-xian .mobile-ask-opt-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--mobile-line);background:none;color:#c9d2dc}
+html[data-mobile-app] #ask-xian .mobile-ask-opt-btn[aria-expanded="true"]{border-color:var(--mobile-accent);color:var(--mobile-link)}
+html[data-mobile-app] #ask-xian .mobile-ask-pop{position:absolute;left:0;bottom:calc(100% + 10px);z-index:40;width:min(300px,calc(100vw - 40px));padding:12px;border-radius:14px;background:#1d1d1d;border:1px solid var(--mobile-line);box-shadow:0 12px 32px rgba(0,0,0,.5)}
+html[data-mobile-app] #ask-xian .mobile-ask-pop .ask-options{display:grid!important;gap:10px;margin:0!important}
+html[data-mobile-app] #ask-xian .mobile-ask-pop .ask-character-options{display:grid!important;gap:8px}
+html[data-mobile-app] #ask-xian .mobile-ask-pop label{display:flex!important;align-items:center;gap:8px;font-size:14px;color:#e8eef5}
+html[data-mobile-app] #ask-xian .mobile-ask-pop select{width:100%}
+html[data-mobile-app] #ask-xian .mobile-ask-model{position:relative;display:inline-flex;min-width:0}
+html[data-mobile-app] #ask-xian .mobile-ask-model[hidden]{display:none}
+html[data-mobile-app] #ask-xian .mobile-ask-model select{appearance:none;-webkit-appearance:none;height:32px;max-width:150px;padding:0 28px 0 12px;border-radius:16px;border:1px solid var(--mobile-line);background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a96a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/12px;color:#c9d2dc;font:500 13px/1 Inter,'Segoe UI',sans-serif;text-overflow:ellipsis}
+html[data-mobile-app] #ask-xian.mobile-ask .ask-footer{display:none!important}
+
+/* Side panel */
+html[data-mobile-app] #ask-xian .mobile-ask-scrim{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s}
+html[data-mobile-app] #ask-xian.mobile-ask-drawer-open .mobile-ask-scrim{opacity:1}
+html[data-mobile-app] #ask-xian .mobile-ask-scrim[hidden]{display:none}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer{position:fixed;top:0;left:0;bottom:calc(var(--mobile-bar) + env(safe-area-inset-bottom));z-index:61;width:min(320px,84vw);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);background:#181818;border-right:1px solid var(--mobile-line);border-radius:0 18px 18px 0;transform:translateX(-102%);transition:transform .22s ease;overflow:hidden}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer.open{transform:none}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer-head{flex:none;display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 8px 0 16px}
+html[data-mobile-app] #ask-xian .mobile-ask-brand{display:flex;align-items:center;gap:10px;font-size:17px;color:#e8eef5}
+html[data-mobile-app] #ask-xian .mobile-ask-brand .ask-spark{width:22px;height:22px;flex:none;margin:0!important}
+html[data-mobile-app] #ask-xian .mobile-ask-close{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:#8a96a3;border-radius:12px}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer-body{flex:1;min-height:0;overflow-y:auto;padding:4px 10px 16px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+html[data-mobile-app] #ask-xian .mobile-ask-row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 10px;border:0;border-radius:12px;background:none;color:#e8eef5;font:500 15px/1.2 Inter,'Segoe UI',sans-serif;text-align:left}
+html[data-mobile-app] #ask-xian .mobile-ask-row:active,html[data-mobile-app] #ask-xian .mobile-ask-start{background:rgba(66,153,225,.1)}
+html[data-mobile-app] #ask-xian .mobile-ask-start{color:var(--mobile-link)}
+html[data-mobile-app] #ask-xian .mobile-ask-heading{margin:18px 10px 6px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8a8a8a}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer .ask-history-list{display:grid!important;gap:2px;max-height:none!important;overflow:visible!important}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer:not(.show-all) .ask-history-list>.ask-history-row:nth-child(n+9){display:none!important}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer .ask-history-row{display:flex!important;flex-wrap:wrap;align-items:center;border-radius:12px}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer .ask-history-item{flex:1;min-width:0;min-height:44px;padding:0 10px!important;background:none!important;border:0!important;color:#d6dde5!important;font-size:15px!important;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer .ask-history-item[aria-current="true"]{color:var(--mobile-link)!important}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer .ask-history-row:has(.ask-history-item[aria-current="true"]){background:rgba(255,255,255,.05)}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer .ask-chat-tools{display:flex!important;opacity:1!important;gap:2px}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer .ask-chat-more{width:36px;height:36px;display:inline-flex!important;align-items:center;justify-content:center;opacity:.65}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer .ask-chat-panel{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px 10px}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer .ask-chat-panel input{flex:1 1 100%;min-height:40px;font-size:16px}
+html[data-mobile-app] #ask-xian .mobile-ask-empty{margin:4px 10px;color:#8a8a8a;font-size:14px}
+html[data-mobile-app] #ask-xian .mobile-ask-more-chats{margin:6px 10px 0;padding:8px 0;border:0;background:none;color:var(--mobile-link);font-size:14px;font-weight:600}
+html[data-mobile-app] #ask-xian .mobile-ask-more-chats[hidden],html[data-mobile-app] #ask-xian .mobile-ask-empty[hidden]{display:none}
+html[data-mobile-app] #ask-xian .mobile-ask-extra{margin-top:18px;border-top:1px solid var(--mobile-line);padding-top:6px}
+html[data-mobile-app] #ask-xian .mobile-ask-extra>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 10px;border-radius:12px;color:#e8eef5;font-size:15px;font-weight:600;cursor:pointer}
+html[data-mobile-app] #ask-xian .mobile-ask-extra>summary::-webkit-details-marker{display:none}
+html[data-mobile-app] #ask-xian .mobile-ask-extra[open]>summary .mobile-chevron{transform:rotate(180deg)}
+html[data-mobile-app] #ask-xian .mobile-ask-extra h4{margin:10px 10px 6px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8a8a8a}
+html[data-mobile-app] #ask-xian .mobile-ask-extra .ask-steps{display:grid!important;gap:10px;position:static!important;width:auto!important;margin:0!important;padding:0 4px!important;border:0!important;background:none!important;box-shadow:none!important}
+html[data-mobile-app] #ask-xian .mobile-ask-extra .ask-step{display:grid!important;gap:10px;padding:12px!important;border-radius:12px;background:#1f1f1f!important;border:1px solid var(--mobile-line)!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-panel{display:block!important;position:static!important;width:auto!important;margin:10px 4px 0!important;padding:12px!important;border-radius:12px;background:#1f1f1f!important;border:1px solid var(--mobile-line)!important;box-shadow:none!important}
+/* Rename and delete only on the open chat, so the list stays calm. */
+html[data-mobile-app] #ask-xian .mobile-ask-drawer .ask-history-row:not(:has(.ask-history-item[aria-current="true"])):not(:has(.ask-chat-panel)) .ask-chat-tools{display:none!important}

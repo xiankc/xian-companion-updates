@@ -412,8 +412,86 @@ function setupMapTouch(){
  stage.addEventListener('pointerup',end,true);stage.addEventListener('pointercancel',end,true);
 }
 
+/* Daeva Assistant on the phone: a chat-app layout. A slim top bar (chats button with the
+   name, new chat on the right), a side panel with recent chats and "More" (API connections,
+   usage), and the message box fixed above the bottom menu with the model inside it.
+   The shared assistant keeps working underneath; its own controls are moved, not copied. */
+const askIcon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
+const RECENT_LIMIT=8;
+function setupAsk(){
+ const page=$('#ask-xian');
+ if(!page||page.dataset.mobileReady||!$('.ask-compose',page)||!$('.ask-history-list',page)||!$('.ask-steps',page))return;
+ page.dataset.mobileReady='1';page.classList.add('mobile-ask');
+ const newChat=$('.ask-new-chat',page),list=$('.ask-history-list',page),steps=$('.ask-steps',page),usagePanel=$('.ask-usage-panel',page);
+ const modelPick=$('.ask-model select',page),options=$('.ask-options',page),tools=$('.ask-tools',page),attach=$('.ask-attach',page),input=$('.ask-compose textarea',page);
+
+ // Top bar.
+ const bar=el('div','mobile-ask-bar'),open=el('button','mobile-ask-open'),fresh=el('button','mobile-ask-new');
+ open.type=fresh.type='button';open.setAttribute('aria-label','Chats and settings');fresh.setAttribute('aria-label','New chat');
+ open.innerHTML=askIcon('M4 7h16M4 12h10M4 17h16');open.append(el('span','mobile-ask-name','Daeva Assistant'));
+ fresh.innerHTML=askIcon('M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z');
+ fresh.onclick=()=>{newChat?.click();input?.focus()};
+ bar.append(open,fresh);page.prepend(bar);
+
+ // Side panel.
+ const scrim=el('div','mobile-ask-scrim'),drawer=el('aside','mobile-ask-drawer');scrim.hidden=true;drawer.setAttribute('aria-label','Chats');
+ const head=el('div','mobile-ask-drawer-head'),brand=el('div','mobile-ask-brand'),close=el('button','mobile-ask-close');
+ brand.append(el('span','ask-spark'),el('strong','','Daeva Assistant'));close.type='button';close.setAttribute('aria-label','Close');close.innerHTML=askIcon('M6 6l12 12M18 6 6 18');
+ head.append(brand,close);
+ const startNew=el('button','mobile-ask-row mobile-ask-start');startNew.type='button';startNew.innerHTML=askIcon('M12 5v14M5 12h14');startNew.append(el('span','','New chat'));
+ startNew.onclick=()=>{hide();fresh.click()};
+ const recentHead=el('h3','mobile-ask-heading','Recents'),more=el('button','mobile-ask-more-chats','Show more');more.type='button';
+ more.onclick=()=>{drawer.classList.toggle('show-all');sync()};
+ const empty=el('p','mobile-ask-empty','No chats yet.');
+ const extra=el('details','mobile-ask-extra'),extraSum=el('summary');extraSum.append(el('span','','More'),el('span','mobile-chevron'));
+ const usageWrap=el('div','mobile-ask-usage');if(usagePanel)usageWrap.append(usagePanel);
+ const apiHead=el('h4','','API connections');extra.append(extraSum,apiHead,steps,usageWrap);
+ const body=el('div','mobile-ask-drawer-body');body.append(startNew,recentHead,list,empty,more,extra);
+ drawer.append(head,body);page.append(scrim,drawer);
+ function sync(){
+  const rows=list.querySelectorAll(':scope>.ask-history-row').length;
+  more.hidden=rows<=RECENT_LIMIT;empty.hidden=rows>0;
+  more.textContent=drawer.classList.contains('show-all')?'Show less':'Show more';
+  const current=list.querySelector('.ask-history-item[aria-current="true"]');
+  open.querySelector('.mobile-ask-name').textContent=current?.textContent.trim()||'Daeva Assistant';
+ }
+ new MutationObserver(sync).observe(list,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current']});sync();
+ function show(){scrim.hidden=false;drawer.classList.add('open');page.classList.add('mobile-ask-drawer-open')}
+ function hide(){drawer.classList.remove('open');page.classList.remove('mobile-ask-drawer-open');setTimeout(()=>{if(!drawer.classList.contains('open'))scrim.hidden=true},220)}
+ open.onclick=show;close.onclick=hide;scrim.onclick=hide;
+ // Opening a chat closes the panel; rename and delete keep it open.
+ list.addEventListener('click',e=>{if(e.target.closest('.ask-history-item'))setTimeout(hide,60)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('open'))hide()});
+ let sx=null;drawer.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+ drawer.addEventListener('touchend',e=>{if(sx!=null&&e.changedTouches[0].clientX-sx<-60)hide();sx=null},{passive:true});
+
+ // Message box: options behind a small button, the model as a chip.
+ if(tools&&attach){
+  const optWrap=el('div','mobile-ask-opts'),optBtn=el('button','mobile-ask-opt-btn'),pop=el('div','mobile-ask-pop');
+  optBtn.type='button';optBtn.setAttribute('aria-label','Options');optBtn.setAttribute('aria-expanded','false');
+  optBtn.innerHTML=askIcon('M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4');pop.hidden=true;
+  if(options)pop.append(options);optWrap.append(optBtn,pop);attach.after(optWrap);
+  const setPop=v=>{pop.hidden=!v;optBtn.setAttribute('aria-expanded',String(v))};
+  optBtn.onclick=()=>setPop(pop.hidden);
+  document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!optWrap.contains(e.target))setPop(false)},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)setPop(false)});
+  if(modelPick){
+   const chip=el('label','mobile-ask-model'),pick=el('select');pick.setAttribute('aria-label','Claude model');chip.append(pick);
+   const label=t=>String(t).replace(/^Claude\s+/,'').replace(/\s*·.*$/,'');
+   const copy=()=>{
+    const sig=[...modelPick.options].map(o=>o.value+o.text).join('|')+'#'+modelPick.value;if(pick.dataset.sig===sig)return;pick.dataset.sig=sig;
+    pick.replaceChildren(...[...modelPick.options].map(o=>{const n=el('option','',label(o.text));n.value=o.value;return n}));pick.value=modelPick.value;
+    chip.hidden=!modelPick.options.length;
+   };
+   pick.onchange=()=>{modelPick.value=pick.value;modelPick.dispatchEvent(new Event('change',{bubbles:true}))};
+   new MutationObserver(copy).observe(modelPick,{childList:true,subtree:true,attributes:true});setInterval(()=>{if(page.offsetParent)copy()},1500);copy();
+   optWrap.after(chip);
+  }
+ }
+}
+
 /* Run after the shared pages render, and again when they change. */
-const tidy=later(()=>{compactLayouts();clockDividers();setupHomeEditor();tidySettings();addTimerSwitches();mountHomeTimers();relabelBossStates();tidyChecklist();tidyNews();setupChecklistResets();setupGuides();setupMapTouch()});
+const tidy=later(()=>{compactLayouts();clockDividers();setupHomeEditor();tidySettings();addTimerSwitches();mountHomeTimers();relabelBossStates();tidyChecklist();tidyNews();setupChecklistResets();setupGuides();setupMapTouch();setupAsk()});
 new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true,characterData:true});
 addEventListener('hashchange',tidy);tidy();
 refreshBossFeed();setInterval(refreshBossFeed,60000);
