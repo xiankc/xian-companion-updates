@@ -160,17 +160,30 @@ function showDialog(title,body,actions=[]){
 const live=plugins.XianLive;
 const APK_URL=/^https:\/\/github\.com\/xiankc\/xian-companion-updates\/releases\/download\//;
 async function appBuild(){try{return Number((await plugins.App?.getInfo())?.build)||0}catch{return 0}}
-let updating=false;
-async function checkForUpdate(manual){
- const key='xian-mobile-update-check';
- if(updating||(!manual&&Date.now()-Number(localStorage.getItem(key)||0)<3*3600e3))return;
+// Checked when the app opens, when it comes back from the background and every 10 minutes
+// while it is on screen. A downloaded update keeps asking for a restart each time the app comes
+// back, until the new pages run; a new APK is offered once per app session.
+let updating=false,lastAuto=0,offeredApk='',readyShownAt='';
+const typing=()=>{const a=document.activeElement;return !!a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))};
+async function checkForUpdate(manual,reason){
+ if(updating)return;
+ if(!manual){
+  if(Date.now()-lastAuto<(reason==='resume'?10e3:60e3))return;
+  if(typing()||dialog){setTimeout(()=>checkForUpdate(false,'later'),30e3);return}
+ }
  if(!live){if(manual)showDialog('Updates','Updates work in the Android app.');return}
- updating=true;
+ updating=true;lastAuto=Date.now();
  try{
-  const r=await live.update({});localStorage.setItem(key,String(Date.now()));
+  const r=await live.update({});
+  const st=await live.status?.().catch(()=>null);
+  const staged=String(st?.liveVersion||''),running=String(cfg.webVersion||'');
+  const ready=r.updated||(staged&&running&&staged>running);
   const apk=r.apk&&APK_URL.test(r.apk.url||'')&&Number(r.apk.versionCode)>await appBuild()?r.apk:null;
-  if(r.updated)showDialog('Update ready','New pages for XIAN Companion are downloaded. Restart to use them.',[{label:'Restart now',primary:true,run:()=>location.reload()}]);
-  else if(apk||r.needsApk)showDialog('New app version',(apk?.notes||'This update needs a new app install.')+'\n\nYour data stays on the phone.',apk?[{label:'Download',primary:true,run:()=>openExternal(apk.url)}]:[]);
+  if(ready){
+   // While the app stays open, ask once per downloaded version; coming back from the background asks again.
+   if(manual||reason!=='timer'||readyShownAt!==staged){readyShownAt=staged;showDialog('New update available','New pages for XIAN Companion are downloaded. Restart to use them.',[{label:'Restart now',primary:true,run:()=>location.reload()}])}
+  }
+  else if(apk||r.needsApk){const id=String(apk?.versionCode||'needs');if(manual||offeredApk!==id){offeredApk=id;showDialog('New app version',(apk?.notes||'This update needs a new app install.')+'\n\nYour data stays on the phone.',apk?[{label:'Download',primary:true,run:()=>openExternal(apk.url)}]:[])}}
   else if(manual)showDialog('Up to date','You have the newest version of XIAN Companion.');
  }catch(e){if(manual)showDialog('Update check failed','Could not reach the update channel. Check your internet connection and try again.')}
  finally{updating=false}
@@ -331,7 +344,9 @@ plugins.App?.addListener?.('backButton',({canGoBack})=>{
  const h=location.hash.slice(1);if(h&&h!=='overview')return go('overview');
  plugins.App.minimizeApp?.()??(canGoBack&&history.back());
 });
-plugins.App?.addListener?.('resume',()=>checkForUpdate(false));
+plugins.App?.addListener?.('resume',()=>checkForUpdate(false,'resume'));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForUpdate(false,'resume')});
+setInterval(()=>{if(!document.hidden)checkForUpdate(false,'timer')},10*60e3);
 markActive();
 setTimeout(()=>checkForUpdate(false),2500);
 })();

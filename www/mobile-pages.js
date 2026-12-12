@@ -691,7 +691,7 @@ function classIcon(job){const b=el('span','rr-class');b.setAttribute('role','img
  if(c){b.style.setProperty('--job-color',c[1]);b.style.maskImage=b.style.webkitMaskImage='url(assets/armory/combat-'+c[0]+'.webp)'}return b}
 const altProfiles=new Map();let altFetch=null;
 function charInfo(n,page,roster){
- if(n===roster.main){const meta=$('#character .arm-hero .arm-meta',page);const job=$('strong',meta)?.textContent.trim(),lv=(meta?.textContent.match(/Lv\.\s*(\d+)/)||[])[1];return {job:job||'Ranger',level:lv}}
+ if(n===roster.main){const meta=$('#character .arm-hero .arm-meta',page);const job=meta?$('strong',meta)?.textContent.trim():'',lv=(meta?.textContent.match(/Lv\.\s*(\d+)/)||[])[1];return {job:job||'Ranger',level:lv}}
  const p=altProfiles.get(n)||roster.read('profile/'+n,null),m=roster.member(n);
  return {job:p?.profile?.className||m?.job||'',level:p?.profile?.characterLevel??m?.level};
 }
