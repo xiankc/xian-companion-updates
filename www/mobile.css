@@ -623,3 +623,28 @@ html[data-mobile-app] .mobile-tab::before{display:none!important}
 html[data-mobile-app] .mobile-tab-indicator{position:absolute;top:0;left:0;height:2px;border-radius:0 0 2px 2px;background:var(--mobile-accent);pointer-events:none;transition:transform .32s cubic-bezier(.2,.8,.2,1),width .32s cubic-bezier(.2,.8,.2,1),opacity .2s}
 @media (prefers-reduced-motion:reduce){html[data-mobile-app] .mobile-tab-indicator{transition:none}}
 html[data-mobile-app] .mobile-tab{transition:color .2s}
+/* Drawer: chat titles use the full width; a line under the chats, then Usage and More as rows. */
+html[data-mobile-app] #ask-xian .mobile-ask-drawer .ask-history-row{width:100%!important}
+html[data-mobile-app] #ask-xian .mobile-ask-drawer .ask-history-item{max-width:none!important;min-width:0!important;flex:1 1 auto!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage{margin-top:14px}
+html[data-mobile-app] #ask-xian .mobile-ask-usage+.mobile-ask-extra{margin-top:0;border-top:0;padding-top:0}
+html[data-mobile-app] #ask-xian .mobile-ask-usage>summary{justify-content:flex-start;gap:12px}
+html[data-mobile-app] #ask-xian .mobile-ask-usage>summary .mobile-chevron{margin-left:8px}
+html[data-mobile-app] #ask-xian .mobile-ask-usage-ring{display:grid;place-items:center;width:22px;height:22px;flex:none}
+html[data-mobile-app] #ask-xian .mobile-ask-usage-ring svg{width:20px;height:20px}
+html[data-mobile-app] #ask-xian .mobile-ask-usage-note{margin-left:auto;font-size:12px;font-weight:500;color:#9d9d9d}
+html[data-mobile-app] #ask-xian .mobile-ask-usage[data-level="low"] .mobile-ask-usage-note{color:#f3d47b}
+html[data-mobile-app] #ask-xian .mobile-ask-usage[data-level="out"] .mobile-ask-usage-note{color:#f08a8a}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-panel>strong{display:none!important}
+html[data-mobile-app] #ask-xian .mobile-ask-usage .ask-usage-panel{margin:4px 4px 6px!important}
+/* Message box text: never a scrollbar at its small size. */
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose textarea{overflow-y:hidden;scrollbar-width:none}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose textarea::-webkit-scrollbar{display:none}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose:not(.mobile-compose-open) textarea{white-space:nowrap;text-overflow:ellipsis;height:36px!important}
+/* Send button like phone chat apps: quiet grey while empty, white with a small pop once there is something to send. */
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .ask-send:not(.ask-stop){background:#f0f0f0!important;color:#141414!important;border:0!important;opacity:1!important;transition:background .18s,color .18s;animation:mobile-send-pop .28s cubic-bezier(.3,1.6,.5,1)}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .ask-send:not(.ask-stop)[disabled]{background:#262626!important;color:#5f5f5f!important;animation:none}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .ask-send svg{stroke:currentColor!important;color:inherit!important}
+html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .ask-stop{background:#f0f0f0!important;color:#141414!important}
+@keyframes mobile-send-pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose .ask-send{animation:none!important}}

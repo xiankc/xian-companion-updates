@@ -450,9 +450,16 @@ function setupAsk(){
  more.onclick=()=>{drawer.classList.toggle('show-all');sync()};
  const empty=el('p','mobile-ask-empty','No chats yet.');
  const extra=el('details','mobile-ask-extra'),extraSum=el('summary');extraSum.append(el('span','','More'),el('span','mobile-chevron'));
- const usageWrap=el('div','mobile-ask-usage');if(usagePanel)usageWrap.append(usagePanel);
- const apiHead=el('h4','','API connections');extra.append(extraSum,apiHead,steps,usageWrap);
- const body=el('div','mobile-ask-drawer-body');body.append(startNew,recentHead,list,empty,more,extra);
+ // Usage gets its own row: a ring that fills with the credit used, and the details when opened.
+ const usage=el('details','mobile-ask-extra mobile-ask-usage'),usageSum=el('summary'),usageIcon=el('span','mobile-ask-usage-ring'),usageNote=el('small','mobile-ask-usage-note');
+ usageSum.append(usageIcon,el('span','','Usage'),usageNote,el('span','mobile-chevron'));usage.append(usageSum);if(usagePanel)usage.append(usagePanel);
+ const ringSource=$('.ask-usage>summary',page);
+ const paintUsage=()=>{const svg=ringSource?.querySelector('svg');usageIcon.replaceChildren(...(svg?[svg.cloneNode(true)]:[]));
+  const tip=ringSource?.dataset.tip||'';const m=tip.match(/^(\d+)% of credit used/);usageNote.textContent=m?m[1]+'% used':'';usage.dataset.level=ringSource?.closest('.ask-usage')?.dataset.level||'none';
+  const n=usagePanel?.querySelector('.ask-usage-note');if(n?.firstChild?.nodeType===3)n.firstChild.textContent=n.firstChild.textContent.replace('on this PC','on this phone (the PC counts its own)')};
+ if(ringSource)new MutationObserver(paintUsage).observe(ringSource,{childList:true,subtree:true,attributes:true});paintUsage();
+ const apiHead=el('h4','','API connections');extra.append(extraSum,apiHead,steps);
+ const body=el('div','mobile-ask-drawer-body');body.append(startNew,recentHead,list,empty,more,usage,extra);
  drawer.append(head,body);page.append(scrim,drawer);
  function sync(){
   const rows=list.querySelectorAll(':scope>.ask-history-row').length;
@@ -475,6 +482,10 @@ function setupAsk(){
  // While typing the box grows: text on top, then + · model · send underneath.
  if(tools&&attach){
   const form=tools.closest('.ask-compose'),box=form.querySelector('textarea');
+  box.placeholder='Ask Daeva';
+  // The box grows with the text (up to the max height) instead of showing a scrollbar.
+  const grow=()=>{box.style.height='auto';box.style.height=Math.min(box.scrollHeight,140)+'px';box.style.overflowY=box.scrollHeight>140?'auto':'hidden'};
+  box.addEventListener('input',grow);new MutationObserver(grow).observe(form,{attributes:true,attributeFilter:['class']});setTimeout(grow);
   const menu=(cls,label,icon)=>{const wrap=el('div','mobile-ask-menu '+cls),btn=el('button','mobile-ask-menu-btn');btn.type='button';btn.setAttribute('aria-label',label);btn.setAttribute('aria-expanded','false');btn.innerHTML=icon;const pop=el('div','mobile-ask-pop');pop.hidden=true;wrap.append(btn,pop);return {wrap,btn,pop}};
   const pops=[];
   const setPop=(m,v)=>{for(const o of pops){const on=o===m&&v;o.pop.hidden=!on;o.btn.setAttribute('aria-expanded',String(on))}state()};
