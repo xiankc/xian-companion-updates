@@ -895,7 +895,7 @@ html.mobile-map-full,html.mobile-map-full body{overflow:hidden!important}
 /* Alts (phone): the same overview as the main, with its own banner and buttons. */
 html[data-mobile-app] #character .mobile-alt{display:none}
 html[data-mobile-app] #character.mobile-alt-on>.mobile-alt{display:block}
-html[data-mobile-app] #character.mobile-alt-on>:is(.arm-hero,.arm-tabs,.arm-views){display:none!important}
+html[data-mobile-app] #character.mobile-alt-on :is(.arm-hero,.arm-tabs,.arm-views,.arm-overview):not(.mobile-alt *){display:none!important}
 html[data-mobile-app] #character.mobile-alt-on .mobile-arm-top>.arm-tab-actions{display:none!important}
 html[data-mobile-app] #character:not(.mobile-alt-on) .mobile-alt-actions{display:none!important}
 html[data-mobile-app] #character .mobile-alt-actions{flex:none;display:flex;gap:8px}
@@ -949,3 +949,8 @@ html[data-mobile-app] .mobile-timers-list .event-bell-toggle.xh-ring[aria-presse
 .mobile-to-top:active{background:#233d51;border-color:#4299e1}
 html.mobile-tip-open .mobile-to-top{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.mobile-to-top{transition:none}}
+
+/* Grab bars turn white while you hold them to swipe a sheet down. */
+.mobile-sheet-grip{transition:background .15s}
+.mobile-grab .mobile-sheet-grip{background:#fff!important}
+.mobile-alt-sheet>.mobile-sheet-grip{margin:-4px auto 10px}

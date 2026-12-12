@@ -379,7 +379,7 @@ function openBannerEditor(){
  cancel.onclick=async()=>{await restore();close()};
  save.onclick=()=>{live.save('Phone banner');close()};
  const esc=e=>{if(e.key==='Escape'&&!$('.mobile-confirm'))cancel.onclick()};document.addEventListener('keydown',esc);
- panel.dataset.mobileClosable='';panel.addEventListener('mobile-close',()=>cancel.onclick());
+ panel.dataset.mobileClosable='';panel.addEventListener('mobile-close',()=>cancel.onclick());window.XianMobile?.swipeToClose?.(panel,()=>cancel.onclick());
 }
 window.XianMobileEditBanner=openBannerEditor;
 
@@ -801,7 +801,7 @@ function altBannerSheet(n,onChange){
   b.onclick=async()=>{try{save(await(await fetch(src)).blob(),b)}catch{}};strip.append(b)});
  const pos=el('label','mobile-alt-sheet-range');pos.append(el('span','','Picture position'));const range=el('input');range.type='range';range.min=0;range.max=100;range.value=y;
  range.oninput=async()=>{y=Number(range.value);const v=await altBannerGet(n).catch(()=>null);if(v){await altBannerPut(n,{...v,y});onChange()}};pos.append(range);
- sheet.append(head,el('h4','','Choose a picture'),strip,pos,file);
+ sheet.append(el('div','mobile-sheet-grip'),head,el('h4','','Choose a picture'),strip,pos,file);grabToClose(sheet,close);
  document.body.append(shade,sheet);document.documentElement.classList.add('mobile-tip-open');
 }
 // Details for an alt tile: a panel from the bottom, like the main's.
@@ -810,7 +810,7 @@ let altTip=null;
 // held). Anywhere else a swipe just scrolls the details.
 function grabToClose(panel,close){
  let y0=null,dy=0;
- panel.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const r=panel.getBoundingClientRect();if(e.touches[0].clientY-r.top>36)return;y0=e.touches[0].clientY;dy=0;panel.classList.add('mobile-grab');panel.style.transition='none'},{passive:true});
+ panel.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('input,select,textarea,button'))return;const r=panel.getBoundingClientRect();if(e.touches[0].clientY-r.top>40)return;y0=e.touches[0].clientY;dy=0;panel.classList.add('mobile-grab');panel.style.transition='none'},{passive:true});
  panel.addEventListener('touchmove',e=>{if(y0==null)return;e.preventDefault();dy=Math.max(0,e.touches[0].clientY-y0);panel.style.transform=dy?'translateY('+dy+'px)':''},{passive:false});
  const end=()=>{
   if(y0==null)return;y0=null;panel.classList.remove('mobile-grab');panel.style.transition='transform .16s ease';
@@ -940,6 +940,7 @@ function altView(page,top){
  }
  let box=$(':scope>.mobile-alt',page);
  if(!altShown){return}
+ // Last in the page, so the banner tools and page code keep finding the main's own hero first.
  if(!box){box=el('div','mobile-alt');page.append(box)}else if(page.lastElementChild!==box)page.append(box);
  const n=altShown,s=altEntry(n);
  acts.classList.toggle('busy',s.busy);
@@ -956,7 +957,7 @@ function classIcon(job){const b=el('span','rr-class');b.setAttribute('role','img
  if(c){b.style.setProperty('--job-color',c[1]);b.style.maskImage=b.style.webkitMaskImage='url(assets/armory/combat-'+c[0]+'.webp)'}return b}
 const altProfiles=new Map();let altFetch=null;
 function charInfo(n,page,roster){
- if(n===roster.main){const meta=$('#character .arm-hero .arm-meta',page);const job=meta?$('strong',meta)?.textContent.trim():'',lv=(meta?.textContent.match(/Lv\.\s*(\d+)/)||[])[1];return {job:job||'Ranger',level:lv}}
+ if(n===roster.main){const meta=$('.arm-hero:not(.mobile-alt *) .arm-meta',page);const job=meta?$('strong',meta)?.textContent.trim():'',lv=(meta?.textContent.match(/Lv\.\s*(\d+)/)||[])[1];return {job:job||'Ranger',level:lv}}
  const p=altState.get(n)?.cur||altProfiles.get(n)||roster.read('profile/'+n,null),m=roster.member(n);
  return {job:p?.profile?.className||m?.job||'',level:p?.profile?.characterLevel??m?.level};
 }
@@ -1043,7 +1044,7 @@ function armTabLine(nav){
 }
 function setupCharacter(){
  const page=$('#character');if(!page)return;
- const hero=$('.arm-hero',page),nav=$('.arm-tablist',page),actions=$('.arm-tab-actions',page);
+ const hero=$(':scope>.arm-hero',page)||$('.arm-hero:not(.mobile-alt *)',page),nav=$('.arm-tablist',page),actions=$('.arm-tab-actions',page);
  if(!hero||!nav)return;
  for(const b of nav.querySelectorAll(':scope>button'))if(b.textContent.trim()==='Alts')b.classList.add('mobile-hidden-tab');
  let top=$('.mobile-arm-top',page);

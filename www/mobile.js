@@ -276,13 +276,19 @@ function openMenuEditor(){
  done.onclick=close;back.onclick=close;document.addEventListener('keydown',esc);
  box.dataset.mobileClosable='';box.addEventListener('mobile-close',close);swipeToClose(box,close,head);
 }
-// Swipe a sheet down by its top part to close it.
+// Swipe a sheet down to close it. The swipe starts on the grab bar at the top (the top 40px of the
+// sheet); the bar turns white while held. Anywhere else a swipe just scrolls the sheet.
 function swipeToClose(panel,close,handle=panel){
  let y0=null,dy=0;
- handle.addEventListener('touchstart',e=>{if(e.touches.length!==1||panel.scrollTop>0||e.target.closest('input,select,textarea'))return;y0=e.touches[0].clientY;dy=0;panel.style.transition='none'},{passive:true});
- handle.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);panel.style.transform=dy?'translateY('+dy+'px)':''},{passive:true});
- const end=()=>{if(y0==null)return;y0=null;panel.style.transition='';if(dy>70){panel.style.transform='translateY(100%)';setTimeout(()=>{panel.style.transform='';close()},160)}else panel.style.transform=''};
- handle.addEventListener('touchend',end);handle.addEventListener('touchcancel',end);
+ const grab=e=>{if(e.touches.length!==1||e.target.closest('input,select,textarea,button'))return false;const r=panel.getBoundingClientRect();return e.touches[0].clientY-r.top<=40||!!e.target.closest('.mobile-sheet-grip')};
+ panel.addEventListener('touchstart',e=>{if(!grab(e))return;y0=e.touches[0].clientY;dy=0;panel.classList.add('mobile-grab');panel.style.transition='none'},{passive:true});
+ panel.addEventListener('touchmove',e=>{if(y0==null)return;e.preventDefault();dy=Math.max(0,e.touches[0].clientY-y0);panel.style.transform=dy?'translateY('+dy+'px)':''},{passive:false});
+ const end=()=>{
+  if(y0==null)return;y0=null;panel.classList.remove('mobile-grab');panel.style.transition='transform .16s ease';
+  if(dy>60){panel.style.transform='translateY(110%)';setTimeout(()=>{panel.style.transition=panel.style.transform='';close()},160)}
+  else{panel.style.transform='';setTimeout(()=>{panel.style.transition=''},170)}
+ };
+ panel.addEventListener('touchend',end);panel.addEventListener('touchcancel',end);
 }
 // News: red dot with the unread count on the News tab (or on More), on the News row in
 // More, and an optional phone alert when new posts arrive. The count comes from the
