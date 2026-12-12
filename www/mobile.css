@@ -825,15 +825,15 @@ html[data-mobile-app] #character .arm-board-heading h3[data-tier]{color:var(--ti
 html[data-mobile-app] #character .arm-board-heading h3[data-tier]::before{content:"";display:inline-block;width:22px;height:22px;margin-right:8px;vertical-align:-5px;background:var(--crystal) center/contain no-repeat}
 /* Banner picker thumbnails in the Character banner dialog. */
 .mobile-banner-gallery h4{margin:4px 0 8px;font-size:13px;color:#cfcfcf}
-.mobile-banner-gallery .mobile-banner-thumbs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.mobile-banner-gallery .mobile-banner-thumbs,.mobile-alt-sheet .mobile-banner-thumbs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
 .mobile-banner-gallery .mobile-banner-thumbs::-webkit-scrollbar{display:none}
-.mobile-banner-gallery .mobile-banner-thumb{flex:none;width:112px;height:63px;padding:0;border-radius:10px;overflow:hidden;border:2px solid #333;background:#1b1b1b}
-.mobile-banner-gallery .mobile-banner-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.mobile-banner-gallery .mobile-banner-thumb.active{border-color:var(--mobile-accent,#4299e1)}
-.mobile-banner-gallery .mobile-banner-thumb.loading{opacity:.5}
-.mobile-banner-gallery .mobile-banner-own{display:grid;place-content:center;gap:0;color:#cfcfcf;border-style:dashed}
-.mobile-banner-gallery .mobile-banner-own span{font-size:22px;line-height:1;text-align:center}
-.mobile-banner-gallery .mobile-banner-own small{font-size:11px}
+.mobile-banner-gallery .mobile-banner-thumb,.mobile-alt-sheet .mobile-banner-thumb{flex:none;width:112px;height:63px;padding:0;border-radius:10px;overflow:hidden;border:2px solid #333;background:#1b1b1b}
+.mobile-banner-gallery .mobile-banner-thumb img,.mobile-alt-sheet .mobile-banner-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.mobile-banner-gallery .mobile-banner-thumb.active,.mobile-alt-sheet .mobile-banner-thumb.active{border-color:var(--mobile-accent,#4299e1)}
+.mobile-banner-gallery .mobile-banner-thumb.loading,.mobile-alt-sheet .mobile-banner-thumb.loading{opacity:.5}
+.mobile-banner-gallery .mobile-banner-own,.mobile-alt-sheet .mobile-banner-own{display:grid;place-content:center;gap:0;color:#cfcfcf;border-style:dashed}
+.mobile-banner-gallery .mobile-banner-own span,.mobile-alt-sheet .mobile-banner-own span{font-size:22px;line-height:1;text-align:center}
+.mobile-banner-gallery .mobile-banner-own small,.mobile-alt-sheet .mobile-banner-own small{font-size:11px}
 html[data-mobile-app] #arm-overview-skills.mobile-rich>button{margin-top:12px}
 html[data-mobile-app] .hero-crop-stage .arm-status,html[data-mobile-app] .hero-crop-stage .arm-rank{display:none!important}
 /* Character picker in the top row. */
@@ -874,3 +874,40 @@ html[data-mobile-app] .mobile-map-clean{position:absolute;left:10px;bottom:10px;
 html[data-mobile-app] .mobile-map-clean svg{width:18px;height:18px;fill:none;stroke:#e8e8e8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 html[data-mobile-app] #map.mobile-map-ui-off .at-map-tools,html[data-mobile-app] #map.mobile-map-ui-off .at-panel,html[data-mobile-app] #map.mobile-map-ui-off #at-map-picker{display:none!important}
 html.mobile-map-full,html.mobile-map-full body{overflow:hidden!important}
+/* Alts (phone): the same overview as the main, with its own banner and buttons. */
+html[data-mobile-app] #character .mobile-alt{display:none}
+html[data-mobile-app] #character.mobile-alt-on>.mobile-alt{display:block}
+html[data-mobile-app] #character.mobile-alt-on>:is(.arm-hero,.arm-tabs,.arm-views){display:none!important}
+html[data-mobile-app] #character.mobile-alt-on .mobile-arm-top>.arm-tab-actions{display:none!important}
+html[data-mobile-app] #character:not(.mobile-alt-on) .mobile-alt-actions{display:none!important}
+html[data-mobile-app] #character .mobile-alt-actions{flex:none;display:flex;gap:8px}
+html[data-mobile-app] #character .mobile-alt-actions .arm-action-icon{display:block;width:17px;height:17px;background:#d6d6d6;mask-size:contain;mask-repeat:no-repeat;mask-position:center;-webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center}
+html[data-mobile-app] #character .mobile-alt-actions.busy .btn:last-child .arm-action-icon{animation:mobile-spin .9s linear infinite}
+@keyframes mobile-spin{to{transform:rotate(360deg)}}
+html[data-mobile-app] #character .mobile-alt-hero{position:relative;isolation:isolate;overflow:hidden;margin:0 0 14px!important}
+html[data-mobile-app] #character .mobile-alt-art{background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--job-color,#4299e1) 30%,transparent),transparent 65%)!important}
+html[data-mobile-app] #character .mobile-alt-art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.72;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 65%);mask-image:linear-gradient(90deg,transparent 0%,#000 65%)}
+html[data-mobile-app] #character .mobile-alt-hero .arm-meta{display:flex;align-items:center;gap:6px}
+html[data-mobile-app] #character .mobile-alt-hero .arm-meta .rr-class{width:18px;height:18px}
+html[data-mobile-app] #character .mobile-alt-hero .arm-metric{cursor:default}
+html[data-mobile-app] #character .mobile-alt-empty{display:grid;gap:6px;padding:22px 16px!important;text-align:center}
+html[data-mobile-app] #character .mobile-alt-empty small{color:#8f8f8f}
+html[data-mobile-app] #character .mobile-alt .arm-note{color:#8f8f8f;font-size:13px;margin:0}
+/* Boards on the alt overview: same crystals and colours as the main. */
+html[data-mobile-app] #character .mobile-boards .arm-tile[data-tier] .arm-tile-art img{opacity:0}
+html[data-mobile-app] #character .mobile-boards .arm-tile[data-tier] .arm-tile-art{background:var(--crystal) center/88% no-repeat!important;border-color:transparent!important}
+html[data-mobile-app] #character .mobile-boards .arm-tile[data-tier] .arm-name{color:var(--tier)!important}
+html[data-mobile-app] #character .mobile-boards .arm-tile[data-tier]{border-color:color-mix(in srgb,var(--tier) 35%,transparent)!important}
+/* Alt details panel: same as the main's. */
+html[data-mobile-app] .mobile-alt-tip{position:fixed!important;z-index:1000000!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(var(--mobile-bar) + env(safe-area-inset-bottom) + 8px)!important;width:auto!important;max-height:min(62vh,560px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;touch-action:pan-y;border-radius:18px!important;padding:22px 16px 16px!important;background:#1b1b1b!important;border:1px solid #373737!important;box-shadow:0 -12px 40px rgba(0,0,0,.6)!important;animation:mobile-tip-up .22s cubic-bezier(.2,.8,.2,1)}
+html[data-mobile-app] .mobile-alt-tip::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:#4a4a4a}
+html[data-mobile-app] .mobile-alt-tip[hidden]{display:none!important}
+/* Banner sheet for an alt. */
+.mobile-alt-sheet{position:fixed;z-index:1000000;left:8px;right:8px;bottom:calc(var(--mobile-bar) + env(safe-area-inset-bottom) + 8px);max-height:min(70vh,600px);overflow-y:auto;overscroll-behavior:contain;padding:16px;border-radius:18px;background:#1b1b1b;border:1px solid #373737;box-shadow:0 -12px 40px rgba(0,0,0,.6);animation:mobile-tip-up .22s cubic-bezier(.2,.8,.2,1)}
+.mobile-alt-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.mobile-alt-sheet-head strong{font-size:16px;color:#f0f0f0}
+.mobile-alt-sheet-done{height:34px;padding:0 16px;border-radius:17px;border:0;background:#4299e1;color:#fff;font-weight:600;font-size:14px}
+.mobile-alt-sheet h4{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8f8f8f}
+.mobile-alt-sheet .mobile-banner-thumbs{margin-bottom:14px}
+.mobile-alt-sheet-range{display:grid;gap:8px;font-size:13px;color:#cfcfcf}
+.mobile-alt-sheet-range input{width:100%;accent-color:#4299e1}
