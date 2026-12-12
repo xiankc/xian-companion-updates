@@ -37,6 +37,8 @@ function timerRow(item){
  bell.onclick=e=>{
   e.stopPropagation();const sw=sourceTimers().find(s=>s.id===item.id)?.sw;if(!sw)return;
   sw.click();bellPending.set(item.id,{on:sw.checked,until:Date.now()+2500});
+  // Switched on: a short ring.
+  if(sw.checked){bell.classList.remove('xh-ring');void bell.offsetWidth;bell.classList.add('xh-ring');clearTimeout(bell.ringTimer);bell.ringTimer=setTimeout(()=>bell.classList.remove('xh-ring'),900)}
   if(sw.checked)window.XianMobile?.ensureNotifications?.();
   renderTimers();setTimeout(renderTimers,300);setTimeout(scheduleAlerts,600);
  };
@@ -53,6 +55,8 @@ function paintRows(view,items){
  // Home's own event rows know how long an open event has left; reuse that for live rows.
  const home=new Map([...document.querySelectorAll('#overview .home-event-row:not(.mobile-timer-row)')].map(r=>[r.querySelector('.event-name')?.textContent.trim(),r]));
  const nextIndex=items.findIndex(i=>timerSeconds(i.next)>=0);
+ // A second bar only for a start within 5 minutes of the first of its kind (two bosses at once, say).
+ const firstOf={};for(const i of items){const s=timerSeconds(i.next);if(s>=0&&!(firstOf[i.kind]<=s))firstOf[i.kind]=s}
  items.forEach((item,index)=>{
   let row=rows.get(item.id);if(!row){row=timerRow(item);rows.set(item.id,row)}
   const img=row.querySelector('img');if(item.img&&img.getAttribute('src')!==item.img)img.src=item.img;
@@ -61,9 +65,9 @@ function paintRows(view,items){
   const state=row.querySelector('.event-state'),time=row.querySelector('b');
   let progress='',st='',tm=item.next;
   if(live){st=src?.querySelector('.event-state')?.textContent.trim()||'NOW';tm=src?.querySelector('b')?.textContent.trim()||'Live';progress=src?.style.getPropertyValue('--event-progress')||'100%'}
-  else if(upNext){st='UP NEXT';progress=Math.max(4,Math.min(100,(1-secs/3600)*100)).toFixed(1)+'%'}
+  else if(secs<3600&&secs-(firstOf[item.kind]??secs)<=300){if(upNext)st='UP NEXT';progress=Math.max(4,Math.min(100,(1-secs/3600)*100)).toFixed(1)+'%'}
   if(state.textContent!==st)state.textContent=st;if(time.textContent!==tm)time.textContent=tm;
-  state.hidden=!st;time.classList.toggle('timer-active',live||upNext);
+  state.hidden=!st;time.classList.toggle('timer-active',live||!!progress);
   row.classList.toggle('join-now',live);row.classList.toggle('up-next',upNext);row.classList.toggle('has-progress',!!progress);
   if(progress)row.style.setProperty('--timer-progress',progress);else row.style.removeProperty('--timer-progress');
   const p=bellPending.get(item.id);let on=!!item.sw?.checked;if(p){if(p.until>Date.now())on=p.on;else bellPending.delete(item.id)}

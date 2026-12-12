@@ -914,3 +914,13 @@ html[data-mobile-app] .mobile-alt-tip[hidden]{display:none!important}
 .mobile-alt-sheet .mobile-banner-thumbs{margin-bottom:14px}
 .mobile-alt-sheet-range{display:grid;gap:8px;font-size:13px;color:#cfcfcf}
 .mobile-alt-sheet-range input{width:100%;accent-color:#4299e1}
+
+/* Timer icons: one soft tile, the size and corner of the bell beside them; boss portraits fill the tile.
+   Bells: an active reminder shows a ringing bell and rings briefly when switched on. */
+html[data-mobile-app] .mobile-timers-list .event-mini-icon{box-sizing:border-box!important;padding:4px!important;border:1px solid rgba(123,184,234,.2)!important;border-radius:8px!important;background:rgba(66,153,225,.08)!important;background-clip:padding-box!important;object-fit:contain!important}
+html[data-mobile-app] .mobile-timers-list .mobile-timer-row[data-timer-id^="boss:"] .event-mini-icon{padding:0!important;object-fit:cover!important}
+html[data-mobile-app] .mobile-timers-list .event-bell-toggle[aria-pressed=true]>svg{display:none!important}
+html[data-mobile-app] .mobile-timers-list .event-bell-toggle[aria-pressed=true]::after{content:"";display:block;width:19px;height:19px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z' fill='black' fill-opacity='.25'/%3E%3Cpath d='M10 21h4M21.5 8c0-2.2-.7-4.1-1.9-5.6M2.5 8c0-2.2.7-4.1 1.9-5.6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z' fill='black' fill-opacity='.25'/%3E%3Cpath d='M10 21h4M21.5 8c0-2.2-.7-4.1-1.9-5.6M2.5 8c0-2.2.7-4.1 1.9-5.6'/%3E%3C/svg%3E") center/contain no-repeat;transform-origin:50% 10%}
+html[data-mobile-app] .mobile-timers-list .event-bell-toggle.xh-ring[aria-pressed=true]::after{animation:xh-bell-ring .7s cubic-bezier(.36,.07,.19,.97)}
+@keyframes xh-bell-ring{0%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(9deg)}60%{transform:rotate(-5deg)}78%{transform:rotate(2deg)}100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){html[data-mobile-app] .mobile-timers-list .event-bell-toggle.xh-ring[aria-pressed=true]::after{animation:none}}
