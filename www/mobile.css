@@ -728,6 +728,13 @@ html[data-mobile-app] #character .arm-tile .arm-name{display:-webkit-box;-webkit
 html[data-mobile-app] #character .arm-tile small{font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-mobile-app] #character .arm-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
 /* Divine stats: one per row so the bar and number stay inside the block. */
+/* Attributes: name right next to its icon, the number in blue at the right. */
+html[data-mobile-app] #character .arm-stat-grid:not(.arm-divine) .arm-stat{gap:8px!important;padding:6px 12px 6px 6px!important}
+html[data-mobile-app] #character .arm-stat-grid:not(.arm-divine) .arm-stat-text{flex:1 1 auto!important;min-width:0;text-align:left!important;margin:0!important}
+html[data-mobile-app] #character .arm-stat-grid:not(.arm-divine) .arm-stat-text small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile-app] #character .arm-stat-grid:not(.arm-divine) .arm-stat strong{flex:none;color:#7bb8ea!important;font-variant-numeric:tabular-nums}
+/* Details panel: the number in a line such as "Attack increase +13.7%" in blue. */
+html[data-mobile-app] :is(#xian-armory-detail,.mobile-alt-tip) .mobile-tip-num{color:#7bb8ea;font-weight:600}
 html[data-mobile-app] #character .arm-stat-grid.arm-divine{grid-template-columns:1fr!important}
 html[data-mobile-app] #character .arm-divine .arm-stat{grid-template-columns:36px minmax(0,1fr) 64px 30px!important;gap:12px!important;padding:10px 12px!important;min-height:0!important}
 html[data-mobile-app] #character .arm-divine .arm-stat-text{min-width:0}

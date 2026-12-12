@@ -1018,6 +1018,13 @@ function characterPicker(page,top,nav){
 }
 
 let charTipWatch=null;
+// Details panel lines that are one sentence ("Attack increase +13.7%"): the value at the end turns blue.
+function tipNumbers(){
+ for(const s of document.querySelectorAll(':is(#xian-armory-detail,.mobile-alt-tip) .arm-tip-line>span:only-child')){
+  if(s.children.length)continue;const m=/^(.*\S\s)([+\-\u2212]?\d[\d.,]*%?)$/.exec(s.textContent);if(!m)continue;
+  s.replaceChildren(m[1],el('span','mobile-tip-num',m[2]));
+ }
+}
 // One blue line under the Character tabs that slides to the chosen tab. The first tab's line starts at the very left.
 function armTabLine(nav){
  let line=nav.querySelector(':scope>.mobile-arm-line');
@@ -1062,7 +1069,7 @@ function setupCharacter(){
  characterPicker(page,top,nav);altView(page,top);armTabLine(nav);
  // Keep the chosen tab in view when it changes.
  const cur=nav.querySelector('[aria-pressed="true"]');if(cur&&nav.dataset.mobileShown!==cur.textContent){nav.dataset.mobileShown=cur.textContent;const l=cur.offsetLeft-12;if(l<nav.scrollLeft||cur.offsetLeft+cur.offsetWidth>nav.scrollLeft+nav.clientWidth)nav.scrollTo({left:l,behavior:'smooth'})}
- tidyCharacterOverview(page);bannerGallery();
+ tidyCharacterOverview(page);bannerGallery();tipNumbers();
  // Details panel: dim the page behind it and keep the page from scrolling under your finger.
  const tip=document.getElementById('xian-armory-detail');
  if(tip&&charTipWatch!==tip){
