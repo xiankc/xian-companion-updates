@@ -92,11 +92,14 @@ buildBar();swipeToClose(sheet,()=>closeSheet());
 // Pages in the More sheet, in the order the user chose in Edit menu (new pages go last).
 const MORE_ORDER_KEY='xian.mobile.more.order.v1';
 const readMoreOrder=()=>{try{const v=JSON.parse(localStorage.getItem(MORE_ORDER_KEY)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]}catch{return []}};
-function morePages(){
+const MORE_HIDDEN_KEY='xian.mobile.more.hidden.v1';
+const readMoreHidden=()=>{try{const v=JSON.parse(localStorage.getItem(MORE_HIDDEN_KEY)||'[]');return new Set(Array.isArray(v)?v:[])}catch{return new Set()}};
+function morePages(all){
  const tabIds=new Set(tabs.map(t=>t.id).concat('desktop-events'));
  const links=[...nav.querySelectorAll(':scope>a')].filter(a=>{const id=a.hash.slice(1);return id&&!tabIds.has(id)&&visible(a)});
  const order=readMoreOrder(),rank=id=>{const i=order.indexOf(id);return i<0?order.length+links.findIndex(a=>a.hash.slice(1)===id):i};
- return links.map(a=>({id:a.hash.slice(1),link:a})).sort((x,y)=>rank(x.id)-rank(y.id));
+ const hidden=readMoreHidden();
+ return links.map(a=>({id:a.hash.slice(1),link:a,hidden:hidden.has(a.hash.slice(1))})).filter(p=>all||!p.hidden).sort((x,y)=>rank(x.id)-rank(y.id));
 }
 function renderSheet(){
  sheet.replaceChildren(el('div','mobile-sheet-grip'));
@@ -204,13 +207,13 @@ function openMenuEditor(){
  // Two parts: the four bottom tabs, and the order of the pages in More.
  const seg=el('div','mobile-seg');seg.setAttribute('role','tablist');let part='bar';
  const segBtn=(id,label)=>{const b=el('button','mobile-seg-btn',label);b.type='button';b.setAttribute('role','tab');b.onclick=()=>{part=id;for(const x of seg.children)x.setAttribute('aria-selected',String(x===b));hint.textContent=id==='bar'?barHint:moreHint;draw()};seg.append(b);return b};
- const hint=head.querySelector('.mobile-home-hint'),barHint=hint.textContent,moreHint='Put the pages in the More menu in the order you like. Settings and Check for updates stay at the bottom.';
+ const hint=head.querySelector('.mobile-home-hint'),barHint=hint.textContent,moreHint='Put the pages in the More menu in the order you like, and tap the eye to hide one. Settings and Check for updates stay at the bottom.';
  segBtn('bar','Bottom menu').setAttribute('aria-selected','true');segBtn('more','More menu').setAttribute('aria-selected','false');
  head.append(seg);
  const foot=el('div','mobile-home-foot'),reset=el('button','mobile-text-button mobile-home-reset','Reset menu'),done=el('button','mobile-done','Done');reset.type=done.type='button';foot.append(reset,done);
  box.append(head,list,foot);document.body.append(back,box);
  const drawMore=()=>{
-  const items=morePages(),top=list.scrollTop;list.replaceChildren();
+  const items=morePages(true),top=list.scrollTop;list.replaceChildren();
   items.forEach((p,i)=>{
    const card=el('div','mobile-more-order-row');
    const ic=linkIcon(p.link);let icon;if(ic instanceof Element){icon=el('span','mobile-sheet-svg');icon.append(ic)}else{icon=el('span','mobile-tab-icon');if(ic)icon.style.setProperty('--icon',ic)}
@@ -218,7 +221,12 @@ function openMenuEditor(){
    const label=linkLabel(p.link);up.setAttribute('aria-label','Move '+label+' up');down.setAttribute('aria-label','Move '+label+' down');
    const move=d=>{const ids=items.map(x=>x.id);[ids[i],ids[i+d]]=[ids[i+d],ids[i]];localStorage.setItem(MORE_ORDER_KEY,JSON.stringify(ids));drawMore()};
    up.onclick=()=>move(-1);down.onclick=()=>move(1);
-   card.append(icon,el('span','mobile-more-order-name',label),up,down);list.append(card);
+   // Eye: show or hide this page in More (hidden pages stay here, dimmed, to bring them back).
+   const eye=el('button','mobile-arrow mobile-eye');eye.type='button';eye.setAttribute('aria-pressed',String(!p.hidden));eye.setAttribute('aria-label',(p.hidden?'Show ':'Hide ')+label+' in More');
+   eye.innerHTML=p.hidden?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3.2 3.7M6.6 6.6C4.2 8.2 3 12 3 12s4 6 9 6a9 9 0 0 0 4-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="3"/></svg>';
+   eye.onclick=()=>{const h=readMoreHidden();if(h.has(p.id))h.delete(p.id);else h.add(p.id);localStorage.setItem(MORE_HIDDEN_KEY,JSON.stringify([...h]));drawMore()};
+   card.classList.toggle('is-hidden',p.hidden);
+   card.append(icon,el('span','mobile-more-order-name',label),eye,up,down);list.append(card);
   });
   list.scrollTop=top;
  };
@@ -250,7 +258,7 @@ function openMenuEditor(){
  draw();
  const close=()=>{back.remove();box.remove();document.removeEventListener('keydown',esc)};const esc=e=>{if(e.key==='Escape'&&!document.querySelector('.mobile-confirm'))close()};
  reset.onclick=()=>part==='more'
-  ?(window.XianMobileConfirm||((t,b,l,run)=>run()))('Reset More menu?','The pages in More go back to their standard order.','Reset',()=>{localStorage.removeItem(MORE_ORDER_KEY);draw()})
+  ?(window.XianMobileConfirm||((t,b,l,run)=>run()))('Reset More menu?','The pages in More go back to their standard order and all show again.','Reset',()=>{localStorage.removeItem(MORE_ORDER_KEY);localStorage.removeItem(MORE_HIDDEN_KEY);draw()})
   :(window.XianMobileConfirm||((t,b,l,run)=>run()))('Reset menu?','The bottom menu goes back to Home, Timers, Checklist and Guides with their own names.','Reset',()=>{localStorage.removeItem(TABS_KEY);buildBar();draw()});
  done.onclick=close;back.onclick=close;document.addEventListener('keydown',esc);
  box.dataset.mobileClosable='';box.addEventListener('mobile-close',close);swipeToClose(box,close,head);
