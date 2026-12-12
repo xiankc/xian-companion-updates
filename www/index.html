@@ -4617,6 +4617,200 @@ bridge?.addEventListener('message',e=>{const m=e.data;if(m?.type==='large-cube-p
 document.addEventListener('DOMContentLoaded',setup);
 })();
 
+// Private sync of notes and Daeva Assistant chats between the Windows app and paired phones.
+// The page never holds a token: on Windows the app relays requests (PrivateSync.cs), on the
+// phone the XianPrivate plugin adds the device token natively. The server merges per item
+// (latest edit wins, a concurrent losing edit is kept as a copy) and is only a relay: when its
+// storage is fresh (new epoch) every device uploads its full copy again.
+window.XianPrivate=window.XianPrivate||(()=>{
+ 'use strict';
+ const stores={},waiting=new Map();let sequence=0,transport=null,online=null,lastError='';
+ const META='xian.private.meta.v1.';
+ const MAX_BATCH=1400000,KEEP_DELETED=90*86400000;
+ const listeners=new Set();
+ const emit=()=>{for(const fn of listeners)try{fn(status())}catch{}};
+ const desktop=window.chrome?.webview;
+ if(desktop){
+  transport=payload=>new Promise((resolve,reject)=>{
+   const req=++sequence,timer=setTimeout(()=>{waiting.delete(req);reject(Object.assign(Error('The PC app did not answer.'),{status:0}))},60000);
+   waiting.set(req,{resolve,reject,timer});
+   desktop.postMessage({action:'private',req,payload});
+  });
+  desktop.addEventListener('message',({data:m})=>{
+   if(m?.type!=='private-result')return;const w=waiting.get(m.req);if(!w)return;
+   waiting.delete(m.req);clearTimeout(w.timer);
+   let body=null;try{body=m.body?JSON.parse(m.body):null}catch{}
+   if(m.status>=200&&m.status<300&&body?.ok)w.resolve(body);
+   else w.reject(Object.assign(Error(body?.error||m.error||'Sync is not available.'),{status:m.status||0,code:body?.code||m.code}));
+  });
+ }
+ function status(){return {available:!!transport,online,error:lastError,role:desktop?'pc':'phone'}}
+ async function call(payload){
+  if(!transport)throw Object.assign(Error('Not connected.'),{status:0,code:'not-connected'});
+  return transport(payload);
+ }
+ function loadMeta(store){
+  let m;try{m=JSON.parse(localStorage.getItem(META+store)||'null')}catch{}
+  return {epoch:typeof m?.epoch==='string'?m.epoch:null,since:Number.isInteger(m?.since)?m.since:0,base:m?.base&&typeof m.base==='object'?m.base:{},deleted:m?.deleted&&typeof m.deleted==='object'?m.deleted:{}};
+ }
+ const saveMeta=(store,m)=>{try{localStorage.setItem(META+store,JSON.stringify(m))}catch{}};
+ // Outgoing items: everything changed since the server copy we last saw, or all after a reset.
+ function outgoing(store,meta,full){
+  const out=[];
+  for(const item of stores[store].items()){
+   if(!(item.updatedAt>1600000000000)||!/^[A-Za-z0-9_-]{1,80}$/.test(item.id)||JSON.stringify(item.data).length>1000000)continue;
+   if(full||meta.base[item.id]!==item.updatedAt)out.push({id:item.id,updatedAt:item.updatedAt,base:meta.base[item.id]||0,data:item.data});
+  }
+  for(const [id,at] of Object.entries(meta.deleted))if(full||meta.base[id]!==at)out.push({id,updatedAt:at,base:meta.base[id]||0,deleted:true});
+  return out;
+ }
+ function batches(items){
+  const out=[[]];let size=0;
+  for(const item of items){const n=JSON.stringify(item).length;if(size+n>MAX_BATCH&&out.at(-1).length){out.push([]);size=0}out.at(-1).push(item);size+=n}
+  return out;
+ }
+ // Server rows win unless this device changed the item after that version (sent next round).
+ function apply(store,meta,rows){
+  const local=new Map(stores[store].items().map(i=>[i.id,i])),upserts=[],removals=[];
+  for(const r of rows){
+   const mine=local.get(r.id),gone=meta.deleted[r.id];
+   meta.base[r.id]=r.updatedAt;
+   if(r.deleted){
+    if(mine&&mine.updatedAt>r.updatedAt)continue;
+    if(mine)removals.push(r.id);
+    meta.deleted[r.id]=Math.max(gone||0,r.updatedAt);
+   }else{
+    if(gone&&gone>r.updatedAt)continue;
+    if(gone)delete meta.deleted[r.id];
+    if(mine&&mine.updatedAt>=r.updatedAt)continue;
+    upserts.push({id:r.id,updatedAt:r.updatedAt,data:r.data});
+   }
+  }
+  const limit=Date.now()-KEEP_DELETED;
+  for(const [id,at] of Object.entries(meta.deleted))if(at<limit){delete meta.deleted[id];if(!local.has(id))delete meta.base[id]}
+  for(const id of Object.keys(meta.base))if(!local.has(id)&&!(id in meta.deleted)&&!upserts.some(u=>u.id===id))delete meta.base[id];
+  if(upserts.length||removals.length)stores[store].apply(upserts,removals);
+  return upserts.length+removals.length;
+ }
+ async function run(store){
+  const s=stores[store];
+  if(s.busy()){schedule(store,5000);return}
+  let meta=loadMeta(store),full=!meta.epoch;
+  for(let round=0;round<2;round++){
+   const rows=new Map();let reply,conflicts=[];
+   for(const batch of batches(outgoing(store,meta,full))){
+    reply=await call({action:'sync',store,epoch:meta.epoch,since:meta.since,items:batch});
+    for(const r of reply.items)rows.set(r.id,r);conflicts.push(...(reply.conflicts||[]));
+   }
+   // A fresh server (new epoch) lost what this device had uploaded before: send everything.
+   if(!full&&meta.epoch&&reply.epoch!==meta.epoch){meta.epoch=null;meta.since=0;full=true;continue}
+   if(s.busy()){schedule(store,5000);return}
+   meta=Object.assign(loadMeta(store),{epoch:reply.epoch,since:reply.rev});
+   const changed=apply(store,meta,[...rows.values()]);saveMeta(store,meta);
+   s.synced?.({changed,conflicts:conflicts.length,at:Date.now()});
+   if(outgoing(store,meta,false).length)schedule(store,1500);
+   return;
+  }
+ }
+ // Windows only: the "Phone app" card on Sync & Tests. Pairing codes are single use, valid for
+ // ten minutes and five tries. Known phones are re-registered so a fresh server keeps them.
+ const DEVICES='xian.private.devices.v1';
+ const readKnown=()=>{try{const v=JSON.parse(localStorage.getItem(DEVICES)||'[]');return Array.isArray(v)?v.filter(d=>/^[a-f0-9]{32}$/.test(d?.id)).slice(0,5):[]}catch{return []}};
+ const saveKnown=list=>{try{localStorage.setItem(DEVICES,JSON.stringify(list.map(({id,name,pairedAt})=>({id,name,pairedAt}))))}catch{}};
+ let renderPhones=null;
+ async function refreshDevices(){
+  if(!desktop||!transport)return;
+  try{
+   const r=await call({action:'devices',known:readKnown()});
+   const known=new Map(readKnown().map(d=>[d.id,d]));for(const d of r.devices)known.set(d.id,d);
+   saveKnown([...known.values()]);renderPhones?.(r.devices,'');
+  }catch(e){renderPhones?.(null,e.code==='not-connected'?'Connect the app first: Sync & Tests → App connection.':e.code==='offline'?'The server cannot be reached right now.':e.message)}
+ }
+ if(desktop){setTimeout(refreshDevices,4000);setInterval(()=>{if(!document.hidden)refreshDevices()},300000)}
+ function mountPhoneCard(card){
+  const make=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+  const list=make('div','app-phone-list'),pair=make('div','app-phone-pair'),note=make('p','app-phone-note');note.dataset.mode='info';
+  card.append(list,pair,note);
+  let devices=null,confirming=null,code=null,expires=0,poll=null;
+  const ago=iso=>{const t=Date.parse(iso);if(!t)return 'not seen yet';const m=Math.round((Date.now()-t)/60000);return m<2?'active now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short'}).format(t)};
+  const day=iso=>{const t=Date.parse(iso);return t?new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short'}).format(t):''};
+  function drawList(){
+   list.replaceChildren();
+   if(!devices)return;
+   if(!devices.length){list.append(make('p','app-phone-empty','No phone is paired yet.'));return}
+   for(const d of devices){
+    const row=make('div','app-phone-row'),copy=make('div');
+    copy.append(make('h3','',d.name),make('p','','Paired '+day(d.pairedAt)+' · last seen '+ago(d.lastSeenAt)));
+    row.append(copy);
+    if(confirming===d.id){
+     const box=make('div','app-phone-confirm'),cancel=make('button','btn','Cancel'),remove=make('button','btn danger','Remove');
+     cancel.type=remove.type='button';cancel.onclick=()=>{confirming=null;drawList()};
+     remove.onclick=async()=>{remove.disabled=cancel.disabled=true;
+      try{const r=await call({action:'revoke',id:d.id});saveKnown(readKnown().filter(k=>k.id!==d.id));confirming=null;devices=r.devices;drawList();say('Phone removed. It no longer syncs.')}
+      catch(e){remove.disabled=cancel.disabled=false;say(e.message,'warning')}};
+     box.append(make('span','','Stop syncing with this phone?'),cancel,remove);row.append(box);
+    }else{const b=make('button','btn','Remove');b.type='button';b.onclick=()=>{confirming=d.id;drawList()};row.append(b)}
+    list.append(row);
+   }
+  }
+  function say(text,mode='info'){note.textContent=text||'';note.dataset.mode=mode;note.hidden=!text}
+  function drawPair(){
+   pair.replaceChildren();
+   if(code&&Date.now()<expires){
+    const left=Math.max(0,Math.round((expires-Date.now())/1000)),cancel=make('button','btn','Cancel');cancel.type='button';
+    cancel.onclick=()=>{code=null;clearInterval(poll);drawPair()};
+    const box=make('div','app-pair-code');box.append(make('strong','',code));
+    pair.append(box,make('p','app-card-help','On your phone open Settings → PC link and enter this code. Valid for '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+'.'),cancel);
+    return;
+   }
+   if(code){code=null;clearInterval(poll);say('The code expired. Make a new one when your phone is ready.','warning')}
+   const start=make('button','btn primary','Pair a phone');start.type='button';start.disabled=(devices?.length||0)>=5;
+   start.onclick=async()=>{start.disabled=true;say('');
+    try{const r=await call({action:'pair-start'});code=r.code;expires=Date.parse(r.expiresAt)||Date.now()+600000;drawPair();
+     clearInterval(poll);poll=setInterval(async()=>{
+      if(!code){clearInterval(poll);return}drawPair();
+      try{const s=await call({action:'pair-status'});
+       if(s.claimed){code=null;clearInterval(poll);const known=readKnown().filter(k=>k.id!==s.claimed.id);known.push(s.claimed);saveKnown(known);devices=s.devices;drawList();drawPair();say('Paired with '+s.claimed.name+'. Notes and chats now sync.','success');window.XianPrivate.syncAll(500)}
+      }catch{}
+     },3000)}
+    catch(e){start.disabled=false;say(e.code==='not-connected'?'Connect the app first: Sync & Tests → App connection.':e.message,'warning')}};
+   pair.append(start);
+  }
+  renderPhones=(list,error)=>{if(list){devices=list;if(confirming&&!list.some(d=>d.id===confirming))confirming=null}drawList();if(!code)drawPair();if(error)say(error,'warning');else if(note.dataset.mode==='warning')say('')};
+  say('');drawList();drawPair();refreshDevices();
+  window.addEventListener('hashchange',()=>{if(location.hash==='#app-sync')refreshDevices()});
+ }
+ const timers={};
+ function schedule(store,delay=1200){
+  const s=stores[store];if(!s||!transport)return;
+  clearTimeout(timers[store]);
+  timers[store]=setTimeout(async()=>{
+   if(s.running){s.again=true;return}
+   s.running=true;
+   try{await run(store);online=true;lastError=''}
+   catch(e){online=false;lastError=e.message||'Sync failed.';if(e.code!=='not-connected'&&e.code!=='device-unknown')schedule(store,60000)}
+   finally{s.running=false;emit();if(s.again){s.again=false;schedule(store,500)}}
+  },delay);
+ }
+ function syncAll(delay){for(const store of Object.keys(stores))schedule(store,delay)}
+ setInterval(()=>{if(!document.hidden)syncAll(0)},60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAll(300)});
+ window.addEventListener('online',()=>syncAll(300));
+ return {
+  call,status,
+  onStatus(fn){listeners.add(fn);fn(status());return()=>listeners.delete(fn)},
+  /** Phone only: the native plugin transport. */
+  setTransport(fn){transport=fn;emit();syncAll(200)},
+  /** adapter: {items()->[{id,updatedAt,data}], apply(upserts,removals), busy()->bool, synced?(info)} */
+  register(store,adapter){stores[store]={...adapter,running:false,again:false};schedule(store,1500)},
+  changed(store,delay){schedule(store,delay)},
+  deleted(store,id,at=Date.now()){const m=loadMeta(store);m.deleted[id]=at;saveMeta(store,m);schedule(store)},
+  syncAll,
+  mountPhoneCard,
+  reset(){for(const store of Object.keys(stores))try{localStorage.removeItem(META+store)}catch{}syncAll(200)},
+ };
+})();
+
 // Keep screenshots out of the dashboard's frequently saved localStorage record.
 const noteImages=(()=>{
   let database;
@@ -4762,9 +4956,10 @@ const noteImages=(()=>{
   function persist(changes){
     const old={};for(const k of Object.keys(changes))old[k]=state[k];
     Object.assign(state,changes);collect();
-    try{localStorage.setItem(KEY,JSON.stringify(state));return true}
+    try{localStorage.setItem(KEY,JSON.stringify(state));if('noteCards' in changes&&!applyingSync)window.XianPrivate?.changed('notes');return true}
     catch{Object.assign(state,old);status.textContent='Could not save. Device storage is full or unavailable.';return false}
   }
+  let applyingSync=false;
   const prefs=()=>state.notePreferences||{};
   function editor(note,onChange){
     const box=el('div','','note-composer'),name=el('input'),tools=el('div','','note-toolbar'),area=el('div','','note-rich note-editable');
@@ -4884,9 +5079,9 @@ const noteImages=(()=>{
     }
   }
   function confirmDelete(note){
-    confirmBox.replaceChildren(el('h2','Delete note?'),el('p','Delete “'+note.title+'” from this device?'));
+    confirmBox.replaceChildren(el('h2','Delete note?'),el('p','Delete “'+note.title+'”? It is also removed from your paired devices.'));
     const row=el('div','','note-actions'),cancel=button('Cancel','close',()=>confirmBox.close()),del=button('Delete note','trash',()=>{
-      if(persist({noteCards:notes().filter(n=>n.id!==note.id)})){confirmBox.close();if(expanded===note.id)closeReader();else render();noteImages.discard(note,state).catch(()=>{})}
+      if(persist({noteCards:notes().filter(n=>n.id!==note.id)})){window.XianPrivate?.deleted('notes',note.id);confirmBox.close();if(expanded===note.id)closeReader();else render();noteImages.discard(note,state).catch(()=>{})}
     });del.classList.add('danger');row.append(cancel,del);confirmBox.append(row);confirmBox.showModal();cancel.focus();
   }
   function openSettings(){
@@ -4911,6 +5106,30 @@ const noteImages=(()=>{
     startDraft();status.textContent='Note saved';render();
   });saveButton.classList.add('primary');document.getElementById('saveNotes').replaceWith(saveButton);actions.classList.add('note-actions');
   window.addEventListener('xian-state-restored',()=>{clearTimeout(timer);closeReader();startDraft()});
+  // Notes are the same on the PC and paired phones (private-sync.js). Latest edit wins per note;
+  // when both sides changed one note, the other version comes back as a "conflict copy" note.
+  // Screenshots stay on the device where they were pasted.
+  const time=n=>Date.parse(n.updatedAt||n.createdAt)||0;
+  window.XianPrivate?.register('notes',{
+    items:()=>notes().map(n=>({id:n.id,updatedAt:time(n),data:{title:n.title||'',body:n.body,html:n.html||'',createdAt:n.createdAt||''}})),
+    busy:()=>!!editId||confirmBox.open,
+    apply(upserts,removals){
+      const byId=new Map(notes().map(n=>[n.id,n]));
+      for(const id of removals)byId.delete(id);
+      for(const u of upserts)byId.set(u.id,{...u.data,id:u.id,updatedAt:new Date(u.updatedAt).toISOString()});
+      const created=n=>Date.parse(n.createdAt)||time(n);
+      applyingSync=true;
+      try{if(!persist({noteCards:[...byId.values()].sort((a,b)=>created(b)-created(a))}))return}finally{applyingSync=false}
+      const open=expanded&&byId.get(expanded);
+      if(expanded&&!open)closeReader();
+      else{render();if(open&&dialog.open)showNote(open)}
+    },
+    synced({changed,conflicts}){
+      if(!changed&&!conflicts)return;
+      const other=document.documentElement.dataset.mobileApp?'your PC':'your phone';
+      status.textContent=conflicts?'A note was edited on two devices · both versions kept':'Notes synced with '+other;
+    }
+  });
   startDraft();render();
 })();
 
@@ -6030,7 +6249,7 @@ window.addEventListener('pagehide',()=>save());
  setInterval(syncBossFeed,60*1000);
 })();
 </script>
-<link rel="stylesheet" href="mobile.css"><script src="mobile.js" defer></script><script src="mobile-pages.js" defer></script>
+<link rel="stylesheet" href="mobile.css"><script src="mobile.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-private.js" defer></script>
 </body>
 </html>
 <style>

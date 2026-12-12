@@ -445,3 +445,20 @@ html[data-mobile-app][data-desktop-app] body .app main>section#notes>.section-he
 .mobile-settings-switch .app-switch{flex:none;margin-left:auto}
 .mobile-settings-switch .mobile-settings-text>span{color:#e8eef5;font-size:15px!important;font-weight:500!important;line-height:1.2;letter-spacing:0;text-transform:none}
 .mobile-settings-switch{cursor:pointer}
+
+/* PC link (Settings) and its shortcut row in Daeva Assistant. */
+.mobile-pc-link .mobile-pc-body{display:grid;gap:10px}
+.mobile-pc-link .settings-field input{font:600 17px/1.2 Consolas,"Cascadia Mono",monospace;letter-spacing:.14em;text-transform:uppercase}
+.mobile-pc-paired{margin:0;font-size:13px;font-weight:600;color:#e8f2fb}
+.mobile-pc-note{margin:0;font-size:12px;line-height:1.55;color:#9fb3c4}
+.mobile-pc-note[data-mode=warning]{color:#e5c07b!important}
+.mobile-pc-link .settings-inline-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mobile-pc-confirm{flex-basis:100%;font-size:12px;color:#d6e3ee}
+
+/* Daeva Assistant on the phone: title with the model badge on one row, tools on the next. */
+html[data-mobile-app] #ask-xian .ask-heading{flex-wrap:wrap;align-items:center;row-gap:10px;height:auto}
+html[data-mobile-app] #ask-xian .ask-heading>div:first-child{flex:1 1 100%;display:flex;align-items:center;flex-wrap:nowrap;gap:10px;min-width:0}
+html[data-mobile-app] #ask-xian .ask-heading h1{font-size:24px;line-height:1.2;white-space:nowrap;margin:0}
+html[data-mobile-app] #ask-xian .ask-model-badge{position:static;flex:none;white-space:nowrap}
+html[data-mobile-app] #ask-xian .ask-head-actions{flex:1 1 100%;justify-content:flex-end;height:auto}
+html[data-mobile-app] #ask-xian .ask-new-chat{height:auto;white-space:nowrap}

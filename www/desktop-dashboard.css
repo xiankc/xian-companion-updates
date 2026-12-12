@@ -709,6 +709,24 @@ html[data-desktop-app].desktop-menu-collapsed body .app .desktop-menu-footer>a{f
 html[data-desktop-app] .app-menu-move{display:inline-grid;place-items:center}
 html[data-desktop-app] .app-menu-move svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
+/* Phone app card (Sync & Tests): paired phones and the one-time pairing code. */
+.app-card-heading img[src$="smartphone.svg"]{filter:brightness(0) saturate(100%) invert(86%) sepia(12%) saturate(412%) hue-rotate(161deg)}
+.app-phone-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;padding:12px 0;border-bottom:1px solid #66869c2c}
+.app-phone-row>div:first-child{min-width:0}
+.app-phone-row h3{font-size:13px;margin:0;overflow-wrap:anywhere}
+.app-phone-row p{margin:4px 0 0!important;font-size:11px;line-height:1.5;color:#9fb3c4}
+.app-sync-card .app-phone-row .btn{margin:0}
+.app-phone-confirm{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex-basis:100%;font-size:12px;color:#d6e3ee}
+.app-phone-confirm span{margin-right:auto}
+.app-phone-empty{font-size:12px;color:#9fb3c4;margin:0 0 4px!important}
+.app-phone-pair{padding-top:6px}
+.app-pair-code{margin:12px 0 4px}
+.app-pair-code strong{display:inline-block;font:600 24px/1.2 Consolas,"Cascadia Mono",monospace;letter-spacing:.14em;padding:10px 16px;border:1px solid #4299e166;border-radius:10px;background:#4299e112;color:#e8f2fb}
+.app-phone-pair .app-card-help{margin:8px 0 4px}
+.app-sync-card p.app-phone-note{font-size:12px;line-height:1.55;margin:12px 0 0;color:#9fb3c4}
+.app-phone-note[data-mode=warning]{color:#e5c07b!important}
+.app-phone-note[data-mode=success]{color:#7fd3a8!important}
+
 #character{margin-top:0;container-type:inline-size;min-width:0;--arm-line:#334b60;--arm-muted:#a9bacb}
 .arm-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:18px;padding:25px clamp(15px,2vw,31px);min-height:165px;background:#162a3c;border:1px solid var(--arm-line);border-radius:17px}
 .arm-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#142638f5 3%,#162b40ad 51%,#132435dc),url('assets/armory/hero.webp') center 37%/cover}

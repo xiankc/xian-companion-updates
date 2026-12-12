@@ -8,7 +8,7 @@ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className
 const go=hash=>{if(location.hash==='#'+hash)window.dispatchEvent(new HashChangeEvent('hashchange'));else location.hash=hash};
 
 // Pages that need the Windows reader or a desktop window are left out on the phone.
-const desktopOnly=new Set(['app-sync','combat-meter','ask-xian','character']);
+const desktopOnly=new Set(['app-sync','combat-meter','character']);
 for(const id of desktopOnly)document.querySelectorAll(`.sidebar a[href="#${id}"]`).forEach(a=>a.dataset.mobileHidden='true');
 for(const id of ['app-connection-menu'])document.getElementById(id)?.setAttribute('data-mobile-hidden','true');
 document.querySelectorAll('.desktop-native-button').forEach(b=>b.dataset.mobileHidden='true');

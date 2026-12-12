@@ -2466,7 +2466,7 @@ window.XianAsk = { mount(main,sections,nav,armory) {
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
  const icon=d=>{const n=document.createElementNS('http://www.w3.org/2000/svg','svg');n.setAttribute('viewBox','0 0 24 24');n.setAttribute('aria-hidden','true');n.innerHTML='<path d="'+d+'"/>';return n};
  const button=(label,action,cls='btn')=>{const b=el('button',cls,label);b.type='button';b.onclick=action;return b};
- const bridge=window.chrome?.webview,post=(command,fields={})=>bridge?.postMessage({action:'ask-xian',command,...fields});
+ const bridge=window.XianAskBridge||window.chrome?.webview,post=(command,fields={})=>bridge?.postMessage({action:'ask-xian',command,...fields});
  const page=el('section','section ask-page');page.id='ask-xian';sections.push(page);main.append(page);
  const link=el('a');link.href='#ask-xian';link.append(el('span','nav-ico'),el('span','','Daeva Assistant'));nav.append(link);
  const heading=el('header','ask-heading'),intro=el('div');intro.append(el('h1','desktop-page-title','Daeva Assistant'));
@@ -2612,14 +2612,16 @@ window.XianAsk = { mount(main,sections,nav,armory) {
   for(const box of [usageBox,setup])if(box.open){box.open=false;box.querySelector('summary').focus()}
  });
  function cancelEdit(){editingChat=null;historyMenu()}
- const storageKey='xian.ask.conversations.v1';let chats=[],active=null;
+ const storageKey='xian.ask.conversations.v1';let chats=[],active=null,applyingSync=false;
  try{
   const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');
   if(Array.isArray(saved.chats))chats=saved.chats.filter(c=>c&&Array.isArray(c.turns)&&typeof c.title==='string');
+  // Chats from before sync carry no edit time; give them one so they reach the other devices.
+  const start=Date.now();chats.forEach((c,i)=>{if(!Number.isInteger(c.updatedAt))c.updatedAt=start-i});
   active=chats.find(c=>c.id===saved.active)||null;
  }catch{}
  function persist(){
-  try{localStorage.setItem(storageKey,JSON.stringify({chats,active:active?.id}))}
+  try{localStorage.setItem(storageKey,JSON.stringify({chats,active:active?.id}));if(!applyingSync)window.XianPrivate?.changed('chats')}
   catch{historyTitle.textContent='Chats · storage unavailable'}
  }
  let editingChat=null;
@@ -2640,14 +2642,14 @@ window.XianAsk = { mount(main,sections,nav,armory) {
    panel.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
    const rename=()=>{
     const field=el('input');field.value=chat.title;field.maxLength=80;field.setAttribute('aria-label','Chat name');
-    const save=()=>{const title=field.value.trim();if(!title){field.focus();return}chat.title=title;persist();close()};
+    const save=()=>{const title=field.value.trim();if(!title){field.focus();return}chat.title=title;chat.updatedAt=Date.now();persist();close()};
     field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();save()}};
     panel.replaceChildren(field,button('Save',save),button('Cancel',close));row.append(panel);field.select();
    };
    const remove=()=>{
     const cancel=button('Cancel',close);
     panel.replaceChildren(el('span','','Delete this chat?'),cancel,button('Delete',()=>{
-     editingChat=null;chats=chats.filter(c=>c!==chat);
+     editingChat=null;chats=chats.filter(c=>c!==chat);window.XianPrivate?.deleted('chats',chat.id);
      if(active===chat)resetChat();else{persist();historyMenu()}
      input.focus();
     },'btn ask-delete'));row.append(panel);cancel.focus();
@@ -2670,7 +2672,7 @@ window.XianAsk = { mount(main,sections,nav,armory) {
    active={id:crypto.randomUUID(),title:(text||'Picture').slice(0,80),personal:useCharacter.checked,character:character.value,turns:[]};
    chats.unshift(active);
   }
-  active.turns.push({role,text,sources,localOnly,...(images?.length?{images}:{})});persist();historyMenu();
+  active.turns.push({role,text,sources,localOnly,...(images?.length?{images}:{})});active.updatedAt=Date.now();persist();historyMenu();
  }
  function roster(){
   const name=character.value||'XIAN',names=window.XianRoster?.names()||['XIAN'];
@@ -2790,6 +2792,24 @@ window.XianAsk = { mount(main,sections,nav,armory) {
    if(m.error){working();feedback.textContent=m.error;if(!input.value)input.value=lastQuestion;if(!attachments.length){attachments=lastAttachments;renderTray()}grow()}
    else{exchanges.push({role:'user',text:lastQuestion||'(shared a picture)'},{role:'assistant',text:m.text});exchanges=exchanges.slice(-20);record('assistant',m.text,m.sources);show('assistant',m.text,m.sources);addUsage(Number(m.cost));feedback.textContent=''}
    controls();
+  }
+ });
+ // Chats are the same on the PC and paired phones (private-sync.js); latest change wins per chat,
+ // and a chat changed on two devices at once keeps the other version as a "(copy)" chat.
+ window.XianPrivate?.register('chats',{
+  items:()=>chats.map(c=>({id:c.id,updatedAt:c.updatedAt,data:{title:c.title,personal:c.personal!==false,character:c.character||'',turns:c.turns.map(t=>({role:t.role,text:t.text||'',...(t.sources?.length?{sources:t.sources}:{}),...(t.images?.length?{images:t.images}:{}),...(t.localOnly?{localOnly:true}:{})}))}})),
+  busy:()=>busy||!!editingChat,
+  apply(upserts,removals){
+   const byId=new Map(chats.map(c=>[c.id,c]));
+   for(const id of removals)byId.delete(id);
+   for(const u of upserts)byId.set(u.id,{...u.data,id:u.id,updatedAt:u.updatedAt});
+   const wasActive=active?.id;
+   chats=[...byId.values()].sort((a,b)=>b.updatedAt-a.updatedAt);
+   active=chats.find(c=>c.id===wasActive)||null;
+   applyingSync=true;try{persist()}finally{applyingSync=false}
+   if(wasActive&&!active)resetChat();
+   else if(active&&upserts.some(u=>u.id===active.id)&&!input.value.trim()&&!attachments.length)openChat(active);
+   else historyMenu();
   }
  });
  if(active)openChat(active);else historyMenu();
@@ -3386,6 +3406,7 @@ const diagnostic=card('app-reader-tools','Reader tools','assets/xian-app-activit
 const display=card('app-display-sync','AION 2 display mode','assets/xian-app-activity.svg','Compare 3-second samples on the same route. P95 is the frame duration that 95% of displayed frames stayed within.');
 const renderDisplay=window.XianDisplayPanel(display,bridge);
 bridge?.addEventListener('message',({data})=>{if(data?.type==='atlas-display-mode')renderDisplay(data)});
+window.XianPrivate?.mountPhoneCard(card('app-phone-sync','Phone app','assets/menu/smartphone.svg','Pair your phone to share notes and Daeva Assistant chats. Your Anthropic key stays on each device.'));
 sections.push(sync);main.append(sync);
 function route(){main.style.visibility='';delete document.documentElement.dataset.nativePage;send('dashboard');
 const hash=location.hash.slice(1)||'overview',isBoss=['field-bosses','desktop-bosses'].includes(hash),isEvents=['event-timers','desktop-events'].includes(hash);
