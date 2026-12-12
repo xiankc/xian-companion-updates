@@ -1004,6 +1004,22 @@ function characterPicker(page,top,nav){
 }
 
 let charTipWatch=null;
+// One blue line under the Character tabs that slides to the chosen tab. The first tab's line starts at the very left.
+function armTabLine(nav){
+ let line=nav.querySelector(':scope>.mobile-arm-line');
+ if(!line){
+  line=el('span','mobile-arm-line');line.setAttribute('aria-hidden','true');nav.append(line);
+  nav.addEventListener('click',()=>setTimeout(()=>armTabLine(nav)));
+  window.addEventListener('resize',()=>{line.dataset.ready='';armTabLine(nav)});
+ }
+ const tabs=[...nav.querySelectorAll(':scope>button:not(.mobile-hidden-tab)')],cur=tabs.find(b=>b.getAttribute('aria-pressed')==='true');
+ if(!cur||!cur.offsetWidth){line.style.opacity='0';line.dataset.ready='';return}
+ const first=cur===tabs[0],x=first?0:cur.offsetLeft+12,w=first?cur.offsetWidth-12:cur.offsetWidth-24;
+ const fresh=!line.dataset.ready;line.dataset.ready='1';
+ if(fresh)line.style.transition='none';
+ line.style.width=w+'px';line.style.transform='translateX('+x+'px)';line.style.opacity='1';
+ if(fresh)requestAnimationFrame(()=>requestAnimationFrame(()=>{line.style.transition=''}));
+}
 function setupCharacter(){
  const page=$('#character');if(!page)return;
  const hero=$('.arm-hero',page),nav=$('.arm-tablist',page),actions=$('.arm-tab-actions',page);
@@ -1029,7 +1045,7 @@ function setupCharacter(){
  }
  const status=$('.arm-status',hero),when=$('.mobile-arm-when',top);
  if(!altShown&&status&&when.dataset.text!==status.textContent){when.dataset.text=status.textContent;const parts=status.textContent.split(' · ');when.replaceChildren(el('small','',parts[0]),el('span','',parts.slice(1).join(' · ')));when.title=status.title||''}
- characterPicker(page,top,nav);altView(page,top);
+ characterPicker(page,top,nav);altView(page,top);armTabLine(nav);
  // Keep the chosen tab in view when it changes.
  const cur=nav.querySelector('[aria-pressed="true"]');if(cur&&nav.dataset.mobileShown!==cur.textContent){nav.dataset.mobileShown=cur.textContent;const l=cur.offsetLeft-12;if(l<nav.scrollLeft||cur.offsetLeft+cur.offsetWidth>nav.scrollLeft+nav.clientWidth)nav.scrollTo({left:l,behavior:'smooth'})}
  tidyCharacterOverview(page);bannerGallery();

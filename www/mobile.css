@@ -704,8 +704,8 @@ html[data-mobile-app] #character .arm-hero .arm-rank{display:none!important;font
 html[data-mobile-app] #character.mobile-show-ranks .arm-hero .arm-rank{display:flex!important;animation:mobile-fade-in .18s ease}
 @keyframes mobile-fade-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 /* Tabs: plain icons and words in one sideways row; the chosen one is white with a blue line under it. */
-html[data-mobile-app] #character .arm-tabs{position:sticky;top:var(--mobile-status,0px);z-index:20;display:block!important;margin:10px 0 14px!important;padding:0!important;border:0!important;border-bottom:1px solid var(--mobile-line)!important;background:#141414;box-shadow:0 0 0 100vmax #141414;clip-path:inset(0 -100vmax)}
-html[data-mobile-app] #character .arm-tablist{display:flex!important;flex-wrap:nowrap!important;gap:2px!important;overflow-x:auto;padding:0!important;margin:0!important;background:none!important;border:0!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html[data-mobile-app] #character .arm-tabs{position:sticky;top:var(--mobile-status,0px);z-index:20;display:block!important;margin:10px 0 14px!important;padding:0!important;border:0!important;border-bottom:0!important;background:#0d0d0d;box-shadow:0 0 0 100vmax #0d0d0d;clip-path:inset(0 -100vmax)}
+html[data-mobile-app] #character .arm-tablist{position:relative;box-shadow:inset 0 -1px 0 var(--mobile-line)!important;display:flex!important;flex-wrap:nowrap!important;gap:2px!important;overflow-x:auto;padding:0!important;margin:0!important;background:none!important;border:0!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 html[data-mobile-app] #character .arm-tablist::-webkit-scrollbar{display:none}
 html[data-mobile-app] #character .arm-tablist .btn{position:relative;flex:none;height:44px!important;min-height:44px!important;padding:0 12px!important;--ql-raised:transparent;--ql-raised-hover:transparent;--ql-selected:transparent;border-radius:0!important;border:0!important;background:none!important;box-shadow:none!important;color:#9a9a9a!important;font-size:13.5px!important;white-space:nowrap}
 html[data-mobile-app] #character .arm-tablist .btn:first-child{padding-left:2px!important}
@@ -715,6 +715,10 @@ html[data-mobile-app] #character .arm-tablist .btn[aria-pressed="true"]{color:#f
 html[data-mobile-app] #character .arm-tablist .btn[aria-pressed="true"]::after{background:var(--mobile-accent)}
 html[data-mobile-app] #character .arm-tablist .btn[aria-pressed="true"] .arm-tab-icon{background:var(--mobile-accent)!important}
 html[data-mobile-app] #character .arm-tablist .mobile-hidden-tab{display:none!important}
+/* One blue line under the tabs that slides to the chosen tab, like the bottom tab bar. */
+html[data-mobile-app] #character .arm-tablist .btn::after{display:none!important}
+html[data-mobile-app] #character .mobile-arm-line{position:absolute;left:0;bottom:0;height:2px;width:0;border-radius:2px;background:var(--mobile-accent);pointer-events:none;transition:transform .32s cubic-bezier(.2,.8,.2,1),width .32s cubic-bezier(.2,.8,.2,1),opacity .2s}
+@media (prefers-reduced-motion:reduce){html[data-mobile-app] #character .mobile-arm-line{transition:none}}
 /* Cards and tiles. */
 html[data-mobile-app] #character .arm-card{padding:14px!important;border-radius:16px!important}
 html[data-mobile-app] #character .arm-card>h2{font-size:17px!important;margin:0 0 12px!important}
