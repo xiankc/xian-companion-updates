@@ -335,3 +335,20 @@ plugins.App?.addListener?.('resume',()=>checkForUpdate(false));
 markActive();
 setTimeout(()=>checkForUpdate(false),2500);
 })();
+
+/* Page scroll indicator: Android draws its own scrollbar over the full screen height, across the
+   bottom menu. That one is hidden and this thin bar shows only between the top and the menu,
+   while you scroll. */
+{
+ const track=document.createElement('div');track.className='mobile-scroll-track';track.setAttribute('aria-hidden','true');
+ const thumb=document.createElement('div');thumb.className='mobile-scroll-thumb';track.append(thumb);document.body.append(track);
+ let hideTimer=0,frame=0;
+ const draw=()=>{
+  frame=0;const doc=document.documentElement,total=doc.scrollHeight,view=innerHeight,h=track.clientHeight;
+  if(total<=view+2||!h){track.classList.remove('show');return}
+  const size=Math.max(36,h*view/total),pos=(h-size)*Math.min(1,scrollY/(total-view));
+  thumb.style.height=size+'px';thumb.style.transform='translateY('+pos+'px)';
+  track.classList.add('show');clearTimeout(hideTimer);hideTimer=setTimeout(()=>track.classList.remove('show'),900);
+ };
+ addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(draw)},{passive:true});
+}

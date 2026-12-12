@@ -527,15 +527,35 @@ function setupAsk(){
  }
 }
 
-/* Character page on the phone: no Alts tab, the two small buttons sit right of the tabs,
-   the tabs scroll sideways in one row, and item details open with a tap as a bottom panel. */
+/* Character page on the phone: a small top row with the profile time and the two buttons,
+   no Alts tab, tabs in one sideways row, rankings shown on a tap, and item details as a
+   bottom panel that holds the page still while it is open. */
+let charTipWatch=null;
 function setupCharacter(){
  const page=$('#character');if(!page)return;
- const hero=$('.arm-hero',page),bar=$('.arm-tabs',page),nav=$('.arm-tablist',page),actions=$('.arm-tab-actions',page);
+ const hero=$('.arm-hero',page),nav=$('.arm-tablist',page),actions=$('.arm-tab-actions',page);
  if(!hero||!nav)return;
  for(const b of nav.querySelectorAll(':scope>button'))if(b.textContent.trim()==='Alts')b.classList.add('mobile-hidden-tab');
+ let top=$('.mobile-arm-top',page);
+ if(!top){
+  top=document.createElement('div');top.className='mobile-arm-top';
+  const when=document.createElement('span');when.className='mobile-arm-when';top.append(when);
+  if(!page.dataset.mobileRanks){page.dataset.mobileRanks='1';page.addEventListener('click',e=>{const m=e.target.closest('#character .arm-metric');if(m&&!e.target.closest('.arm-rank'))page.classList.toggle('mobile-show-ranks')})}
+ }
+ if(top.nextElementSibling!==hero)hero.before(top);
+ if(actions&&actions.parentElement!==top)top.append(actions);
+ const status=$('.arm-status',hero),when=$('.mobile-arm-when',top);
+ if(status&&when.textContent!==status.textContent){when.textContent=status.textContent;when.title=status.title||''}
  // Keep the chosen tab in view when it changes.
  const cur=nav.querySelector('[aria-pressed="true"]');if(cur&&nav.dataset.mobileShown!==cur.textContent){nav.dataset.mobileShown=cur.textContent;const l=cur.offsetLeft-12;if(l<nav.scrollLeft||cur.offsetLeft+cur.offsetWidth>nav.scrollLeft+nav.clientWidth)nav.scrollTo({left:l,behavior:'smooth'})}
+ // Details panel: dim the page behind it and keep the page from scrolling under your finger.
+ const tip=document.getElementById('xian-armory-detail');
+ if(tip&&charTipWatch!==tip){
+  charTipWatch=tip;
+  const shade=document.createElement('div');shade.className='mobile-tip-shade';shade.hidden=true;document.body.append(shade);
+  const sync=()=>{const open=!tip.hidden;shade.hidden=!open;document.documentElement.classList.toggle('mobile-tip-open',open)};
+  new MutationObserver(sync).observe(tip,{attributes:true,attributeFilter:['hidden']});sync();
+ }
 }
 
 /* Run after the shared pages render, and again when they change. */
