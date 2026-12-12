@@ -670,3 +670,5 @@ html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose{width:calc(100% - 24
 .mobile-more-order-row .mobile-eye[aria-pressed="true"]{color:var(--mobile-link)}
 .mobile-more-order-row.is-hidden :is(.mobile-tab-icon,.mobile-sheet-svg,.mobile-more-order-name){opacity:.38}
 .mobile-more-order-row.is-hidden .mobile-more-order-name{text-decoration:line-through;text-decoration-color:#5f5f5f}
+/* More sheet: Settings and Check for updates have white icons, apart from the blue page icons. */
+.mobile-sheet-phone .mobile-sheet-row .mobile-tab-icon{color:#f0f0f0}

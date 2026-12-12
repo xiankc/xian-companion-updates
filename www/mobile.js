@@ -110,7 +110,7 @@ function renderSheet(){
  const settings=document.getElementById('openSettings');
  const bottom=el('div','mobile-sheet-list mobile-sheet-phone');
  if(settings&&visible(settings))bottom.append(row('Settings','url("assets/menu/settings.svg")',()=>{closeSheet();settings.click()}));
- bottom.append(row('Check for updates','url("assets/menu/activity.svg")',()=>{closeSheet();checkForUpdate(true)},'App '+cfg.appVersion));
+ bottom.append(row('Check for updates','url("assets/menu/activity.svg")',()=>{closeSheet();checkForUpdate(true)},'V'+cfg.appVersion));
  sheet.append(list,bottom);
 }
 // Settings dialog: a "Phone" block at the top with the phone's own layout tools and alerts.
