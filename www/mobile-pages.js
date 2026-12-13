@@ -266,10 +266,121 @@ function setupChecklistResets(){
  new MutationObserver(()=>{clearInterval(timer);if(dlg.open){place();fill();timer=setInterval(fill,1000)}}).observe(dlg,{attributes:true,attributeFilter:['open']});
 }
 
+// Home uses the same three ranked routes, images and prices as Gathering & Market.
+function mountGatherPicks(){
+ const card=$('#homeGatherRecommendation'),source=$('#dailyFarmRecommendation .top-three-picks');
+ if(!card||!source||$('.app-gather-board',card))return;
+ const board=el('div','app-gather-board'),grid=el('div','app-gather-board-grid');
+ board.append(el('div','app-gather-board-title',"Today's gathering picks"),grid);
+ card.append(board);card.classList.add('app-gather-has-board');
+ // Compare displayed net amounts with the same K/M/B rounding as desktop.
+ const amount=value=>{
+  const m=value.replaceAll(',','').match(/^([\d.]+)\s*([KMB])?/);
+  return m?Number(m[1])*({K:1e3,M:1e6,B:1e9}[m[2]]||1):0;
+ };
+ const short=n=>n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(2)+'M':n>=1e3?+(n/1e3).toFixed(1)+'K':String(Math.round(n));
+ let last='';
+ // Keep the tiles in place when the market refreshes without changing the picks.
+ function render(){
+  const picks=$$('.route-rank:not([hidden])',source).map(row=>{
+   const img=$('img',row);
+   return {id:row.id,rank:$('.route-rank-badge',row).textContent,name:$('b',row).textContent.trim(),
+    value:$('strong',row).textContent.replace(/\s*\/\s*1,000$/,'').trim(),
+    price:$('.grey-ask',row).textContent.replace(/^Common\s*·\s*/,'').trim(),
+    icon:img.getAttribute('src'),asset:img.dataset.asset,family:row.dataset.mapSelect};
+  }).filter(p=>p.family&&p.name&&p.name!=='—'&&amount(p.value)>0);
+  const waiting=$('#homeGatherName').textContent.trim(),sig=JSON.stringify(picks.length?picks:waiting);
+  if(sig===last)return;
+  last=sig;grid.replaceChildren();
+  if(!picks.length){grid.append(el('span','app-gather-wait',waiting||'Waiting for prices'));return}
+  const top=amount(picks[0].value);
+  picks.forEach((p,i)=>{
+   const tile=el('a','app-gather-pick'+(i?'':' is-top')),ident=el('div','app-gather-ident'),img=el('img');
+   tile.href='#market';tile.setAttribute('aria-label',p.rank+' · '+p.name+' · '+p.value+' Kinah net per 1,000 gathers · Show on map');
+   // Use the market button to select the material and scroll once its page is visible.
+   tile.onclick=()=>addEventListener('hashchange',()=>{if(location.hash==='#market')document.getElementById(p.id)?.click()},{once:true});
+   img.alt='';img.loading='lazy';
+   if(p.asset&&/^https?:/i.test(p.icon))img.onerror=()=>{img.onerror=null;img.src='assets/icons/'+p.asset+'.png'};
+   img.src=p.icon;ident.append(img,el('b','app-gather-name',p.name));
+   const value=el('div','app-gather-value'),bar=el('div','app-gather-bar'),fill=el('span'),net=amount(p.value);
+   value.append(el('strong','',p.value),el('small','','Kinah net per 1,000 gathers'));
+   fill.style.width=Math.max(4,Math.min(100,net/top*100))+'%';bar.append(fill);
+   const foot=el('div','app-gather-foot'),price=el('span','app-gather-price');
+   if(p.price&&!p.price.startsWith('—'))price.append(el('b','grade-common','Common'),' '+p.price);
+   foot.append(price,i?el('span','app-gather-diff',net===top?'Tied for 1st':'−'+short(top-net)+' vs 1st'):el('span','app-gather-map','Show on map ↗'));
+   tile.append(el('span','app-gather-rank',p.rank),ident,value,bar,foot);grid.append(tile);
+  });
+ }
+ const watch=new MutationObserver(render);
+ watch.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','src','data-map-select']});
+ watch.observe($('#homeGatherName'),{childList:true,characterData:true,subtree:true});render();
+}
+
+// Draw the desktop area chart from the phone's existing Steam samples over the last day.
+function mountSteamChart(box){
+ box.innerHTML='<svg viewBox="0 0 300 70" preserveAspectRatio="none" role="img">'+
+  '<defs><linearGradient id="mobileSteamFill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7bb8ea" stop-opacity=".28"/><stop offset="1" stop-color="#7bb8ea" stop-opacity="0"/></linearGradient></defs>'+
+  '<path fill="url(#mobileSteamFill)"/><path fill="none" stroke="#7bb8ea" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+ const chart=$('svg',box),[area,line]=$$('path',chart),dot=el('i','app-server-dot');
+ const labels=['max','min','from','to'].map(k=>el('span','app-server-axis is-'+k));
+ box.append(dot,...labels);
+ // Leave the chart out until two distinct readings are available.
+ function draw(){
+  const now=Date.now();let points=[];
+  try{
+   const saved=JSON.parse(localStorage.getItem('xian-steam-trend-v1'));
+   if(Array.isArray(saved))points=saved.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&p[0]>=now-86400000&&p[0]<=now+60000);
+  }catch{}
+  box.hidden=points.length<2||points.at(-1)[0]<=points[0][0];if(box.hidden)return;
+  const start=points[0][0],end=points.at(-1)[0],values=points.map(p=>p[1]),min=Math.min(...values),max=Math.max(...values);
+  const pad=(max-min)*.12||1,y=v=>(max+pad-v)/(max-min+2*pad);
+  const path=points.map(([t,v],i)=>(i?'L':'M')+(300*(t-start)/(end-start)).toFixed(1)+' '+(70*y(v)).toFixed(1)).join(' ');
+  line.setAttribute('d',path);area.setAttribute('d',path+' L300 70 L0 70 Z');
+  dot.style.top='calc(16px + '+y(values.at(-1))+' * (100% - 34px))';
+  const ago=t=>now-t>=3600000?Math.round((now-t)/3600000)+'h ago':Math.max(1,Math.round((now-t)/60000))+' min ago';
+  labels[0].textContent=max.toLocaleString('en-US');labels[1].textContent=min.toLocaleString('en-US');
+  labels[2].textContent=ago(start);labels[3].textContent=now-end<600000?'Now':ago(end);
+  chart.setAttribute('aria-label','Steam players sampled on this device · '+labels[1].textContent+' to '+labels[0].textContent);
+ }
+ window.addEventListener('xian-steam-sample',draw);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+ draw();
+}
+
+// Home keeps the shared Steam counters and server links, grouped as on desktop.
+function mountServerBoard(){
+ const card=$('#overview .server-card');if(!card||$('.app-server-board',card))return;
+ const board=el('div','app-server-board'),top=el('div','app-server-top'),ident=el('div','app-server-ident');
+ ident.append(el('span','app-server-kicker',$('.world-kicker',card).textContent),el('b','app-server-name',$('h3',card).textContent));
+ const badge=$('#bakarmaStatusBadge');badge.classList.replace('status-online','is-online');badge.classList.add('app-server-status');top.append(ident,badge);
+ const stats=el('div','app-server-stats'),now=$('#steamCurrentPlayers'),peak=$('#steamPeak24h'),ratio=el('span','app-server-sub');
+ for(const [label,counter] of [['Playing now',now],['24h peak',peak]]){
+  const stat=el('div','app-server-stat');stat.append(el('small','',label),counter);
+  if(counter===now)stat.append(ratio);stats.append(stat);
+ }
+ // Match the percentage to the numbers the Steam feed actually displayed.
+ function updateRatio(){
+  const read=node=>Number(node.textContent.replaceAll(',',''));
+  const n=read(now),p=read(peak);ratio.textContent=Number.isFinite(n)&&p>0?Math.round(n/p*100)+'% of 24h peak':'';
+ }
+ const watch=new MutationObserver(updateRatio);
+ for(const counter of [now,peak])watch.observe(counter,{childList:true,characterData:true,subtree:true});
+ updateRatio();
+ const chart=el('div','app-server-chart'),load=el('div','app-server-load'),head=el('div','app-server-load-head');
+ const meter=el('div','app-server-meter'),stamp=$('#bakarmaSnapshotNote').textContent.split(' · ')[1];
+ head.append(el('span','','Server congestion'),$('#bakarmaPopulation'));meter.append($('#bakarmaPopulationMeter'));
+ load.append(head,meter,el('small','','Public snapshot'+(stamp?' · '+stamp:'')+' · how busy the server is, not a player count'));
+ const links=el('div','app-server-links'),status=$('a.inline-link',card),steam=$('.steam-player-head a',card);
+ status.textContent='Live server status ↗';status.classList.remove('inline-link');steam.textContent='SteamDB charts ↗';links.append(status,steam);
+ board.append(top,stats,chart,$('#steamPlayerNote'),load,links);card.append(board);card.classList.add('app-server-has-board');
+ mountSteamChart(chart);
+}
+mountGatherPicks();mountServerBoard();
+
 /* Home: simple phone editor. All Home cards share one two-column grid on the phone, so any
    card can be shown, hidden or moved up and down. Saved on this phone only. */
 const HOME_KEY=window.XianMobileHome.key,readHome=window.XianMobileHome.read,homeItems=window.XianMobileHome.items,applyHome=window.XianMobileHome.apply,homeKey=window.XianMobileHome.keyOf,homeWide=window.XianMobileHome.isWide;
-const homeLabels={'charged-energy':'Charged Energy','basic-energy':'Odyle Energy','home-cube-keys':'Hidden Cube Keys','home-shugo-keys':'Shugo Festival Keys','arcana-progress':'Arcana Cards owned','gather-pick':'Gathering pick','server-status':'Server status','event-timers':'Event Timers','field-bosses':'Field Bosses','reserve-mode':'Reserve mode','season-countdown':'Season countdown','overview-arcana-0':'Arcana tracker','overview-nightmare-0':'Nightmare tracker','overview-ascension-trial-0':'Ascension Trial tracker','overview-daily-dungeon-0':'Daily Dungeon tracker'};
+const homeLabels={'charged-energy':'Charged Energy','basic-energy':'Odyle Energy','home-cube-keys':'Hidden Cube Keys','home-shugo-keys':'Shugo Festival Keys','arcana-progress':'Arcana Cards owned','gather-pick':'Gathering picks','server-status':'Server status','event-timers':'Event Timers','field-bosses':'Field Bosses','reserve-mode':'Reserve mode','season-countdown':'Season countdown','overview-arcana-0':'Arcana tracker','overview-nightmare-0':'Nightmare tracker','overview-ascension-trial-0':'Ascension Trial tracker','overview-daily-dungeon-0':'Daily Dungeon tracker'};
 const homeLabel=n=>homeLabels[homeKey(n)]||n.querySelector('.stat-label,.card-title,h3')?.textContent.trim().replace(/\s+/g,' ')||homeKey(n);
 const sizeIcon=wide=>'<svg viewBox="0 0 24 16" aria-hidden="true">'+(wide?'<rect x="2" y="3" width="20" height="10" rx="2"/>':'<rect x="2" y="3" width="9" height="10" rx="2"/><rect x="13" y="3" width="9" height="10" rx="2" class="ghost"/>')+'</svg>';
 function openHomeEditor(){

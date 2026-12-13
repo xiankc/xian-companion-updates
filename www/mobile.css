@@ -481,6 +481,91 @@ html[data-mobile-app] #overview .stat-card .stat-label{flex-wrap:nowrap!importan
 html[data-mobile-app] #overview .stat-card .stat-label>span{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;min-width:0}
 html[data-mobile-app] #overview .stat-card .stat-value{white-space:nowrap}
 
+/* Home: desktop gathering picks stacked in the phone's existing, movable cards. */
+html[data-mobile-app] #overview :is(.app-gather-has-board,.app-server-has-board){container-type:inline-size;padding:16px!important;min-width:0}
+html[data-mobile-app] #overview .app-gather-has-board{grid-template-columns:minmax(0,1fr)!important;align-content:start}
+html[data-mobile-app] #overview .app-gather-has-board>:not(.app-gather-board),
+html[data-mobile-app] #overview .app-server-has-board>:not(.app-server-board),
+html[data-mobile-app] #overview .app-server-board .steam-trend{display:none!important}
+html[data-mobile-app] #overview .app-gather-board{width:100%;min-width:0}
+html[data-mobile-app] #overview .app-gather-wait{color:#a9a9a9;font-size:13px}
+html[data-mobile-app] #overview .app-gather-board-title{font:700 11px/1.2 Inter,'Segoe UI',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#bdbdbd;margin-bottom:12px}
+html[data-mobile-app] #overview .app-gather-board-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+html[data-mobile-app] #overview .app-gather-pick{position:relative;display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px 14px 12px;border:1px solid #2a2a2a;border-radius:10px;background:#1b1b1b;color:inherit!important;text-decoration:none!important;transition:border-color .15s,background .15s}
+html[data-mobile-app] #overview .app-gather-pick:active{border-color:#7bb8ea80;background:#1f1f1f}
+html[data-mobile-app] #overview .app-gather-pick:focus-visible{outline:2px solid #7bb8ea;outline-offset:2px}
+html[data-mobile-app] #overview .app-gather-pick.is-top{border-color:#d7b66b59;background:linear-gradient(160deg,#d7b66b14,#1b1b1b 55%)}
+html[data-mobile-app] #overview .app-gather-pick.is-top:active{border-color:#d7b66bb0}
+html[data-mobile-app] #overview .app-gather-rank{align-self:flex-start;padding:3px 7px;border-radius:999px;background:#2a2a2a;color:#a9a9a9;font:700 9px/1.2 Inter,'Segoe UI',sans-serif;letter-spacing:.08em;text-transform:uppercase}
+html[data-mobile-app] #overview .is-top .app-gather-rank{background:#d7b66b26;color:#e3c77f}
+html[data-mobile-app] #overview .app-gather-ident{display:flex;align-items:center;gap:10px;min-width:0}
+html[data-mobile-app] #overview .app-gather-ident img{width:34px!important;height:34px!important;max-width:34px!important;flex:0 0 34px;object-fit:contain!important;margin:0!important}
+html[data-mobile-app] #overview .is-top .app-gather-ident img{width:40px!important;height:40px!important;max-width:40px!important;flex-basis:40px}
+html[data-mobile-app] #overview .app-gather-name{font:700 15px/1.25 Inter,'Segoe UI',sans-serif;color:#f0f0f0;min-width:0;overflow-wrap:anywhere}
+html[data-mobile-app] #overview .is-top .app-gather-name{font-size:17px}
+html[data-mobile-app] #overview .app-gather-value{display:flex;flex-direction:column;gap:2px}
+html[data-mobile-app] #overview .app-gather-value strong{font:700 22px/1.1 Inter,'Segoe UI',sans-serif;color:var(--mobile-link);font-variant-numeric:tabular-nums}
+html[data-mobile-app] #overview .is-top .app-gather-value strong{font-size:26px}
+html[data-mobile-app] #overview .app-gather-value small{font:500 10px/1.3 Inter,'Segoe UI',sans-serif;color:#8a8a8a}
+html[data-mobile-app] #overview .app-gather-bar{height:4px;border-radius:999px;background:#2a2a2a;overflow:hidden}
+html[data-mobile-app] #overview .app-gather-bar>span{display:block;height:100%;border-radius:inherit;background:#7bb8ea}
+html[data-mobile-app] #overview .is-top .app-gather-bar>span{background:linear-gradient(90deg,#d7b66b,#e8cf8f)}
+html[data-mobile-app] #overview .app-gather-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-width:0;font:500 11px/1.3 Inter,'Segoe UI',sans-serif;color:#a9a9a9}
+html[data-mobile-app] #overview .app-gather-price{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-mobile-app] #overview .app-gather-price .grade-common{font-weight:700}
+html[data-mobile-app] #overview .app-gather-diff{color:#8a8a8a;white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-mobile-app] #overview .app-gather-map{color:var(--mobile-link);white-space:nowrap}
+
+/* Bakarma: two Steam counters, daily trend, congestion and external links. */
+html[data-mobile-app] #overview .app-server-board{display:flex;flex-direction:column;gap:14px;min-width:0;font-family:Inter,'Segoe UI',sans-serif}
+html[data-mobile-app] #overview .app-server-top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}
+html[data-mobile-app] #overview .app-server-ident{display:flex;flex-direction:column;gap:4px;min-width:0}
+html[data-mobile-app] #overview .app-server-kicker{font:700 10px/1.2 Inter,'Segoe UI',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8a8a8a}
+html[data-mobile-app] #overview .app-server-name{font:700 22px/1.15 Inter,'Segoe UI',sans-serif;color:#f2f2f2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-mobile-app] #overview .app-server-status{display:inline-flex;align-items:center;gap:7px;flex:none;padding:5px 10px;border-radius:999px;border:1px solid #3a3a3a;background:#222;color:#bdbdbd;font:700 10px/1 Inter,'Segoe UI',sans-serif;letter-spacing:.09em;text-transform:uppercase}
+html[data-mobile-app] #overview .app-server-status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+/* Keep the status green when Xian Dark recolours the rest of the interface. */
+html[data-mobile-app][data-dashboard-theme=questlog] #overview .app-server-status.is-online{color:#6fd39a;border-color:#6fd39a40;background:#6fd39a12}
+html[data-mobile-app][data-dashboard-theme=questlog] #overview .app-server-status.is-online::before{box-shadow:0 0 0 3px #6fd39a26}
+html[data-mobile-app] #overview .app-server-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html[data-mobile-app] #overview .app-server-stat{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 12px;border:1px solid #2a2a2a;border-radius:9px;background:#1b1b1b}
+html[data-mobile-app] #overview .app-server-stat small{font:700 9px/1.2 Inter,'Segoe UI',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#8a8a8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile-app] #overview .app-server-stat strong{font:700 20px/1.1 Inter,'Segoe UI',sans-serif;color:#e8e8e8;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile-app] #overview #steamCurrentPlayers{color:var(--mobile-link);font-size:24px}
+html[data-mobile-app] #overview .app-server-sub{font:500 10px/1.3 Inter,'Segoe UI',sans-serif;color:#8f8f8f;min-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile-app] #overview .app-server-chart{position:relative;height:clamp(128px,45cqw,220px);box-sizing:border-box;padding:16px 0 18px;border:1px solid #2a2a2a;border-radius:9px;background:#161616;overflow:hidden}
+html[data-mobile-app] #overview .app-server-chart[hidden]{display:none}
+html[data-mobile-app] #overview .app-server-chart>svg{display:block;width:100%;height:100%}
+html[data-mobile-app] #overview .app-server-dot{position:absolute;right:0;width:4px;height:8px;margin-top:-4px;border-radius:4px 0 0 4px;background:var(--mobile-link);box-shadow:0 0 0 3px #7bb8ea33}
+html[data-mobile-app] #overview .app-server-axis{position:absolute;font:500 9px/1 Inter,'Segoe UI',sans-serif;color:#8a8a8a;font-variant-numeric:tabular-nums;pointer-events:none}
+html[data-mobile-app] #overview .app-server-axis.is-max{top:5px;left:9px}
+html[data-mobile-app] #overview .app-server-axis.is-min{bottom:5px;left:9px}
+html[data-mobile-app] #overview .app-server-axis.is-from{bottom:5px;left:50%;transform:translateX(-50%)}
+html[data-mobile-app] #overview .app-server-axis.is-to{bottom:5px;right:9px}
+html[data-mobile-app] #overview #steamPlayerNote{margin-top:-8px;font:500 10px/1.4 Inter,'Segoe UI',sans-serif;color:#8a8a8a}
+html[data-mobile-app] #overview .app-server-load{display:flex;flex-direction:column;gap:7px;padding-top:12px;border-top:1px solid #262626}
+html[data-mobile-app] #overview .app-server-load-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font:600 12px/1.2 Inter,'Segoe UI',sans-serif;color:#c9c9c9}
+html[data-mobile-app] #overview .app-server-load-head strong{font:700 16px/1 Inter,'Segoe UI',sans-serif;color:#f0f0f0;font-variant-numeric:tabular-nums}
+html[data-mobile-app] #overview .app-server-meter{height:6px;border-radius:999px;background:#2a2a2a;overflow:hidden}
+html[data-mobile-app] #overview .app-server-meter>span{display:block;height:100%;border-radius:inherit;background:var(--mobile-link);transition:width .3s}
+html[data-mobile-app] #overview .app-server-load small{font:500 10px/1.4 Inter,'Segoe UI',sans-serif;color:#8f8f8f}
+html[data-mobile-app] #overview .app-server-links{display:flex;flex-wrap:wrap;gap:8px}
+html[data-mobile-app] #overview .app-server-links a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid #303030;border-radius:7px;background:#1d1d1d;color:var(--mobile-link)!important;font:600 11px/1 Inter,'Segoe UI',sans-serif;text-decoration:none!important}
+html[data-mobile-app] #overview .app-server-links a:active{border-color:#7bb8ea80;background:#222}
+/* Edit Home can put either card in a half-width column. */
+html[data-mobile-app][data-desktop-app] body .app main>#overview.mobile-home-grid>.app-gather-has-board:not(.mobile-home-wide){grid-column:auto!important}
+@container (max-width:245px){
+ html[data-mobile-app] #overview .app-gather-pick{padding:10px;gap:8px}
+ html[data-mobile-app] #overview .app-gather-ident{flex-direction:column;align-items:flex-start;gap:4px}
+ html[data-mobile-app] #overview .app-gather-name{font-size:14px}
+ html[data-mobile-app] #overview .app-gather-value strong{font-size:20px}
+ html[data-mobile-app] #overview .app-gather-foot{gap:4px}
+ html[data-mobile-app] #overview .app-server-stats{grid-template-columns:minmax(0,1fr)}
+ html[data-mobile-app] #overview .app-server-top{flex-direction:column;gap:8px}
+ html[data-mobile-app] #overview .app-server-links a{width:100%;padding:0 4px}
+ html[data-mobile-app] #overview .app-server-axis.is-from{display:none}
+}
+
 /* Home timer cards use the Timers page rows. */
 html[data-mobile-app] #overview .home-event-row:not(.mobile-timer-row),html[data-mobile-app] #overview .boss-card #upcomingBossSpawns{display:none!important}
 html[data-mobile-app] #overview .mobile-home-timers{margin:2px -2px 0}
