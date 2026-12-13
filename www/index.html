@@ -4858,7 +4858,7 @@ const noteImages=(()=>{
     const id=img.dataset.noteImage;if(!imageId.test(id))return;
     try{
       let url=objectUrls.get(id);
-      if(!url){const blob=await get(id);if(!blob)return;url=objectUrls.get(id)||URL.createObjectURL(blob);objectUrls.set(id,url)}
+      if(!url){const blob=await get(id)||await window.XianMobileNoteImage?.(img,id,put);if(!blob)return;url=objectUrls.get(id)||URL.createObjectURL(blob);objectUrls.set(id,url)}
       if(img.dataset.noteImage===id)img.src=url;
     }catch{/* The alt text remains available. */}
   }
@@ -5127,13 +5127,13 @@ const noteImages=(()=>{
     items:()=>notes().map(n=>({id:n.id,updatedAt:time(n),data:{title:n.title||'',body:n.body,html:n.html||'',createdAt:n.createdAt||''}})),
     busy:()=>!!editId||confirmBox.open,
     apply(upserts,removals){
-      const byId=new Map(notes().map(n=>[n.id,n]));
+      const byId=new Map(notes().map(n=>[n.id,n]));const replaced=[...removals,...upserts.map(u=>u.id)].map(id=>byId.get(id)).filter(Boolean);
       for(const id of removals)byId.delete(id);
       for(const u of upserts)byId.set(u.id,{...u.data,id:u.id,updatedAt:new Date(u.updatedAt).toISOString()});
       const created=n=>Date.parse(n.createdAt)||time(n);
       applyingSync=true;
       try{if(!persist({noteCards:[...byId.values()].sort((a,b)=>created(b)-created(a))}))return}finally{applyingSync=false}
-      const open=expanded&&byId.get(expanded);
+      for(const old of replaced)noteImages.discard(old,state).catch(()=>{});const open=expanded&&byId.get(expanded);
       if(expanded&&!open)closeReader();
       else{render();if(open&&dialog.open)showNote(open)}
     },

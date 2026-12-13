@@ -23,6 +23,54 @@ async function transport(payload){
 // Native state first: the assistant's status answer waits for it.
 const ready=refresh();
 
+// Read one private screenshot at a time. The note store checks the SHA-256 before caching it.
+const imageLoads=new Map();
+let imageQueue=Promise.resolve();
+async function downloadNoteImage(id,put){
+ const parts=[];let offset=0,size,type;
+ do{
+  const r=await sync.call({action:'sync',store:'note-images',id,offset});
+  if(!offset){size=r.size;type=r.type}
+  if(r.id!==id||r.offset!==offset||r.size!==size||r.type!==type||!Number.isSafeInteger(size)||
+     size<1||size>32*1024*1024||!['image/png','image/jpeg','image/webp','image/gif'].includes(type)||
+     typeof r.chunk!=='string'||r.chunk.length>1048576)throw Error('Invalid screenshot');
+  const raw=atob(r.chunk);
+  if(raw.length!==Math.min(786432,size-offset))throw Error('Incomplete screenshot');
+  const bytes=new Uint8Array(raw.length);
+  for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
+  parts.push(bytes);offset+=bytes.length;
+ }while(offset<size);
+ const blob=new Blob(parts,{type});await put(blob,id);return blob;
+}
+// Show a readable, local placeholder until the PC has uploaded the saved note.
+function noteImageStatus(img,message){
+ img.alt=message;
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="50"><rect width="100%" height="100%" rx="8" fill="#202020"/><text x="50%" y="30" text-anchor="middle" fill="#bcc9d5" font-family="sans-serif" font-size="13">'+message+'</text></svg>';
+ img.src='data:image/svg+xml,'+encodeURIComponent(svg);
+}
+// Open old notes without resaving them. Combine duplicate requests and retry pending uploads.
+window.XianMobileNoteImage=async(img,id,put)=>{
+ await ready;
+ if(!state.paired){noteImageStatus(img,'Link your PC to load this screenshot');return}
+ noteImageStatus(img,'Loading screenshot…');
+ for(const delay of [0,2500,7500,15000,35000,60000]){
+  if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+  if(!img.isConnected||img.dataset.noteImage!==id||!state.paired)return;
+  if(!imageLoads.has(id)){
+   const task=imageQueue.then(()=>downloadNoteImage(id,put)).finally(()=>imageLoads.delete(id));
+   imageLoads.set(id,task);imageQueue=task.catch(()=>{});
+  }
+  try{
+   const blob=await imageLoads.get(id);img.alt='Screenshot';return blob;
+  }catch(e){
+   if(e.code==='image-pending'){noteImageStatus(img,'Waiting for the screenshot from your PC');continue}
+   if(e.status===0||e.code==='offline'){noteImageStatus(img,'Offline · waiting for connection');continue}
+   noteImageStatus(img,'Screenshot unavailable · check your PC link');return;
+  }
+ }
+ noteImageStatus(img,'Open XIAN on your PC, then reopen this note');
+};
+
 /* ---------- PC link panel (Settings, and a shortcut row in Daeva Assistant) ---------- */
 const syncState={online:null,at:0,error:''};
 sync?.onStatus(s=>{syncState.online=s.online;syncState.error=s.error;if(s.online)syncState.at=Date.now();changed()});

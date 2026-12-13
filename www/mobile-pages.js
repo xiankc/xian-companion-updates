@@ -22,14 +22,25 @@ const timerKeys={all:'xian.mobile.timers.hiddenInAll',event:'xian.mobile.timers.
 const timerState={tab:'all',rows:new Map(),list:null,root:null,items:[]};
 // Keep the previous All selection. Extra bosses can be added even without a current reading.
 function readHidden(tab,items){
- try{const v=JSON.parse(localStorage.getItem(timerKeys[tab]));if(Array.isArray(v))return new Set(v)}catch{}
- return new Set(tab==='all'?['reset:daily','reset:weekly']:items.filter(i=>i.extra).map(i=>i.id));
+ let value;try{value=JSON.parse(localStorage.getItem(timerKeys[tab]))}catch{}
+ if(tab!=='all')return new Set(Array.isArray(value)?value:items.filter(i=>i.extra).map(i=>i.id));
+ // Older All lists held only exclusions. Preserve earlier choices, including active catalogue alerts.
+ const previous=Array.isArray(value)?value:null;
+ const hidden=new Set(previous|| (Array.isArray(value?.hidden)?value.hidden:['reset:daily','reset:weekly']));
+ const added=Array.isArray(value?.added)?new Set(value.added):null;
+ for(const item of items)if(item.extra){
+  const visible=added?added.has(item.id):item.enabled&&!hidden.has(item.alertId)&&!hidden.has(item.id);
+  if(visible)hidden.delete(item.id);else hidden.add(item.id);
+ }
+ return hidden;
 }
 // Both the settings list and More > Edit write to the same selection for this tab.
 function setTimerVisibility(tab,ids,shown){
  const hidden=readHidden(tab,timerState.items);
  for(const id of ids)if(shown)hidden.delete(id);else hidden.add(id);
- localStorage.setItem(timerKeys[tab],JSON.stringify([...hidden]));renderTimers();
+ const prefs=tab==='all'?{hidden:[...hidden].filter(id=>!id.startsWith('catalog:')),
+  added:timerState.items.filter(i=>i.extra&&!hidden.has(i.id)).map(i=>i.id)}:[...hidden];
+ localStorage.setItem(timerKeys[tab],JSON.stringify(prefs));renderTimers();
 }
 const timerSeconds=t=>{t=String(t||'').trim();if(!t||/progress|live|open|now/i.test(t))return -1;const p=t.split(':').map(Number);if(p.some(Number.isNaN))return 1e9;return p.reduce((a,b)=>a*60+b,0)};
 const bellSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"></path></svg>';
@@ -146,7 +157,8 @@ function renderTimers(){
  const sorted=all.sort((a,b)=>timerSeconds(a.next)-timerSeconds(b.next));
  const {list,root}=timerState;
  if(list&&root?.isConnected&&(root.offsetParent||location.hash==='#event-timers'||location.hash==='#desktop-events')){
-  const tab=timerState.tab,choices=tab==='boss'?fieldTimers(sorted):sorted.filter(i=>tab==='all'||i.kind===tab);
+  const tab=timerState.tab,choices=tab==='event'?sorted.filter(i=>i.kind==='event'):fieldTimers(sorted);
+  if(tab==='all')choices.push(...sorted.filter(i=>i.kind==='event'||i.kind==='reset'));
   const hidden=readHidden(tab,choices);
   for(const item of choices)item.hidden=hidden.has(item.id);
   timerState.items=choices.sort((a,b)=>Number(a.hidden)-Number(b.hidden)||timerSeconds(a.next)-timerSeconds(b.next));
@@ -220,8 +232,8 @@ function openTimerSettings(){
   count.textContent=shown+' of '+found.length+' shown';
   bulk.hidden=!found.length;bulk.textContent=shown===found.length?'Hide all':'Show all';
  };
- if(tab==='boss'){
-  search.type='search';search.placeholder='Search bosses or regions';search.setAttribute('aria-label',search.placeholder);
+ if(tab!=='event'){
+  search.type='search';search.placeholder=tab==='all'?'Search timers or regions':'Search bosses or regions';search.setAttribute('aria-label',search.placeholder);
   bulk.type='button';summary.append(count,bulk);box.append(search,summary);
   bulk.onclick=()=>{
    const found=rows.filter(r=>!r.label.hidden),shown=found.some(r=>!r.cb.checked);
@@ -230,25 +242,24 @@ function openTimerSettings(){
   };
  }
  for(const item of items){
-  const group=tab==='boss'?item.region||'Field bosses':heads[item.kind]||item.kind;
+  const group=item.region||heads[item.kind]||item.kind;
   if(!groups.has(group))groups.set(group,[]);
   groups.get(group).push(item);
  }
- const sections=tab==='all'?['Events','Field bosses','Resets']:tab==='boss'?
-  [...new Set(['Verteron','Eltnen','Lower Reshanta','Middle Reshanta',...groups.keys()])]:[...groups.keys()];
+ const sections=[...new Set(['Events','Verteron','Eltnen','Lower Reshanta','Middle Reshanta',...groups.keys()])];
  for(const group of sections){
   if(!groups.has(group))continue;
-  const heading=el('div','mobile-pick-heading',group);
+  const heading=el('div','mobile-pick-heading',tab==='all'&&groups.get(group)[0].region?'Field bosses · '+group:group);
   if(tab!=='event')body.append(heading);
   for(const item of groups.get(group).sort((a,b)=>a.name.localeCompare(b.name))){
    const lab=el('label','mobile-pick'),cb=el('input');cb.type='checkbox';cb.className='app-switch';cb.checked=!item.hidden;
    cb.onchange=()=>{setTimerVisibility(tab,[item.id],cb.checked);update()};
    const img=el('img','event-mini-icon');img.onerror=timerIconFallback;img.src=item.img;img.alt='';
    lab.append(img,el('span','',item.name),cb);body.append(lab);
-   rows.push({id:item.id,label:lab,cb,heading,text:(item.name+' '+group).toLowerCase()});
+   rows.push({id:item.id,label:lab,cb,heading,text:(item.name+' '+heading.textContent).toLowerCase()});
   }
  }
- const empty=el('p','mobile-timer-no-match','No matching bosses.');empty.hidden=true;body.append(empty);
+ const empty=el('p','mobile-timer-no-match',tab==='all'?'No matching timers.':'No matching bosses.');empty.hidden=true;body.append(empty);
  search.oninput=()=>{
   const query=search.value.trim().toLowerCase(),visible=new Set();
   for(const r of rows){r.label.hidden=!r.text.includes(query);if(!r.label.hidden)visible.add(r.heading)}
