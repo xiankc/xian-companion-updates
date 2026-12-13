@@ -414,6 +414,76 @@ html[data-mobile-app] .news-reader-dialog .news-reader-image img{max-width:100%;
 html[data-mobile-app] #notes>.section-head{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important}
 html[data-mobile-app] #notes>.section-head>p{display:none!important}
 html[data-mobile-app] #notes>.section-head>.note-icon{grid-column:auto!important;margin:0!important;flex:none}
+
+/* Media rotate inside the safe area of the portrait app, above the bottom menu. */
+html[data-mobile-app].mobile-media-open,html[data-mobile-app].mobile-media-open body{overflow:hidden!important;overscroll-behavior:none}
+html[data-mobile-app].mobile-media-open :is(.mobile-scroll-track,.mobile-to-top){display:none!important}
+html[data-mobile-app] .note-rich img[data-note-image][src^="blob:"]{cursor:zoom-in;touch-action:manipulation}
+html[data-mobile-app] dialog#mobilePhotoViewer[open]{
+ position:fixed!important;inset:0!important;display:block!important;box-sizing:border-box!important;
+ width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;touch-action:none;
+}
+/* Override the shared theme's important dialog rules within their own cascade layer. */
+@layer xianQuestlog{
+ html[data-mobile-app] #mobilePhotoViewer[open]{background:#050505!important;color:#f8f8f8!important;border-radius:0!important;box-shadow:none!important}
+ html[data-mobile-app] #mobilePhotoViewer::backdrop{background:#050505!important}
+}
+html[data-mobile-app] :is(.mobile-photo-space,.gd-modal:not([hidden])){
+ display:flex!important;align-items:center;justify-content:center;overflow:hidden;overscroll-behavior:none;
+ inset:var(--mobile-status) env(safe-area-inset-right,0px) max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px);
+ padding:0!important;
+}
+.mobile-photo-space{position:absolute}
+.mobile-photo-panel,.gd-modal-panel{flex:none;transform-origin:center}
+.mobile-photo-panel{position:relative;width:var(--media-width);height:var(--media-height);overflow:hidden;user-select:none;-webkit-user-select:none}
+.mobile-photo-surface{position:absolute;inset:0;touch-action:none;cursor:grab}
+.mobile-photo-surface:active{cursor:grabbing}
+html[data-mobile-app] .mobile-photo-surface .mobile-photo-image{
+ position:absolute;inset:0;margin:auto!important;max-width:none!important;max-height:none!important;
+ border:0;border-radius:0;pointer-events:none;transform-origin:center;-webkit-user-drag:none;
+}
+.mobile-photo-header{
+ position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;
+ padding:10px 12px 26px;background:linear-gradient(#000b,transparent);pointer-events:none;
+}
+.mobile-photo-title{flex:1;min-width:0;font:600 16px/1.35 Inter,'Segoe UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 5px #000}
+.mobile-photo-zoom{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;border-radius:24px;background:#171717ed;border:1px solid #ffffff25}
+html[data-mobile-app] :is(.mobile-photo-viewer,.gd-modal) .mobile-media-button,
+html[data-mobile-app] .gd-modal :is(.gd-modal-link,.gd-modal-close){
+ box-sizing:border-box;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;flex:none;
+ width:44px;height:44px;min-width:0;min-height:44px;padding:0!important;margin:0;
+ background:transparent!important;color:#f5f5f5!important;font:600 13px/1 Inter,'Segoe UI',sans-serif;
+ border:none!important;border-radius:24px!important;cursor:pointer;pointer-events:auto;touch-action:manipulation;
+}
+html[data-mobile-app] :is(.mobile-photo-viewer,.gd-modal) .media-rotate{width:auto;padding:0 13px!important;background:#1a2936!important;color:#9ad0ff!important}
+html[data-mobile-app] .mobile-photo-header .media-close{background:#171717ed!important}
+html[data-mobile-app] .mobile-photo-zoom .media-fit{width:60px;font-variant-numeric:tabular-nums;color:#9ad0ff!important}
+html[data-mobile-app] .mobile-photo-zoom button:disabled{opacity:.42}
+html[data-mobile-app] :is(.mobile-photo-viewer,.gd-modal) :is(.mobile-media-button,.gd-modal-link,.gd-modal-close):active{background:#364350!important}
+.mobile-photo-header,.mobile-photo-zoom{transition:opacity .15s}
+.mobile-photo-panel.media-clear :is(.mobile-photo-header,.mobile-photo-zoom){opacity:0;visibility:hidden}
+/* In portrait keep the guide behind the pop-up. In landscape give the player the full height. */
+html[data-mobile-app] .gd-modal:not([hidden]){position:fixed;z-index:2101;background:#000b;backdrop-filter:blur(4px)}
+html[data-mobile-app] .gd-modal[hidden]{display:none!important}
+html[data-mobile-app] .gd-modal-panel{box-sizing:border-box;width:calc(var(--media-width) - 16px);max-width:none;border:1px solid #393939;background:#141414;overflow:hidden}
+html[data-mobile-app] .gd-modal-panel .gd-modal-bar{box-sizing:border-box;height:58px;gap:3px;padding:0 6px 0 14px}
+html[data-mobile-app] .gd-modal-title{display:block;color:#f5f5f5}
+html[data-mobile-app] .gd-modal-title :is(strong,span){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile-app] .gd-modal-title span{margin-top:3px;color:#a6a6a6;font-size:11px}
+html[data-mobile-app] .gd-modal-close svg{width:22px;height:22px}
+html[data-mobile-app] .gd-modal:has(.media-wide){background:#000;box-shadow:0 0 0 100vmax #000}
+html[data-mobile-app] .gd-modal-panel.media-wide{
+ width:var(--media-width);height:var(--media-height);display:flex;flex-direction:row-reverse;
+ border:none;border-radius:0;box-shadow:none;background:#000;
+}
+html[data-mobile-app] .gd-modal-panel.media-wide .gd-modal-bar{
+ flex:0 0 54px;height:100%;padding:6px 0;flex-direction:column-reverse;justify-content:space-between;
+}
+html[data-mobile-app] .gd-modal-panel.media-wide .gd-modal-title{display:none}
+html[data-mobile-app] .gd-modal-panel.media-wide .media-rotate{width:44px;font-size:0;gap:0;padding:0!important}
+html[data-mobile-app] .gd-modal-panel.media-wide .gd-modal-frame{flex:1;min-width:0;height:100%;aspect-ratio:auto}
+html[data-mobile-app] .gd-modal-panel .gd-modal-frame iframe{width:100%;height:100%;display:block;border:0}
 html[data-mobile-app] #news>.news-filter-row{margin-bottom:10px!important}
 
 /* Edit Home: long names wrap to two lines instead of pushing the row wider; never a sideways scroll */

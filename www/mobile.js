@@ -370,6 +370,7 @@ window.XianMobile={checkForUpdate,testNotification,openSheet,closeSheet,go,swipe
 plugins.App?.addListener?.('backButton',({canGoBack})=>{
  if(dialog)return closeDialog();if(!sheet.hidden)return closeSheet();
  const extra=[...document.querySelectorAll('[data-mobile-closable]')].pop();if(extra)return extra.dispatchEvent(new Event('mobile-close'));
+ const note=document.querySelector('dialog.xian-note-dialog[open]');if(note)return note.close();
  const h=location.hash.slice(1);if(h&&h!=='overview')return go('overview');
  plugins.App.minimizeApp?.()??(canGoBack&&history.back());
 });
