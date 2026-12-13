@@ -101,8 +101,24 @@ function morePages(all){
  const hidden=readMoreHidden();
  return links.map(a=>({id:a.hash.slice(1),link:a,hidden:hidden.has(a.hash.slice(1))})).filter(p=>all||!p.hidden).sort((x,y)=>rank(x.id)-rank(y.id));
 }
+// Top of More: the XIAN logo with the app name, and the main character's class, name and level.
+function sheetBrand(){
+ const box=el('div','mobile-sheet-brand'),img=el('img','mobile-sheet-logo');img.src='xian-logo-circle.webp';img.alt='';
+ const text=el('div','mobile-sheet-brand-text');text.append(el('strong','','XIAN Companion'));
+ const roster=window.XianRoster,main=roster?.names?.()[0]||'XIAN';
+ const meta=document.querySelector('#character>.arm-hero .arm-meta');
+ let saved=null;try{saved=JSON.parse(localStorage.getItem('xian-armory-1/profile')||'null')?.profile}catch{}
+ if(saved?.characterName!==main)saved=null;
+ const job=saved?.className||roster?.member?.(main)?.job||roster?.read?.('profile/'+main,null)?.profile?.className||meta?.querySelector('strong')?.textContent.trim()||'Ranger';
+ const level=saved?.characterLevel??roster?.member?.(main)?.level??roster?.read?.('profile/'+main,null)?.profile?.characterLevel??(meta?.textContent.match(/Lv\.\s*(\d+)/)||[])[1];
+ const who=el('span','mobile-sheet-char'),icon=el('span','mobile-sheet-class');icon.setAttribute('role','img');icon.setAttribute('aria-label',job);
+ const CLASS={Ranger:['ranger','#4bb693'],Templar:['templar','#81a5ff'],Gladiator:['gladiator','#6ce2f7'],Sorcerer:['sorcerer','#b88dfe'],Chanter:['chanter','#eea638'],Cleric:['cleric','#e9d165'],Assassin:['assassin','#90e386'],Spiritmaster:['elementalist','#d367d3']}[job];
+ if(CLASS){icon.style.maskImage=icon.style.webkitMaskImage='url(assets/armory/combat-'+CLASS[0]+'.webp)';icon.style.background=CLASS[1]}else icon.hidden=true;
+ who.append(icon,el('b','',main));if(level!=null)who.append(el('small','','Lv. '+level));
+ text.append(who);box.append(img,text);return box;
+}
 function renderSheet(){
- sheet.replaceChildren(el('div','mobile-sheet-grip'));
+ sheet.replaceChildren(el('div','mobile-sheet-grip'),sheetBrand());
  const list=el('div','mobile-sheet-list');
  for(const {id,link:a} of morePages()){
   const r=row(linkLabel(a),linkIcon(a),()=>{closeSheet();go(id)});r.dataset.page=id;list.append(r);

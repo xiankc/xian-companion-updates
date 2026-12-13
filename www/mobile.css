@@ -954,3 +954,13 @@ html.mobile-tip-open .mobile-to-top{opacity:0;pointer-events:none}
 .mobile-sheet-grip{transition:background .15s}
 .mobile-grab .mobile-sheet-grip{background:#fff!important}
 .mobile-alt-sheet>.mobile-sheet-grip{margin:-4px auto 10px}
+
+/* More: logo, app name and the main character at the top. */
+.mobile-sheet-brand{display:flex;align-items:center;gap:12px;padding:4px 8px 14px;margin:0 0 6px;border-bottom:1px solid var(--mobile-line,#373737)}
+.mobile-sheet-logo{width:44px;height:44px;flex:none;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.mobile-sheet-brand-text{display:grid;gap:3px;min-width:0}
+.mobile-sheet-brand-text>strong{font-size:15px;font-weight:600;color:#fff;line-height:1.2}
+.mobile-sheet-char{display:flex;align-items:center;gap:6px;font-size:13px;color:#c9d2dc;line-height:1.3}
+.mobile-sheet-char b{font-weight:600;color:#e8eef5}
+.mobile-sheet-char small{font-size:13px;color:#8d98a3}
+.mobile-sheet-class{width:16px;height:16px;flex:none;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
