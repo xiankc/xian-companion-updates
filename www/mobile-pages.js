@@ -16,30 +16,93 @@ function tidySettings(){
 
 /* Timers: one list of everything that starts soon (All), or only events / field bosses.
    The times come from the Event Alerts list, which already merges events and scheduled
-   bosses; the bell switches that item's alert. A gear picks what the All tab shows. */
+   bosses. Visibility belongs to the current tab. The bell controls alerts separately. */
 const TIMER_TABS=[['all','All'],['event','Events'],['boss','Field bosses']];
-const TIMER_HIDDEN_KEY='xian.mobile.timers.hiddenInAll';
-const timerState={tab:'all',rows:new Map(),list:null,root:null};
-const readHidden=()=>{try{const v=JSON.parse(localStorage.getItem(TIMER_HIDDEN_KEY));return new Set(Array.isArray(v)?v:['reset:daily','reset:weekly'])}catch{return new Set(['reset:daily','reset:weekly'])}};
+const timerKeys={all:'xian.mobile.timers.hiddenInAll',event:'xian.mobile.timers.hiddenInEvents',boss:'xian.mobile.timers.hiddenInBosses'};
+const timerState={tab:'all',rows:new Map(),list:null,root:null,items:[]};
+// Keep the previous All selection. Extra bosses can be added even without a current reading.
+function readHidden(tab,items){
+ try{const v=JSON.parse(localStorage.getItem(timerKeys[tab]));if(Array.isArray(v))return new Set(v)}catch{}
+ return new Set(tab==='all'?['reset:daily','reset:weekly']:items.filter(i=>i.extra).map(i=>i.id));
+}
+// Both the settings list and More > Edit write to the same selection for this tab.
+function setTimerVisibility(tab,ids,shown){
+ const hidden=readHidden(tab,timerState.items);
+ for(const id of ids)if(shown)hidden.delete(id);else hidden.add(id);
+ localStorage.setItem(timerKeys[tab],JSON.stringify([...hidden]));renderTimers();
+}
 const timerSeconds=t=>{t=String(t||'').trim();if(!t||/progress|live|open|now/i.test(t))return -1;const p=t.split(':').map(Number);if(p.some(Number.isNaN))return 1e9;return p.reduce((a,b)=>a*60+b,0)};
 const bellSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"></path></svg>';
 function sourceTimers(){
  return $$('#event-alerts [data-alert-item]').map(r=>({id:r.dataset.alertItem,kind:r.dataset.alertItem.split(':')[0],name:r.querySelector('strong')?.textContent.trim()||'',img:r.querySelector('img')?.getAttribute('src')||'',next:r.querySelector('.app-next-in')?.textContent.trim()||'',sw:r.querySelector('.app-switch[aria-label^="Enable "]')||r.querySelector('.app-switch')}));
 }
+// Group alternate feed IDs for the same NPC. Keep separate spawns and regions selectable.
+let bossCatalogue,bossGroups;
+function catalogueGroups(catalogue){
+ if(bossCatalogue===catalogue)return bossGroups;
+ const maps=new Map(catalogue.maps.map(m=>[m.id,m.name])),groups=new Map(),names=new Map();
+ for(const b of catalogue.bosses){
+  const key=b.map+':'+(b.npc||b.id);
+  if(groups.has(key)){groups.get(key).aliases.push(b);continue}
+  const nameKey=b.map+':'+b.name,number=(names.get(nameKey)||0)+1;
+  names.set(nameKey,number);
+  groups.set(key,{boss:b,aliases:[b],region:maps.get(b.map),nameKey,number});
+ }
+ bossCatalogue=catalogue;bossGroups=[...groups.values()];
+ for(const g of bossGroups)g.name=g.boss.name+(names.get(g.nameKey)>1?' · '+g.number:'');
+ return bossGroups;
+}
+// Keep scheduled countdowns, then supplement them with current readings from the full catalogue.
+function fieldTimers(all){
+ const api=window.XianMobileBosses,scheduled=all.filter(i=>i.kind==='boss');
+ if(!api?.catalogue.bosses.length)return scheduled;
+ const byName=new Map(scheduled.map(i=>[i.name,i])),used=new Set(),items=[];
+ for(const {boss,aliases,name,region} of catalogueGroups(api.catalogue)){
+  const base=![1110,1111].includes(boss.map)&&byName.get(boss.name);
+  if(base&&!used.has(base.id)){used.add(base.id);items.push({...base,region,name,originalName:boss.name});continue}
+  const active=aliases.find(b=>api.checked('catalog:'+b.id)),alertId='catalog:'+(active||boss).id;
+  let reading=api.bossStatus(boss);
+  for(const other of aliases.slice(1)){
+   const s=api.bossStatus(other);
+   if((s.seenAt||0)>(reading.seenAt||0))reading=s;
+  }
+  const next=reading.status==='spawns'?api.shortCountdown(reading.time-Date.now()):
+   ({alive:'Alive',due:'Due',stale:'Outdated'}[reading.status]||'No reading');
+  items.push({id:'catalog:'+boss.id,alertId,kind:'boss',extra:true,name,region,img:boss.icon,next,enabled:!!active});
+ }
+ return items.concat(scheduled.filter(i=>!used.has(i.id)));
+}
+// Include hidden rows in the editor even when the timer list on screen is empty.
+window.XianMobile.timerLayout=()=>{
+ const {tab,items}=timerState;
+ return {id:tab,title:TIMER_TABS.find(([id])=>id===tab)[1],custom:localStorage.getItem(timerKeys[tab])!==null,
+  items:items.map(i=>({key:i.id,label:(SHORT_TIMER_NAMES[i.name]||i.name)+(i.region?' · '+i.region:''),hidden:i.hidden})),
+  toggle:item=>setTimerVisibility(tab,[item.key],!item.hidden),
+  reset:()=>{localStorage.removeItem(timerKeys[tab]);renderTimers()}};
+};
+// Keep a local icon when the event artwork is unavailable offline.
+function timerIconFallback(){
+ if(this.getAttribute('src')!=='assets/xian-app-events.svg')this.src='assets/xian-app-events.svg';
+}
 // A bell shows its new state at once; the alerts list underneath is rebuilt a moment later.
 const bellPending=new Map();
 function timerRow(item){
  const row=el('div','home-event-row mobile-timer-row');row.dataset.timerId=item.id;
- const img=el('img','event-mini-icon');img.alt='';img.loading='lazy';
+ const img=el('img','event-mini-icon');img.alt='';img.loading='lazy';img.onerror=timerIconFallback;
  const name=el('span','event-name');
  const stack=el('span','event-timer-stack'),state=el('small','event-state'),time=el('b');stack.append(state,time);
  const bell=el('button','event-bell-toggle');bell.type='button';bell.innerHTML=bellSvg;
  bell.onclick=e=>{
-  e.stopPropagation();const sw=sourceTimers().find(s=>s.id===item.id)?.sw;if(!sw)return;
-  sw.click();bellPending.set(item.id,{on:sw.checked,until:Date.now()+2500});
+  e.stopPropagation();
+  const current=item.id.startsWith('catalog:')?timerState.items.find(i=>i.id===item.id&&i.extra):null;
+  const id=current?.alertId||item.id,sw=sourceTimers().find(s=>s.id===id)?.sw;
+  if(!sw&&!current)return;
+  if(sw)sw.click();else window.XianMobileBosses.holdSelection(id,!current.enabled);
+  const on=sw?sw.checked:window.XianMobileBosses.checked(id);
+  bellPending.set(item.id,{on,until:Date.now()+2500});
   // Switched on: a short ring.
-  if(sw.checked){bell.classList.remove('xh-ring');void bell.offsetWidth;bell.classList.add('xh-ring');clearTimeout(bell.ringTimer);bell.ringTimer=setTimeout(()=>bell.classList.remove('xh-ring'),900)}
-  if(sw.checked)window.XianMobile?.ensureNotifications?.();
+  if(on){bell.classList.remove('xh-ring');void bell.offsetWidth;bell.classList.add('xh-ring');clearTimeout(bell.ringTimer);bell.ringTimer=setTimeout(()=>bell.classList.remove('xh-ring'),900)}
+  if(on)window.XianMobile?.ensureNotifications?.();
   renderTimers();setTimeout(renderTimers,300);setTimeout(scheduleAlerts,600);
  };
  row.append(img,name,stack,bell);return row;
@@ -54,23 +117,25 @@ function paintRows(view,items){
  for(const [id,row]of rows)if(!keep.has(id)){row.remove();rows.delete(id)}
  // Home's own event rows know how long an open event has left; reuse that for live rows.
  const home=new Map([...document.querySelectorAll('#overview .home-event-row:not(.mobile-timer-row)')].map(r=>[r.querySelector('.event-name')?.textContent.trim(),r]));
- const nextIndex=items.findIndex(i=>timerSeconds(i.next)>=0);
+ const nextIndex=items.findIndex(i=>{const s=timerSeconds(i.next);return s>=0&&s<1e9});
  // A second bar only for a start within 5 minutes of the first of its kind (two bosses at once, say).
  const firstOf={};for(const i of items){const s=timerSeconds(i.next);if(s>=0&&!(firstOf[i.kind]<=s))firstOf[i.kind]=s}
  items.forEach((item,index)=>{
   let row=rows.get(item.id);if(!row){row=timerRow(item);rows.set(item.id,row)}
-  const img=row.querySelector('img');if(item.img&&img.getAttribute('src')!==item.img)img.src=item.img;
+  const img=row.querySelector('img');if(item.img&&img.dataset.source!==item.img){img.dataset.source=item.img;img.src=item.img}
   const nm=row.querySelector('.event-name'),shown=SHORT_TIMER_NAMES[item.name]||item.name;if(nm.textContent!==shown)nm.textContent=shown;
-  const secs=timerSeconds(item.next),live=secs<0,upNext=index===nextIndex,src=home.get(item.name);
+  if(item.region){if(nm.dataset.region!==item.region)nm.dataset.region=item.region}else if(nm.dataset.region)delete nm.dataset.region;
+  const secs=timerSeconds(item.next),live=secs<0,upNext=index===nextIndex,src=home.get(item.originalName||item.name);
   const state=row.querySelector('.event-state'),time=row.querySelector('b');
   let progress='',st='',tm=item.next;
-  if(live){st=src?.querySelector('.event-state')?.textContent.trim()||'NOW';tm=src?.querySelector('b')?.textContent.trim()||'Live';progress=src?.style.getPropertyValue('--event-progress')||'100%'}
+  if(live&&!item.extra){st=src?.querySelector('.event-state')?.textContent.trim()||'NOW';tm=src?.querySelector('b')?.textContent.trim()||'Live';progress=src?.style.getPropertyValue('--event-progress')||'100%'}
+  else if(live)progress='100%';
   else if(secs<3600&&secs-(firstOf[item.kind]??secs)<=300){if(upNext)st='UP NEXT';progress=Math.max(4,Math.min(100,(1-secs/3600)*100)).toFixed(1)+'%'}
   if(state.textContent!==st)state.textContent=st;if(time.textContent!==tm)time.textContent=tm;
   state.hidden=!st;time.classList.toggle('timer-active',live||!!progress);
   row.classList.toggle('join-now',live);row.classList.toggle('up-next',upNext);row.classList.toggle('has-progress',!!progress);
   if(progress)row.style.setProperty('--timer-progress',progress);else row.style.removeProperty('--timer-progress');
-  const p=bellPending.get(item.id);let on=!!item.sw?.checked;if(p){if(p.until>Date.now())on=p.on;else bellPending.delete(item.id)}
+  const p=bellPending.get(item.id);let on=item.enabled??!!item.sw?.checked;if(p){if(p.until>Date.now())on=p.on;else bellPending.delete(item.id)}
   const bell=row.querySelector('button');bell.classList.toggle('is-enabled',on);bell.setAttribute('aria-pressed',String(on));bell.setAttribute('aria-label',(on?'Disable':'Enable')+' alert for '+item.name);
   if(list.children[index]!==row)list.insertBefore(row,list.children[index]||null);
  });
@@ -80,9 +145,12 @@ function renderTimers(){
  const all=sourceTimers();if(!all.length)return;
  const sorted=all.sort((a,b)=>timerSeconds(a.next)-timerSeconds(b.next));
  const {list,root}=timerState;
- if(list&&root?.isConnected){
-  const hidden=readHidden(),tab=timerState.tab;
-  const items=sorted.filter(i=>tab==='all'?!hidden.has(i.id):i.kind===tab);
+ if(list&&root?.isConnected&&(root.offsetParent||location.hash==='#event-timers'||location.hash==='#desktop-events')){
+  const tab=timerState.tab,choices=tab==='boss'?fieldTimers(sorted):sorted.filter(i=>tab==='all'||i.kind===tab);
+  const hidden=readHidden(tab,choices);
+  for(const item of choices)item.hidden=hidden.has(item.id);
+  timerState.items=choices.sort((a,b)=>Number(a.hidden)-Number(b.hidden)||timerSeconds(a.next)-timerSeconds(b.next));
+  const items=choices.filter(i=>!i.hidden);
   paintRows(timerState,items);
   root.querySelector('.mobile-timers-empty').classList.toggle('is-shown',items.length===0);
  }
@@ -109,6 +177,10 @@ const ALERT_IDS=[7000,7400];let alertSig='',alertBusy=false;
 async function scheduleAlerts(){
  const ln=window.Capacitor?.Plugins?.LocalNotifications;if(!ln||alertBusy)return;
  const all=sourceTimers();if(!all.length)return;
+ if(all.some(it=>it.kind==='catalog'&&it.sw?.checked)){
+  const extras=new Map(fieldTimers(all).filter(i=>i.extra).map(i=>[i.alertId,i.next]));
+  for(const it of all)if(extras.has(it.id)){it.next=extras.get(it.id);it.kind='boss'}
+ }
  let prefs={};try{prefs=JSON.parse(localStorage.getItem('xian-alert-workspace-v1'))||{}}catch{}
  const now=Date.now(),plan=[];
  for(const it of all){
@@ -133,18 +205,57 @@ async function scheduleAlerts(){
 }
 setInterval(()=>{if(!document.hidden)scheduleAlerts()},60000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)scheduleAlerts()});
+// Filter only this tab. The boss picker groups the complete catalogue by region.
 function openTimerSettings(){
- const hidden=readHidden(),back=el('div','mobile-dialog-backdrop'),box=el('div','mobile-dialog');box.setAttribute('role','dialog');box.setAttribute('aria-label','Timers in All');
- box.append(el('h2','','Show in All'));
+ renderTimers();
+ const {tab,items}=timerState,title=TIMER_TABS.find(([id])=>id===tab)[1];
+ const back=el('div','mobile-dialog-backdrop'),box=el('div','mobile-dialog mobile-timer-dialog');box.setAttribute('role','dialog');box.setAttribute('aria-label','Timers in '+title);
+ box.append(el('h2','','Show in '+title));
  const body=el('div','mobile-dialog-body mobile-timer-picks');
- const order={event:0,boss:1,reset:2},heads={event:'Events',boss:'Field bosses',reset:'Resets'};let last='';
- for(const item of sourceTimers().sort((a,b)=>(order[a.kind]??3)-(order[b.kind]??3)||a.name.localeCompare(b.name))){
-  if(item.kind!==last){last=item.kind;body.append(el('div','mobile-pick-heading',heads[item.kind]||item.kind))}
-  const lab=el('label','mobile-pick'),cb=el('input');cb.type='checkbox';cb.className='app-switch';cb.checked=!hidden.has(item.id);
-  cb.onchange=()=>{cb.checked?hidden.delete(item.id):hidden.add(item.id);localStorage.setItem(TIMER_HIDDEN_KEY,JSON.stringify([...hidden]));renderTimers()};
-  const img=el('img','event-mini-icon');img.src=item.img;img.alt='';
-  lab.append(img,el('span','',item.name),cb);body.append(lab);
+ const heads={event:'Events',boss:'Field bosses',catalog:'Field bosses',reset:'Resets'},groups=new Map();
+ const search=el('input','mobile-timer-search'),summary=el('div','mobile-timer-summary'),count=el('span'),bulk=el('button');
+ const rows=[];
+ const update=()=>{
+  const found=rows.filter(r=>!r.label.hidden),shown=found.filter(r=>r.cb.checked).length;
+  count.textContent=shown+' of '+found.length+' shown';
+  bulk.hidden=!found.length;bulk.textContent=shown===found.length?'Hide all':'Show all';
+ };
+ if(tab==='boss'){
+  search.type='search';search.placeholder='Search bosses or regions';search.setAttribute('aria-label',search.placeholder);
+  bulk.type='button';summary.append(count,bulk);box.append(search,summary);
+  bulk.onclick=()=>{
+   const found=rows.filter(r=>!r.label.hidden),shown=found.some(r=>!r.cb.checked);
+   for(const r of found)r.cb.checked=shown;
+   setTimerVisibility(tab,found.map(r=>r.id),shown);update();
+  };
  }
+ for(const item of items){
+  const group=tab==='boss'?item.region||'Field bosses':heads[item.kind]||item.kind;
+  if(!groups.has(group))groups.set(group,[]);
+  groups.get(group).push(item);
+ }
+ const sections=tab==='all'?['Events','Field bosses','Resets']:tab==='boss'?
+  [...new Set(['Verteron','Eltnen','Lower Reshanta','Middle Reshanta',...groups.keys()])]:[...groups.keys()];
+ for(const group of sections){
+  if(!groups.has(group))continue;
+  const heading=el('div','mobile-pick-heading',group);
+  if(tab!=='event')body.append(heading);
+  for(const item of groups.get(group).sort((a,b)=>a.name.localeCompare(b.name))){
+   const lab=el('label','mobile-pick'),cb=el('input');cb.type='checkbox';cb.className='app-switch';cb.checked=!item.hidden;
+   cb.onchange=()=>{setTimerVisibility(tab,[item.id],cb.checked);update()};
+   const img=el('img','event-mini-icon');img.onerror=timerIconFallback;img.src=item.img;img.alt='';
+   lab.append(img,el('span','',item.name),cb);body.append(lab);
+   rows.push({id:item.id,label:lab,cb,heading,text:(item.name+' '+group).toLowerCase()});
+  }
+ }
+ const empty=el('p','mobile-timer-no-match','No matching bosses.');empty.hidden=true;body.append(empty);
+ search.oninput=()=>{
+  const query=search.value.trim().toLowerCase(),visible=new Set();
+  for(const r of rows){r.label.hidden=!r.text.includes(query);if(!r.label.hidden)visible.add(r.heading)}
+  for(const r of rows)r.heading.hidden=!visible.has(r.heading);
+  empty.hidden=visible.size>0;body.scrollTop=0;update();
+ };
+ update();
  const actions=el('div','mobile-dialog-actions'),done=el('button','btn','Done');done.type='button';actions.append(done);
  box.append(body,actions);back.append(box);document.body.append(back);
  const close=()=>{back.remove();document.removeEventListener('keydown',esc)};const esc=e=>{if(e.key==='Escape')close()};
@@ -157,8 +268,8 @@ function addTimerSwitches(){
  page.querySelector('.desktop-events')?.setAttribute('data-mobile-hidden','true');
  const root=el('div','mobile-timers'),head=el('div','mobile-timers-head'),seg=el('div','mobile-segment');seg.setAttribute('role','tablist');
  for(const [id,label]of TIMER_TABS){const b=el('button','',label);b.type='button';b.setAttribute('role','tab');b.dataset.tab=id;
-  b.onclick=()=>{timerState.tab=id;for(const x of seg.children){const on=x.dataset.tab===id;x.classList.toggle('active',on);x.setAttribute('aria-selected',String(on))}gear.hidden=id!=='all';renderTimers()};seg.append(b)}
- const gear=el('button','mobile-icon-button');gear.type='button';gear.setAttribute('aria-label','Choose timers for All');
+  b.onclick=()=>{timerState.tab=id;for(const x of seg.children){const on=x.dataset.tab===id;x.classList.toggle('active',on);x.setAttribute('aria-selected',String(on))}gear.setAttribute('aria-label','Choose timers for '+label);renderTimers()};seg.append(b)}
+ const gear=el('button','mobile-icon-button');gear.type='button';gear.setAttribute('aria-haspopup','dialog');
  gear.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';gear.onclick=openTimerSettings;
  head.append(seg,gear);
  const card=el('article','card mobile-timers-card'),list=el('div','mobile-timers-list'),empty=el('p','mobile-timers-empty','Nothing to show here. Use the settings button to add timers.');
@@ -167,6 +278,8 @@ function addTimerSwitches(){
  timerState.root=root;timerState.list=list;timerState.rows.clear();
  seg.querySelector('[data-tab="all"]').click();
 }
+// Refresh immediately on entry without processing the full boss list in the background.
+addEventListener('hashchange',()=>{if(['#event-timers','#desktop-events'].includes(location.hash))renderTimers()});
 setInterval(()=>{if(!document.hidden&&(timerState.root?.offsetParent||homeViews.some(v=>v.list.offsetParent)))renderTimers()},1000);
 // A map reading whose respawn time has passed reads "CHECK MAP" on Windows (open the map in
 // game). On the phone that is not possible, so it says the boss is likely up.
@@ -405,7 +518,7 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
  const back=el('div','mobile-sheet-backdrop mobile-home-editor'),sheet=el('section','mobile-home-sheet mobile-layout-editor');
  sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Edit '+title);
  const head=el('div','mobile-home-sheet-head');
- const hint=groups.length?'Use the arrows to move blocks. Set two neighbouring blocks to Half to put them side by side.':'This view has no separate blocks to arrange.';
+ const hint=groups.length?'Use the switches to show or hide blocks and the arrows to move them. Set two neighbours to Half to place them side by side.':'This view has no separate blocks to arrange.';
  head.append(el('div','mobile-sheet-grip'),el('h2','','Edit '+title),el('p','mobile-home-hint',hint));
  if(home){
   const bannerBtn=el('button','mobile-banner-entry');bannerBtn.type='button';bannerBtn.innerHTML='<span class="mobile-banner-entry-icon" aria-hidden="true"></span><span><b>Home banner</b><small>Photo, position, look and animation</small></span><i aria-hidden="true">›</i>';
@@ -422,21 +535,19 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
    const {items}=group;
    items.forEach((item,i)=>{
     const row=el('div','mobile-home-row'),name=el('span','',item.label);
-    const changed=move=>{save(group,move);resetBtn.disabled=false;draw(item)};
+    const changed=action=>{save(group,action,item);resetBtn.disabled=false;draw(item)};
     const wide=!item.half,size=el('button','mobile-size');size.type='button';
     size.innerHTML=sizeIcon(wide)+'<b>'+(wide?'Full':'Half')+'</b>';
     size.setAttribute('aria-label',item.label+': '+(wide?'full width, tap for half':'half width, tap for full'));
     size.setAttribute('aria-pressed',String(item.half));
-    size.onclick=()=>{item.half=!item.half;changed(false)};
+    size.onclick=()=>{item.half=!item.half;changed('size')};
     const up=el('button','mobile-arrow','↑'),down=el('button','mobile-arrow','↓');up.type=down.type='button';
     up.setAttribute('aria-label','Move '+item.label+' up');down.setAttribute('aria-label','Move '+item.label+' down');
     up.disabled=i===0;down.disabled=i===items.length-1;
-    const move=d=>{[items[i],items[i+d]]=[items[i+d],items[i]];changed(true)};
+    const move=d=>{[items[i],items[i+d]]=[items[i+d],items[i]];changed('order')};
     up.onclick=()=>move(-1);down.onclick=()=>move(1);
-    if(home){
-     const sw=el('input');sw.type='checkbox';sw.className='app-switch';sw.checked=!item.hidden;sw.setAttribute('aria-label','Show '+item.label);
-     sw.onchange=()=>{item.hidden=!sw.checked;changed(false)};row.append(sw);row.classList.toggle('is-off',item.hidden);
-    }
+    const sw=el('input');sw.type='checkbox';sw.className='app-switch';sw.checked=!item.hidden;sw.setAttribute('aria-label','Show '+item.label);
+    sw.onchange=()=>{item.hidden=!sw.checked;changed('visibility')};row.append(sw);row.classList.toggle('is-off',item.hidden);
     row.classList.toggle('is-selected',item===selected);row.append(name,size,up,down);list.append(row);
    });
   }
@@ -445,7 +556,7 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
  };
  const close=()=>{back.remove();sheet.remove();document.removeEventListener('keydown',esc);removeEventListener('hashchange',close)};
  const esc=e=>{if(e.key==='Escape'&&!$('.mobile-confirm'))close()};
- resetBtn.onclick=()=>confirmBox('Reset '+title+' layout?','Restore the original order and widths on this page?','Reset',()=>{
+ resetBtn.onclick=()=>confirmBox('Reset '+title+' layout?','Restore the original order, widths and visibility for '+title+'?','Reset',()=>{
   reset();close();if(home)openHomeEditor();else window.XianMobile.editPage();
  });
  done.onclick=back.onclick=close;document.addEventListener('keydown',esc);addEventListener('hashchange',close);

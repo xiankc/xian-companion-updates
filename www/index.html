@@ -4559,6 +4559,7 @@ function renderBosses(){if(!bossTable)return;if(bossTable.contains(document.acti
 }
 function alertId(b){return ALERT_ITEM_DEFS.find(d=>d.kind==='boss'&&d.name===b.name)?.id||'catalog:'+b.id}
 function isBossSelected(b){return checked(alertId(b))}
+window.XianMobileBosses={get catalogue(){return catalogue},bossStatus,checked,holdSelection,shortCountdown};
 function age(at){const m=Math.max(0,Math.floor((Date.now()-at)/60000));return m<1?'Just now':m<60?m+' min ago':Math.floor(m/60)+'h '+m%60+'m ago'}
 function statusText(s){return s.status==='spawns'?shortCountdown(s.time-Date.now()):s.status==='alive'?'● Alive':s.status==='due'?'Due · refresh':s.status==='stale'?'Outdated':'No reading'}
 function renderBossesForce(){document.activeElement?.blur();renderBosses()}

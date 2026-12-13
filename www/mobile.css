@@ -206,10 +206,27 @@ html[data-mobile-app] .mobile-timers-list{display:grid}
 html[data-mobile-app] .mobile-timers-list .home-event-row{min-height:50px;border-bottom:1px solid rgba(255,255,255,.06)}
 html[data-mobile-app] .mobile-timers-list .home-event-row:last-child{border-bottom:0}
 html[data-mobile-app] .mobile-timers-empty{margin:14px 4px;color:#8a96a3;font-size:13px}
-html[data-mobile-app] .mobile-timer-picks{display:grid;gap:2px}
 html[data-mobile-app] .mobile-pick{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 4px;border-bottom:1px solid rgba(255,255,255,.05);color:#e8eef5;font-size:14px}
 html[data-mobile-app] .mobile-pick span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-mobile-app] .mobile-pick .event-mini-icon{width:26px;height:26px;border-radius:6px;object-fit:cover}
+/* Keep the search and Done controls in reach while the boss list scrolls. */
+html[data-mobile-app] .mobile-timer-dialog{min-width:0;max-height:min(78dvh,650px)}
+html[data-mobile-app] .mobile-timer-dialog:has(.mobile-timer-search){height:min(78dvh,650px)}
+html[data-mobile-app] .mobile-timer-picks{display:block;flex:1 1 auto;min-height:0;overscroll-behavior:contain}
+html[data-mobile-app] .mobile-timer-dialog .mobile-pick{min-height:48px;line-height:1.3}
+html[data-mobile-app] .mobile-timer-dialog .mobile-pick span{white-space:normal;overflow-wrap:anywhere}
+html[data-mobile-app] .mobile-timer-dialog .mobile-pick :is(.app-switch,img){flex:none}
+html[data-mobile-app] .mobile-timer-dialog [hidden]{display:none!important}
+html[data-mobile-app] .mobile-timer-dialog .mobile-pick-heading{margin:14px 4px 2px;color:#97b9d7;font-weight:600}
+html[data-mobile-app] .mobile-timer-dialog .mobile-pick-heading:first-child{margin-top:4px}
+html[data-mobile-app] .mobile-timer-search{width:100%;min-height:41px;border-radius:9px;padding:8px 12px;color:#eee;background:#1e1e1e;border:1px solid var(--mobile-line);font:inherit;font-size:14px}
+html[data-mobile-app] .mobile-timer-summary{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#aaa;margin:0 2px 4px;border-bottom:1px solid var(--mobile-line)}
+html[data-mobile-app] .mobile-timer-summary button{min-height:40px;padding:0 4px 0 12px;font-size:13px;font-weight:600;background:none;border:0;color:var(--mobile-link)}
+html[data-mobile-app] .mobile-timer-no-match{text-align:center;padding:18px 0}
+@media(max-height:500px){
+ html[data-mobile-app] .mobile-timer-dialog{max-height:calc(100dvh - 44px);padding-block:10px}
+ html[data-mobile-app] .mobile-timer-dialog .mobile-dialog-actions{margin-top:5px}
+}
 html[data-mobile-app] .mobile-timers-list .home-event-row{display:grid!important;grid-template-columns:28px minmax(0,1fr) auto 30px!important;align-items:center!important;column-gap:10px!important;padding:0 2px!important;background:none!important;border-left:0!important;border-radius:0!important;box-shadow:none!important}
 html[data-mobile-app] .mobile-timers-list .event-mini-icon{grid-column:1!important;grid-row:1!important;width:28px!important;height:28px!important;border-radius:7px;object-fit:cover}
 html[data-mobile-app] .mobile-timers-list .event-name{grid-column:2!important;grid-row:1!important;font-size:14px!important;font-weight:600;color:#e8eef5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -220,6 +237,9 @@ html[data-mobile-app] .mobile-timers-list .event-state{font-size:9.5px!important
 html[data-mobile-app] .mobile-timers-list .event-bell-toggle{grid-column:4!important;grid-row:1!important;width:30px!important;height:30px!important}
 html[data-mobile-app] #desktop-events .mobile-timers{display:block!important;grid-column:1/-1!important}
 html[data-mobile-app] #desktop-events .mobile-timers>*{grid-row:auto!important;grid-column:auto!important}
+html[data-mobile-app] #desktop-events .mobile-timer-row .event-name{display:block!important;white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+html[data-mobile-app] #desktop-events .mobile-timer-row .event-name[data-region]{padding-block:5px}
+html[data-mobile-app] #desktop-events .mobile-timer-row .event-name[data-region]::after{display:block;content:attr(data-region);margin-top:2px;color:#999;font-size:11px;font-weight:400}
 html[data-mobile-app] .mobile-timers-list .home-event-row.join-now{border-top:0!important;outline:0!important}
 html[data-mobile-app] .mobile-timers-list .home-event-row::before,html[data-mobile-app] .mobile-timers-list .home-event-row::after{display:none!important}
 html[data-mobile-app] #desktop-events>.desktop-events{display:none!important}
@@ -974,6 +994,8 @@ html[data-mobile-app] .mobile-layout-editor{top:auto;max-height:calc(100dvh - va
 html[data-mobile-app] .mobile-layout-editor .mobile-home-list{display:block;padding:4px 16px 8px}
 html[data-mobile-app] .mobile-layout-editor .mobile-home-row{min-height:56px;gap:8px}
 html[data-mobile-app] .mobile-layout-editor .mobile-home-row.is-selected>span{color:var(--mobile-link)}
+html[data-mobile-app] .mobile-layout-editor .mobile-home-row.is-off>span{color:#999}
+html[data-mobile-app] .mobile-layout-editor .mobile-home-row>span{-webkit-line-clamp:unset;padding-block:4px}
 html[data-mobile-app] .mobile-layout-editor .mobile-size,html[data-mobile-app] .mobile-layout-editor .mobile-arrow{height:40px;box-sizing:border-box;touch-action:manipulation}
 html[data-mobile-app] .mobile-layout-editor .mobile-size{width:78px;font-size:13px}
 html[data-mobile-app] .mobile-layout-editor .mobile-size[aria-pressed=true]{border-color:#37556d;background:#172735;color:var(--mobile-link)}
@@ -1008,6 +1030,8 @@ html[data-mobile-app] #market .market-hero-grid>#dailyFarmRecommendation[data-ph
 html[data-mobile-app][data-desktop-app] body .app main>section:is(#market,.section) [data-phone-width=half]:not(.map-expanded),
 html[data-mobile-app] #market .market-hero-grid>#dailyFarmRecommendation[data-phone-width=half]{grid-column:auto!important;overflow-wrap:anywhere}
 html[data-mobile-app] #market[data-phone-grid]>.footer{order:9999}
+/* Leave the original elements available to Edit and to background updates. */
+html[data-mobile-app][data-desktop-app] body .app main>section.section[id] [data-phone-width][data-phone-hidden]{display:none!important}
 html[data-mobile-app] #event-alerts [data-phone-grid] .app-table-group:not(:first-child){order:1000}
 html[data-mobile-app] #desktop-events [data-phone-grid],html[data-mobile-app] #event-alerts [data-phone-grid]{gap:6px!important}
 html[data-mobile-app] #desktop-events .mobile-timers-list [data-phone-width=half].mobile-timer-row{
@@ -1175,7 +1199,13 @@ html[data-mobile-app] #xian-armory-detail::before{content:"";position:absolute;t
 /* Page scrollbar: our own thin bar that stops above the bottom menu. */
 html[data-mobile-app],html[data-mobile-app] body{scrollbar-width:none!important}
 html[data-mobile-app]::-webkit-scrollbar,html[data-mobile-app] body::-webkit-scrollbar{display:none;width:0;height:0}
-.mobile-scroll-track{position:fixed;right:2px;top:calc(var(--mobile-status) + 6px);bottom:calc(var(--mobile-bar) + env(safe-area-inset-bottom) + 6px);width:4px;z-index:880;pointer-events:none;opacity:0;transition:opacity .35s ease}
+/* A narrow indicator for page, sheet and horizontal scrolling. Keep the native touch area. */
+html[data-mobile-app]{--mobile-scroll-width:2px}
+html[data-mobile-app][data-desktop-app] body :is(*,#ask-xian *)::-webkit-scrollbar{width:var(--mobile-scroll-width)!important;height:var(--mobile-scroll-width)!important;background:transparent!important}
+html[data-mobile-app][data-desktop-app] body :is(*,#ask-xian *)::-webkit-scrollbar-track{background:transparent!important}
+html[data-mobile-app][data-desktop-app] body :is(*,#ask-xian *)::-webkit-scrollbar-thumb{background:rgba(255,255,255,.32)!important;border:0!important;border-radius:2px!important}
+html[data-mobile-app][data-desktop-app] body :is(.mobile-sheet,.mobile-home-list,.mobile-dialog-body,.mobile-banner-body)::-webkit-scrollbar-track{margin-block:10px}
+.mobile-scroll-track{position:fixed;right:2px;top:calc(var(--mobile-status) + 6px);bottom:calc(var(--mobile-bar) + env(safe-area-inset-bottom) + 6px);width:var(--mobile-scroll-width);z-index:880;pointer-events:none;opacity:0;transition:opacity .35s ease}
 .mobile-scroll-track.show{opacity:1;transition-duration:.1s}
 .mobile-scroll-thumb{width:100%;border-radius:2px;background:rgba(255,255,255,.32);will-change:transform}
 html.mobile-tip-open .mobile-scroll-track{display:none}
@@ -1360,7 +1390,7 @@ html[data-mobile-app] :is(#xian-armory-detail,.mobile-alt-tip).mobile-grab::befo
 /* Timer icons: one soft tile, the size and corner of the bell beside them; boss portraits fill the tile.
    Bells: an active reminder shows a ringing bell and rings briefly when switched on. */
 html[data-mobile-app] .mobile-timers-list .event-mini-icon{box-sizing:border-box!important;padding:4px!important;border:1px solid rgba(123,184,234,.2)!important;border-radius:8px!important;background:rgba(66,153,225,.08)!important;background-clip:padding-box!important;object-fit:contain!important}
-html[data-mobile-app] .mobile-timers-list .mobile-timer-row[data-timer-id^="boss:"] .event-mini-icon{padding:0!important;object-fit:cover!important}
+html[data-mobile-app] .mobile-timers-list .mobile-timer-row:is([data-timer-id^="boss:"],[data-timer-id^="catalog:"]) .event-mini-icon{padding:0!important;object-fit:cover!important}
 html[data-mobile-app] .mobile-timers-list .event-bell-toggle[aria-pressed=true]>svg{display:none!important}
 html[data-mobile-app] .mobile-timers-list .event-bell-toggle[aria-pressed=true]::after{content:"";display:block;width:19px;height:19px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z' fill='black' fill-opacity='.25'/%3E%3Cpath d='M10 21h4M21.5 8c0-2.2-.7-4.1-1.9-5.6M2.5 8c0-2.2.7-4.1 1.9-5.6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z' fill='black' fill-opacity='.25'/%3E%3Cpath d='M10 21h4M21.5 8c0-2.2-.7-4.1-1.9-5.6M2.5 8c0-2.2.7-4.1 1.9-5.6'/%3E%3C/svg%3E") center/contain no-repeat;transform-origin:50% 10%}
 html[data-mobile-app] .mobile-timers-list .event-bell-toggle.xh-ring[aria-pressed=true]::after{animation:xh-bell-ring .7s cubic-bezier(.36,.07,.19,.97)}

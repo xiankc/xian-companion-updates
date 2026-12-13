@@ -56,7 +56,11 @@ function groupsFor(page){
   const overview=find(alt?'.mobile-alt .arm-overview':'.arm-views .arm-overview');
   const root=overview||(!alt&&find('.arm-views'));
   const order=['equipment','attributes','arcana','skills','equipped stigmas','daevanion','pet & wings','appearance','titles'];
-  const cards=all(root,':scope > article.arm-card').map(n=>block(n,text(n,'h2').toLowerCase(),text(n,'h2')));
+  const cards=all(root,':scope > article.arm-card').map(n=>{
+   // The shared profile renders "Pets & wings" before the mobile title is applied.
+   const label=n.id==='arm-overview-pets-wings'?'Pet & Wings':text(n,'h2');
+   return block(n,label.toLowerCase(),label);
+  });
   if(overview)cards.sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));
   add(root,overview?'overview':text(page,'.arm-tablist .active')||'details',cards);break;
  }
@@ -102,7 +106,9 @@ function read(id){
 // Restore the chosen widths and order, keeping newly available blocks at the end.
 function arrange(group,prefs){
  const saved=prefs[group.id],rank=new Map((Array.isArray(saved?.order)?saved.order:[]).map((key,i)=>[key,i]));
+ const hidden=new Set(Array.isArray(saved?.hidden)?saved.hidden:[]);
  for(const item of group.items){
+  if(item.hidden===undefined)item.hidden=hidden.has(item.key);
   const w=saved?.size?.[item.key];
   if(w==='half'||w==='full')item.half=w==='half';
  }
@@ -111,18 +117,19 @@ function arrange(group,prefs){
 
 // Let CSS place cards across desktop rows without moving elements between parents.
 const originals=new Map();
-function prepare(node,container=false){
+function prepare(node,container=false,hidden=false){
  if(originals.has(node))return;
  const grid=container&&!node.matches('section.section');
  const props=grid?['display','grid-template-columns','grid-template-areas','grid-column','grid-row','gap','align-items']:['grid-column','grid-row'];
+ if(hidden)props.push('display');
  const saved=props.map(k=>[k,node.style.getPropertyValue(k),node.style.getPropertyPriority(k)]);
  const manual=node.dataset.layoutManual;
- if(grid)node.dataset.layoutManual='true';
+ if(grid||hidden)node.dataset.layoutManual='true';
  for(const key of props)node.style.removeProperty(key);
  originals.set(node,()=>{
   for(const [k,v,priority]of saved)if(v)node.style.setProperty(k,v,priority);else node.style.removeProperty(k);
   if(manual===undefined)delete node.dataset.layoutManual;else node.dataset.layoutManual=manual;
-  node.removeAttribute('data-phone-grid');node.removeAttribute('data-phone-flat');node.removeAttribute('data-phone-width');
+  node.removeAttribute('data-phone-grid');node.removeAttribute('data-phone-flat');node.removeAttribute('data-phone-width');node.removeAttribute('data-phone-hidden');
   node.style.removeProperty('--phone-order');
  });
 }
@@ -139,9 +146,12 @@ function apply(prefs,groups){
   const {root,offset}=group;if(!roots.has(root))continue;
   prepare(root,true);root.dataset.phoneGrid='';
   arrange(group,prefs);
-  group.items.forEach(({node,half},i)=>{
+  group.items.forEach(({node,half,hidden},i)=>{
    for(let p=node.parentElement;p&&p!==root;p=p.parentElement){prepare(p,true);p.dataset.phoneFlat=''}
-   prepare(node);
+   prepare(node,false,hidden);
+   // Some desktop grids write display directly on the card. Restore it when shown again.
+   if(hidden&&node.style.display!=='none')node.style.setProperty('display','none','important');
+   node.toggleAttribute('data-phone-hidden',hidden);
    node.dataset.phoneWidth=half?'half':'full';
    node.style.setProperty('--phone-order',offset+i+1);
   });
@@ -178,16 +188,27 @@ addEventListener('hashchange',watch);watch();
 // Build the editor from the current view, without changing the route or the bottom menu.
 app.editPage=()=>{
  const id=current();if(id==='overview')return window.XianMobileEditHome();
- const page=document.getElementById(id),title=titles[id]||'Page';
- const groups=page?groupsFor(page):[],prefs=read(id);
+ const page=document.getElementById(id),timer=id==='desktop-events'?app.timerLayout():null;
+ const title=timer?'Timers · '+timer.title:titles[id]||'Page';
+ const groups=timer?[timer]:page?groupsFor(page):[],prefs=read(id);
  for(const group of groups)arrange(group,prefs);
- const save=(group,reordered)=>{
+ const save=(group,action,item)=>{
+  if(action==='visibility'&&timer){timer.toggle(item);return}
   const state=prefs[group.id]??={};
-  if(reordered)state.order=group.items.map(b=>b.key);
-  state.size={...state.size,...Object.fromEntries(group.items.map(b=>[b.key,b.half?'half':'full']))};
+  if(action==='order')state.order=group.items.map(b=>b.key);
+  if(action==='size')state.size={...state.size,[item.key]:item.half?'half':'full'};
+  if(action==='visibility'){
+   const hidden=new Set(Array.isArray(state.hidden)?state.hidden:[]);
+   if(item.hidden)hidden.add(item.key);else hidden.delete(item.key);
+   state.hidden=[...hidden];
+  }
   localStorage.setItem(prefix+id,JSON.stringify(prefs));watch();
  };
- const reset=()=>{localStorage.removeItem(prefix+id);watch();dispatchEvent(new Event('resize'))};
- app.openLayoutEditor({title,groups,save,reset,custom:!!Object.keys(prefs).length});
+ const reset=()=>{
+  if(timer){delete prefs[timer.id];timer.reset();localStorage.setItem(prefix+id,JSON.stringify(prefs))}
+  else localStorage.removeItem(prefix+id);
+  watch();dispatchEvent(new Event('resize'));
+ };
+ app.openLayoutEditor({title,groups,save,reset,custom:timer?!!prefs[timer.id]||timer.custom:!!Object.keys(prefs).length});
 };
 })();
