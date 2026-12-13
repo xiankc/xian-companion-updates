@@ -158,6 +158,8 @@ html[data-mobile-app] #map .at-tracker{position:static!important;width:auto!impo
 html[data-mobile-app] .section-head{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:8px!important}
 html[data-mobile-app] .section-head>div:first-child,html[data-mobile-app] .section-head h1,html[data-mobile-app] .section-head h2{width:auto!important;max-width:100%!important}
 html[data-mobile-app] .market-headline{display:flex!important;flex-wrap:wrap;gap:6px 10px;align-items:center}
+html[data-mobile-app] #market>.section-head .market-headline{justify-content:flex-start!important;justify-self:start!important;margin-inline:0!important;text-align:left!important;width:100%!important}
+html[data-mobile-app] #market .market-headline :is(#marketApiBadge,#marketLastRefresh){margin-left:0!important}
 html[data-mobile-app][data-desktop-app] body .app main>section:not(#overview)>.section-head{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
 
 /* Event alerts: one compact line per event; extra alert options wrap below */
@@ -736,7 +738,7 @@ html[data-mobile-app] #market #gatherMapCard.map-expanded{display:flex!important
 html[data-mobile-app] #market #gatherMapCard.map-expanded .app-gmap{flex:1;min-height:0;grid-template-rows:minmax(0,1fr) auto;gap:8px}
 html[data-mobile-app] #market #gatherMapCard.map-expanded .app-gmap-stage{height:auto}
 html[data-mobile-app] #market #gatherMapCard.map-expanded :is(.app-gmap-side,.gather-map-heading){display:none!important}
-html[data-mobile-app] #market #gatherMapCard.map-expanded .app-gmap-areas{display:block;color:var(--mobile-link);border:1px solid var(--mobile-line);border-radius:9px;background:#1b1b1b;min-height:38px;font-size:13px;font-weight:600}
+html[data-mobile-app] #market #gatherMapCard:is(.map-expanded,[data-phone-width=half]) .app-gmap-areas{display:block;color:var(--mobile-link);border:1px solid var(--mobile-line);border-radius:9px;background:#1b1b1b;min-height:38px;font-size:13px;font-weight:600}
 html[data-mobile-app].mobile-gmap-full,html[data-mobile-app].mobile-gmap-full body{overflow:hidden!important}
 html[data-mobile-app].mobile-gmap-full :is(.mobile-scroll-track,.mobile-back-top){display:none!important}
 html[data-mobile-app] .mobile-market-sheet{display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px}
@@ -965,6 +967,141 @@ html[data-mobile-app] #ask-xian.mobile-ask form.ask-compose{width:calc(100% - 24
 .mobile-more-order-row.is-hidden .mobile-more-order-name{text-decoration:line-through;text-decoration-color:#5f5f5f}
 /* More sheet: Settings and Check for updates have white icons, apart from the blue page icons. */
 .mobile-sheet-phone .mobile-sheet-row .mobile-tab-icon{color:#f0f0f0}
+html[data-mobile-app] .mobile-sheet-phone .mobile-sheet-svg{color:#fff}
+
+/* More > Edit. Use the same row controls as Edit Home, sized for a thumb. */
+html[data-mobile-app] .mobile-layout-editor{top:auto;max-height:calc(100dvh - var(--mobile-status) - var(--mobile-bar) - env(safe-area-inset-bottom) - 16px)}
+html[data-mobile-app] .mobile-layout-editor .mobile-home-list{display:block;padding:4px 16px 8px}
+html[data-mobile-app] .mobile-layout-editor .mobile-home-row{min-height:56px;gap:8px}
+html[data-mobile-app] .mobile-layout-editor .mobile-home-row.is-selected>span{color:var(--mobile-link)}
+html[data-mobile-app] .mobile-layout-editor .mobile-size,html[data-mobile-app] .mobile-layout-editor .mobile-arrow{height:40px;box-sizing:border-box;touch-action:manipulation}
+html[data-mobile-app] .mobile-layout-editor .mobile-size{width:78px;font-size:13px}
+html[data-mobile-app] .mobile-layout-editor .mobile-size[aria-pressed=true]{border-color:#37556d;background:#172735;color:var(--mobile-link)}
+html[data-mobile-app] .mobile-layout-editor .mobile-arrow{width:40px;font-size:20px}
+html[data-mobile-app] .mobile-layout-editor .mobile-pick-heading{margin:12px 0 4px;color:#939393;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+html[data-mobile-app] .mobile-layout-editor .mobile-home-reset:disabled{opacity:.45}
+html[data-mobile-app] .mobile-layout-editor .mobile-home-hint{color:#aaa}
+@media(max-width:375px){
+ html[data-mobile-app] .mobile-layout-editor .mobile-home-row{gap:5px}
+ html[data-mobile-app] .mobile-layout-editor .mobile-home-list{padding-inline:10px}
+ html[data-mobile-app] .mobile-layout-editor .mobile-size{width:65px;padding:0 4px}
+ html[data-mobile-app] .mobile-layout-editor .mobile-home-row>span{font-size:13px}
+}
+
+/* Keep headers above the ordered cards. A row is only flattened on a customised page. */
+html[data-mobile-app] body main .section[id] [data-phone-grid]:not([hidden]),
+html[data-mobile-app] body main #news[data-phone-grid]:not(.desktop-page-hidden),
+html[data-mobile-app] #character .arm-overview[data-phone-grid],
+html[data-mobile-app] #map .at-map-layout[data-phone-grid],
+html[data-mobile-app] #checklist [data-phone-grid]:not([hidden]),
+html[data-mobile-app] body main>section.section[data-phone-grid]:not(.desktop-page-hidden):not([hidden]){
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:none!important;
+ grid-auto-flow:row!important;gap:12px!important;align-items:start!important;min-width:0!important;
+}
+html[data-mobile-app] body main [data-phone-grid]>*:not([data-phone-width]){grid-column:1/-1!important;min-width:0}
+html[data-mobile-app][data-desktop-app] body .app main>section:is(#market,.section) [data-phone-flat]{display:contents!important}
+html[data-mobile-app][data-desktop-app] body .app main>section:is(#market,.section) [data-phone-width]:not(.map-expanded),
+html[data-mobile-app] #market .market-hero-grid>#dailyFarmRecommendation[data-phone-width]{
+ order:var(--phone-order)!important;grid-column:1/-1!important;grid-row:auto!important;
+ min-width:0!important;width:auto!important;max-width:100%!important;margin:0!important;align-self:start;
+}
+html[data-mobile-app][data-desktop-app] body .app main>section:is(#market,.section) [data-phone-width=half]:not(.map-expanded),
+html[data-mobile-app] #market .market-hero-grid>#dailyFarmRecommendation[data-phone-width=half]{grid-column:auto!important;overflow-wrap:anywhere}
+html[data-mobile-app] #market[data-phone-grid]>.footer{order:9999}
+html[data-mobile-app] #event-alerts [data-phone-grid] .app-table-group:not(:first-child){order:1000}
+html[data-mobile-app] #desktop-events [data-phone-grid],html[data-mobile-app] #event-alerts [data-phone-grid]{gap:6px!important}
+html[data-mobile-app] #desktop-events .mobile-timers-list [data-phone-width=half].mobile-timer-row{
+ grid-template-columns:28px minmax(0,1fr) 36px!important;grid-template-rows:auto auto;gap:4px!important;
+ padding:8px 4px!important;min-height:84px;border-radius:10px;align-self:stretch!important;
+}
+html[data-mobile-app] #desktop-events [data-phone-width=half] .event-name{grid-row:1!important;grid-column:1/-1!important;font-size:13px!important;white-space:normal!important;text-align:center}
+html[data-mobile-app] #desktop-events [data-phone-width=half] .event-mini-icon{grid-row:2!important}
+html[data-mobile-app] #desktop-events [data-phone-width=half] .event-bell-toggle{grid-row:2!important;grid-column:3!important}
+html[data-mobile-app] #desktop-events [data-phone-width=half] .event-timer-stack{grid-row:2!important;grid-column:2!important;align-items:center!important;font-size:11px!important;min-width:0!important}
+html[data-mobile-app] #desktop-events [data-phone-width=half] .event-timer-stack b{font-size:12px!important}
+html[data-mobile-app] #event-alerts [data-phone-width=half] .app-alert-title{flex-basis:100%!important}
+html[data-mobile-app] #event-alerts [data-phone-width=half] .app-alert-title strong{white-space:normal!important}
+html[data-mobile-app] #character .arm-overview [data-phone-width=half] :is(.arm-grid,.arm-stat-grid){grid-template-columns:minmax(0,1fr)!important}
+html[data-mobile-app] #character [data-phone-width=half] .arm-divine .arm-stat{grid-template-columns:minmax(0,1fr) auto!important;gap:6px!important;padding:8px!important}
+html[data-mobile-app] #character [data-phone-width=half] .arm-divine .arm-stat-icon{display:none!important}
+html[data-mobile-app] #character [data-phone-width=half] .arm-divine .arm-stat-text{grid-column:1/-1;grid-row:1}
+html[data-mobile-app] #character [data-phone-width=half] .arm-divine .arm-stat meter{max-width:100%}
+html[data-mobile-app] #character [data-phone-width=half] .mobile-arc-row,html[data-mobile-app] #character [data-phone-width=half] .mobile-set-head{flex-wrap:wrap}
+html[data-mobile-app] #character [data-phone-width=half] .mobile-arc-row>span{flex-basis:100%}
+html[data-mobile-app] #character [data-phone-width=half] .mobile-arc-head{flex-wrap:wrap;gap:6px}
+html[data-mobile-app] #character [data-phone-width=half] .mobile-sk>summary{grid-template-columns:minmax(0,1fr)!important}
+html[data-mobile-app] #checklist [data-phone-width=half] :is(.cl-task,.cl-line,.cl-task-main,header){display:flex!important;flex-wrap:wrap;gap:6px;min-width:0}
+html[data-mobile-app] #guides [data-phone-width=half] :is(.gd-road-row,.gd-boss-head,.gd-mech){grid-template-columns:minmax(0,1fr)!important;gap:5px;flex-wrap:wrap}
+html[data-mobile-app] #progress .goal[data-phone-width=half] .goal-top{flex-wrap:wrap;row-gap:4px}
+html[data-mobile-app] #news .news-toolbar[data-phone-width=half] :is(.news-toolbar-actions,.news-toolbar-title){flex-wrap:wrap}
+html[data-mobile-app] #desktop-bosses .app-boss-filters[data-phone-width=half]{grid-template-columns:minmax(0,1fr)}
+html[data-mobile-app] #desktop-bosses [data-phone-width=half] .app-map-filter{margin:0!important;padding:0!important}
+html[data-mobile-app] #desktop-bosses [data-phone-width=half] .app-boss-table-row{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:'title' 'status' 'meta'!important;gap:6px!important}
+html[data-mobile-app] #desktop-bosses [data-phone-width=half] .app-boss-table-row>:is(.app-boss-status,small){justify-self:start}
+html[data-mobile-app] #desktop-bosses [data-phone-width=half] .app-alert-title :is(strong,small){white-space:normal}
+html[data-mobile-app] #desktop-bosses [data-phone-width=half] .app-boss-table-row>.app-boss-actions{margin-left:0!important}
+html[data-mobile-app] #pets [data-phone-width=half] .at-tools{grid-template-columns:minmax(0,1fr)}
+html[data-mobile-app] #pets [data-phone-width=half] .at-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px}
+html[data-mobile-app] #pets [data-phone-width=half] .at-row>:first-child{grid-column:1/-1}
+html[data-mobile-app] #pets [data-phone-width=half] .at-name strong{white-space:normal}
+html[data-mobile-app][data-desktop-app] body .app main>section#map.at-hide-tracker [data-phone-grid]>[data-phone-width=half]:not(.map-expanded){grid-column:1/-1!important}
+html[data-mobile-app] #map.at-hide-tracker [data-phone-grid] .at-map-stage{order:-1!important}
+html[data-mobile-app] #map:not(.at-hide-tracker) [data-phone-width=half] :is(.at-worlds,.at-goals,.at-track-tools){flex-direction:column;align-items:stretch}
+html[data-mobile-app] #map:not(.at-hide-tracker) [data-phone-width=half] .at-goals>div{flex-wrap:wrap}
+html[data-mobile-app] #map:not(.at-hide-tracker) [data-phone-width=half] .at-track-tools :is(input,select){width:100%;max-width:100%;min-height:36px}
+html[data-mobile-app] #map:not(.at-hide-tracker) [data-phone-width=half] :is(.at-chips,nav){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-mobile-app] #map:not(.at-hide-tracker) [data-phone-width=half] .at-marker-settings{max-width:100%}
+html[data-mobile-app] body main .section [data-phone-width=half]:not(.map-expanded,.at-map-stage,.app-alert-table-row){
+ overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#434343 transparent;
+}
+html[data-mobile-app] body main .section .card[data-phone-width=half]{padding:10px!important}
+
+/* Compact Gathering & Market cards, with the full map still available in one tap. */
+html[data-mobile-app] #market #dailyFarmRecommendation.app-gather-has-board[data-phone-width=half],
+html[data-mobile-app] #market #gatherMapCard.app-gmap-ready[data-phone-width=half]:not(.map-expanded),
+html[data-mobile-app] #market .card[data-phone-width=half]{padding:10px!important}
+html[data-mobile-app] #market .market-scope[data-phone-width=half] .odyle-options,
+html[data-mobile-app] #market .market-toolbar[data-phone-width=half] .market-toolbar-actions,
+html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-stats,
+html[data-mobile-app] #market .grade-market-card[data-phone-width=half] .grade-tables-grid{grid-template-columns:minmax(0,1fr)!important;width:100%!important}
+html[data-mobile-app] #market [data-phone-width=half] #worldQuoteEditor:not([hidden]){grid-template-columns:minmax(0,1fr)!important;padding:6px}
+html[data-mobile-app] #market .farm-card[data-phone-width=half] :is(header,.farm-actions,.farm-picker){flex-wrap:wrap!important}
+html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-picker{display:grid!important;grid-template-columns:minmax(0,1fr);gap:4px}
+html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-picker select{width:100%}
+html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-compare{overflow-x:auto}
+html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-compare table{min-width:295px}
+html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table :is(table,thead,tbody,tfoot){display:block;width:100%}
+html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table tr{display:grid;grid-template-columns:42% 58%;border-bottom:1px solid var(--mobile-line)}
+html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table :is(th,td){width:auto;border:none;padding:5px 0}
+html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table th:first-child{grid-column:1/-1}
+html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table thead th:first-child{display:none}
+html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table :nth-child(2){text-align:left}
+html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table thead th{font-size:9px!important;letter-spacing:0!important}
+html[data-mobile-app] #market [data-phone-width=half] .app-gather-pick{padding:10px;gap:8px}
+html[data-mobile-app] #market [data-phone-width=half] .app-gather-ident{gap:5px}
+html[data-mobile-app] #market [data-phone-width=half] .app-gather-ident img{width:25px!important;height:25px!important;flex-basis:25px!important}
+html[data-mobile-app] #market [data-phone-width=half] .app-gather-name{font-size:13px}
+html[data-mobile-app] #market [data-phone-width=half] .app-gather-value strong{font-size:20px}
+html[data-mobile-app] #market #gatherMapCard[data-phone-width=half]:not(.map-expanded) .gather-map-controls{display:grid!important;grid-template-columns:minmax(0,1fr) 36px}
+html[data-mobile-app] #market #gatherMapCard[data-phone-width=half]:not(.map-expanded) #mapResourceTrigger{font-size:12px;padding:0 6px!important;gap:4px}
+html[data-mobile-app] #market #gatherMapCard[data-phone-width=half]:not(.map-expanded) #mapResourceTriggerIcon{display:none}
+html[data-mobile-app] #market #gatherMapCard[data-phone-width=half]:not(.map-expanded) #expandGatherMap{width:36px!important}
+html[data-mobile-app] #market [data-phone-width=half]:not(.map-expanded) .app-gmap-tools{top:5px;left:5px;gap:4px}
+html[data-mobile-app] #market [data-phone-width=half]:not(.map-expanded) .app-gmap-chip{padding:0 7px}
+html[data-mobile-app] #market [data-phone-width=half]:not(.map-expanded) .app-gmap-chip span{display:none}
+html[data-mobile-app] #market [data-phone-width=half]:not(.map-expanded) .app-gmap-seg button{padding:0 6px}
+html[data-mobile-app] #market [data-phone-width=half]:not(.map-expanded) .app-gmap-zoom{bottom:18px;left:5px}
+html[data-mobile-app] #market [data-phone-width=half] .app-gmap-side{display:none}
+html[data-mobile-app] #market [data-phone-width=half]:not(.map-expanded) .app-gmap-stage{height:405px}
+html[data-mobile-app] #market [data-phone-width=half]:not(.map-expanded) .app-gmap-chip[aria-pressed=true]{background:#1b3347}
+html[data-mobile-app] #market [data-phone-width=half] .farm-rank-row{grid-template-columns:minmax(0,1fr)!important;gap:8px!important;padding:8px!important}
+html[data-mobile-app] #market [data-phone-width=half] .farm-rank-row .farm-rank-metric{grid-row:auto!important;grid-column:1/-1!important}
+html[data-mobile-app] #market [data-phone-width=half] .farm-rank-material{padding-left:0;flex-wrap:wrap}
+html[data-mobile-app] #market [data-phone-width=half] .farm-rank-number{display:none}
+html[data-mobile-app] #market [data-phone-width=half] .grade-price-panel{padding:6px!important}
+html[data-mobile-app] #market [data-phone-width=half] .grade-price-row{flex-wrap:wrap;gap:4px!important;border-bottom:1px solid #252525!important}
+html[data-mobile-app] #market [data-phone-width=half] .grade-price-row .grade-item-name{flex:1 0 100%;gap:6px!important}
+html[data-mobile-app] #market [data-phone-width=half] .grade-price-row>b{padding-left:40px;align-items:flex-start!important}
 
 /* Character page (phone). */
 /* Top row: when the profile was checked, with banner and refresh buttons. */

@@ -126,6 +126,10 @@ function renderSheet(){
  const settings=document.getElementById('openSettings');
  const bottom=el('div','mobile-sheet-list mobile-sheet-phone');
  if(settings&&visible(settings))bottom.append(row('Settings','url("assets/menu/settings.svg")',()=>{closeSheet();settings.click()}));
+ const pencil=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ pencil.setAttribute('viewBox','0 0 24 24');pencil.setAttribute('aria-hidden','true');
+ pencil.innerHTML='<path d="M13 6 18 11M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+ bottom.append(row('Edit',pencil,()=>{closeSheet();window.XianMobile.editPage()}));
  bottom.append(row('Check for updates','url("assets/menu/activity.svg")',()=>{closeSheet();checkForUpdate(true)},'V'+cfg.appVersion));
  sheet.append(list,bottom);
 }
@@ -151,7 +155,10 @@ function phoneSettings(){
   item('Test notification','Kashapa · in 5 sec','url("assets/menu/calendar-clock.svg")',testNotification));
 }
 {const dlg=document.getElementById('hubSettingsDialog');if(dlg)new MutationObserver(()=>{if(dlg.open)phoneSettings()}).observe(dlg,{attributes:true,attributeFilter:['open']})}
-function openSheet(){renderSheet();updateNewsBadges();sheet.hidden=backdrop.hidden=false;requestAnimationFrame(()=>sheet.classList.add('open'));markActive()}
+function openSheet(){
+ document.querySelector('.mobile-layout-editor')?.dispatchEvent(new Event('mobile-close'));
+ renderSheet();updateNewsBadges();sheet.hidden=backdrop.hidden=false;requestAnimationFrame(()=>sheet.classList.add('open'));markActive();
+}
 function closeSheet(){if(sheet.hidden)return;sheet.classList.remove('open');sheet.hidden=backdrop.hidden=true;markActive()}
 backdrop.addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeDialog()}});
@@ -236,7 +243,7 @@ function openMenuEditor(){
  // Two parts: the four bottom tabs, and the order of the pages in More.
  const seg=el('div','mobile-seg');seg.setAttribute('role','tablist');let part='bar';
  const segBtn=(id,label)=>{const b=el('button','mobile-seg-btn',label);b.type='button';b.setAttribute('role','tab');b.onclick=()=>{part=id;for(const x of seg.children)x.setAttribute('aria-selected',String(x===b));hint.textContent=id==='bar'?barHint:moreHint;draw()};seg.append(b);return b};
- const hint=head.querySelector('.mobile-home-hint'),barHint=hint.textContent,moreHint='Put the pages in the More menu in the order you like, and tap the eye to hide one. Settings and Check for updates stay at the bottom.';
+ const hint=head.querySelector('.mobile-home-hint'),barHint=hint.textContent,moreHint='Put the pages in the More menu in the order you like, and tap the eye to hide one. Settings, Edit and Check for updates stay at the bottom.';
  segBtn('bar','Bottom menu').setAttribute('aria-selected','true');segBtn('more','More menu').setAttribute('aria-selected','false');
  head.append(seg);
  const foot=el('div','mobile-home-foot'),reset=el('button','mobile-text-button mobile-home-reset','Reset menu'),done=el('button','mobile-done','Done');reset.type=done.type='button';foot.append(reset,done);

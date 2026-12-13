@@ -34,6 +34,7 @@
  const wrap=node('div','app-gmap'),stage=node('div','app-gmap-stage'),canvas=node('canvas'),ctx=canvas.getContext('2d');
  const tools=node('div','app-gmap-tools');
  const labelsBtn=node('button','app-gmap-chip');labelsBtn.type='button';labelsBtn.innerHTML=icon('M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z')+'<span>Area names</span>';
+ labelsBtn.setAttribute('aria-label','Area names');
  const style=node('div','app-gmap-seg');style.setAttribute('role','group');style.setAttribute('aria-label','Pin style');
  const iconsBtn=node('button',undefined,'Icons'),dotsBtn=node('button',undefined,'Dots');iconsBtn.type=dotsBtn.type='button';style.append(iconsBtn,dotsBtn);tools.append(labelsBtn,style);
  const zoomBox=node('div','app-gmap-zoom');const zin=node('button'),zout=node('button'),zfit=node('button');
@@ -104,7 +105,10 @@
    else{ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=view.z>2?3:0;ctx.drawImage(pinImg,x-pin/2,y-pin/2,pin,pin);ctx.shadowBlur=0}}
   ctx.globalAlpha=1;
   if(pref.labels){ctx.font='700 '+(view.z>3?12:11)+'px Inter,"Segoe UI",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
-   const hot=new Set(areas.map(a=>a.region)),boxes=[],order=[...(picked?[picked.region]:[]),...areas.map(a=>a.region),...world.regions.filter(r=>!hot.has(r))];for(const r of new Set(order)){if(r.rank!==1||!r.label)continue;const lit=hot.has(r);if(!lit&&view.z<3.2)continue;const [x,y]=toScreen(r.label);if(x<-80||y<-20||x>w+80||y>h+20)continue;const t=r.name.toUpperCase();const tw=ctx.measureText(t).width/2+4,box=[x-tw,y-9,x+tw,y+9];if(boxes.some(o=>box[0]<o[2]&&box[2]>o[0]&&box[1]<o[3]&&box[3]>o[1]))continue;boxes.push(box);
+   const hot=new Set(areas.map(a=>a.region)),boxes=[],order=[...(picked?[picked.region]:[]),...areas.map(a=>a.region),...world.regions.filter(r=>!hot.has(r))];for(const r of new Set(order)){if(r.rank!==1||!r.label)continue;const lit=hot.has(r);if(!lit&&view.z<3.2)continue;const [x,y]=toScreen(r.label);if(x<-80||y<-20||x>w+80||y>h+20)continue;const t=r.name.toUpperCase();const tw=ctx.measureText(t).width/2+4,box=[x-tw,y-9,x+tw,y+9];
+    // In a half-width map, omit labels that would be cut off at the edges.
+    if(w<220&&(box[0]<0||box[2]>w))continue;
+    if(boxes.some(o=>box[0]<o[2]&&box[2]>o[0]&&box[1]<o[3]&&box[3]>o[1]))continue;boxes.push(box);
     ctx.lineWidth=3.2;ctx.strokeStyle='rgba(12,12,12,.9)';ctx.strokeText(t,x,y);ctx.fillStyle=picked?.region===r?'#8cc8ff':lit?'#ffffff':'rgba(235,235,235,.72)';ctx.fillText(t,x,y)}}}
  // Area taps zoom to the match and bring the map back into view.
  function renderList(){list.replaceChildren();const top=areas[0]?.count||1,shown=showAll?areas:areas.slice(0,9);

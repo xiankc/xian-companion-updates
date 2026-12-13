@@ -391,40 +391,68 @@ const homeLabels={'charged-energy':'Charged Energy','basic-energy':'Odyle Energy
 const homeLabel=n=>homeLabels[homeKey(n)]||n.querySelector('.stat-label,.card-title,h3')?.textContent.trim().replace(/\s+/g,' ')||homeKey(n);
 const sizeIcon=wide=>'<svg viewBox="0 0 24 16" aria-hidden="true">'+(wide?'<rect x="2" y="3" width="20" height="10" rx="2"/>':'<rect x="2" y="3" width="9" height="10" rx="2"/><rect x="13" y="3" width="9" height="10" rx="2" class="ghost"/>')+'</svg>';
 function openHomeEditor(){
- if($('.mobile-home-editor'))return;
- if(!$('#overview')?.classList.contains('active'))window.XianMobile?.go?.('overview');
- const back=el('div','mobile-sheet-backdrop mobile-home-editor'),sheet=el('section','mobile-home-sheet');sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Edit Home');
- const head=el('div','mobile-home-sheet-head');head.append(el('div','mobile-sheet-grip'),el('h2','','Edit Home'),el('p','mobile-home-hint','Switch cards on or off, move them with the arrows, and pick half or full width.'));
- const bannerBtn=el('button','mobile-banner-entry');bannerBtn.type='button';bannerBtn.innerHTML='<span class="mobile-banner-entry-icon" aria-hidden="true"></span><span><b>Home banner</b><small>Photo, position, look and animation</small></span><i aria-hidden="true">›</i>';
- bannerBtn.onclick=()=>{close();openBannerEditor()};head.append(bannerBtn);
- const list=el('div','mobile-home-list');
- const foot=el('div','mobile-home-foot');const reset=el('button','mobile-text-button mobile-home-reset','Reset layout');reset.type='button';const done=el('button','mobile-done','Done');done.type='button';foot.append(reset,done);
- sheet.append(head,list,foot);document.body.append(back,sheet);
- const byKey=new Map(homeItems().map(n=>[homeKey(n),n]));
- const save=(order,hidden,size)=>{localStorage.setItem(HOME_KEY,JSON.stringify({order,hidden,size}));draw()};
- const draw=()=>{
-  const state=readHome(),order=applyHome(),top=list.scrollTop;list.replaceChildren();
-  order.forEach((k,i)=>{
-   const node=byKey.get(k);if(!node)return;
-   const row=el('div','mobile-home-row'),name=el('span','',homeLabel(node));
-   const wide=homeWide(k,state.size),size=el('button','mobile-size');size.type='button';size.innerHTML=sizeIcon(wide)+'<b>'+(wide?'Full':'Half')+'</b>';
-   size.setAttribute('aria-label',name.textContent+': '+(wide?'full width, tap for half':'half width, tap for full'));
-   size.onclick=()=>save(order,state.hidden,{...state.size,[k]:wide?'half':'full'});
-   const up=el('button','mobile-arrow','↑'),down=el('button','mobile-arrow','↓');up.type=down.type='button';
-   up.setAttribute('aria-label','Move '+name.textContent+' up');down.setAttribute('aria-label','Move '+name.textContent+' down');up.disabled=i===0;down.disabled=i===order.length-1;
-   const move=d=>{const o=[...order];[o[i],o[i+d]]=[o[i+d],o[i]];save(o,state.hidden,state.size)};up.onclick=()=>move(-1);down.onclick=()=>move(1);
-   const sw=el('input');sw.type='checkbox';sw.className='app-switch';sw.checked=!state.hidden.includes(k);sw.setAttribute('aria-label','Show '+name.textContent);
-   sw.onchange=()=>save(order,sw.checked?state.hidden.filter(x=>x!==k):[...state.hidden,k],state.size);
-   row.classList.toggle('is-off',!sw.checked);row.append(sw,name,size,up,down);list.append(row);
-  });
-  list.scrollTop=top;
- };
- draw();
- const close=()=>{back.remove();sheet.remove();document.removeEventListener('keydown',esc)};const esc=e=>{if(e.key==='Escape'&&!$('.mobile-confirm'))close()};
- reset.onclick=()=>confirmBox('Reset Home layout?','All cards come back in their original order and width. This cannot be undone.','Reset',()=>{localStorage.removeItem(HOME_KEY);draw()});
- done.onclick=close;back.onclick=close;document.addEventListener('keydown',esc);
- sheet.dataset.mobileClosable='';sheet.addEventListener('mobile-close',close);window.XianMobile?.swipeToClose?.(sheet,close,head);
+ if(location.hash&&location.hash!=='#overview'){addEventListener('hashchange',openHomeEditor,{once:true});window.XianMobile.go('overview');return}
+ const state=readHome(),nodes=new Map(homeItems().map(n=>[homeKey(n),n]));
+ const items=applyHome().filter(k=>nodes.has(k)).map(key=>({key,label:homeLabel(nodes.get(key)),half:!homeWide(key,state.size),hidden:state.hidden.includes(key)}));
+ openLayoutEditor({home:true,title:'Home',groups:[{items}],custom:true,
+  save:()=>{localStorage.setItem(HOME_KEY,JSON.stringify({order:items.map(x=>x.key),hidden:items.filter(x=>x.hidden).map(x=>x.key),size:Object.fromEntries(items.map(x=>[x.key,x.half?'half':'full']))}));applyHome()},
+  reset:()=>{localStorage.removeItem(HOME_KEY);applyHome()}
+ });
 }
+// One editor for Home and the current page. Two adjacent Half blocks share a row.
+function openLayoutEditor({home=false,title,groups,custom,save,reset}){
+ if($('.mobile-home-editor'))return;
+ const back=el('div','mobile-sheet-backdrop mobile-home-editor'),sheet=el('section','mobile-home-sheet mobile-layout-editor');
+ sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Edit '+title);
+ const head=el('div','mobile-home-sheet-head');
+ const hint=groups.length?'Use the arrows to move blocks. Set two neighbouring blocks to Half to put them side by side.':'This view has no separate blocks to arrange.';
+ head.append(el('div','mobile-sheet-grip'),el('h2','','Edit '+title),el('p','mobile-home-hint',hint));
+ if(home){
+  const bannerBtn=el('button','mobile-banner-entry');bannerBtn.type='button';bannerBtn.innerHTML='<span class="mobile-banner-entry-icon" aria-hidden="true"></span><span><b>Home banner</b><small>Photo, position, look and animation</small></span><i aria-hidden="true">›</i>';
+  bannerBtn.onclick=()=>{close();openBannerEditor()};head.append(bannerBtn);
+ }
+ const list=el('div','mobile-home-list'),foot=el('div','mobile-home-foot');
+ const resetBtn=el('button','mobile-text-button mobile-home-reset','Reset layout'),done=el('button','mobile-done','Done');
+ resetBtn.type=done.type='button';resetBtn.disabled=!custom;foot.append(resetBtn,done);
+ sheet.append(head,list,foot);document.body.append(back,sheet);
+ const draw=selected=>{
+  const top=list.scrollTop;list.replaceChildren();
+  for(const group of groups){
+   if(group.label)list.append(el('h3','mobile-pick-heading',group.label));
+   const {items}=group;
+   items.forEach((item,i)=>{
+    const row=el('div','mobile-home-row'),name=el('span','',item.label);
+    const changed=move=>{save(group,move);resetBtn.disabled=false;draw(item)};
+    const wide=!item.half,size=el('button','mobile-size');size.type='button';
+    size.innerHTML=sizeIcon(wide)+'<b>'+(wide?'Full':'Half')+'</b>';
+    size.setAttribute('aria-label',item.label+': '+(wide?'full width, tap for half':'half width, tap for full'));
+    size.setAttribute('aria-pressed',String(item.half));
+    size.onclick=()=>{item.half=!item.half;changed(false)};
+    const up=el('button','mobile-arrow','↑'),down=el('button','mobile-arrow','↓');up.type=down.type='button';
+    up.setAttribute('aria-label','Move '+item.label+' up');down.setAttribute('aria-label','Move '+item.label+' down');
+    up.disabled=i===0;down.disabled=i===items.length-1;
+    const move=d=>{[items[i],items[i+d]]=[items[i+d],items[i]];changed(true)};
+    up.onclick=()=>move(-1);down.onclick=()=>move(1);
+    if(home){
+     const sw=el('input');sw.type='checkbox';sw.className='app-switch';sw.checked=!item.hidden;sw.setAttribute('aria-label','Show '+item.label);
+     sw.onchange=()=>{item.hidden=!sw.checked;changed(false)};row.append(sw);row.classList.toggle('is-off',item.hidden);
+    }
+    row.classList.toggle('is-selected',item===selected);row.append(name,size,up,down);list.append(row);
+   });
+  }
+  list.scrollTop=top;
+  list.querySelector('.is-selected')?.scrollIntoView({block:'nearest',behavior:'instant'});
+ };
+ const close=()=>{back.remove();sheet.remove();document.removeEventListener('keydown',esc);removeEventListener('hashchange',close)};
+ const esc=e=>{if(e.key==='Escape'&&!$('.mobile-confirm'))close()};
+ resetBtn.onclick=()=>confirmBox('Reset '+title+' layout?','Restore the original order and widths on this page?','Reset',()=>{
+  reset();close();if(home)openHomeEditor();else window.XianMobile.editPage();
+ });
+ done.onclick=back.onclick=close;document.addEventListener('keydown',esc);addEventListener('hashchange',close);
+ sheet.dataset.mobileClosable='';sheet.addEventListener('mobile-close',close);window.XianMobile.swipeToClose(sheet,close,head);
+ draw();
+}
+window.XianMobile.openLayoutEditor=openLayoutEditor;
 /* Small confirm dialog for actions that cannot be undone. */
 function confirmBox(title,text,label,run){
  const back=el('div','mobile-dialog-backdrop mobile-confirm'),box=el('div','mobile-dialog');box.setAttribute('role','alertdialog');
