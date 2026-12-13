@@ -266,13 +266,15 @@ function setupChecklistResets(){
  new MutationObserver(()=>{clearInterval(timer);if(dlg.open){place();fill();timer=setInterval(fill,1000)}}).observe(dlg,{attributes:true,attributeFilter:['open']});
 }
 
-// Home uses the same three ranked routes, images and prices as Gathering & Market.
+// One set of ranked routes, images and prices for Home and Gathering & Market.
 function mountGatherPicks(){
- const card=$('#homeGatherRecommendation'),source=$('#dailyFarmRecommendation .top-three-picks');
- if(!card||!source||$('.app-gather-board',card))return;
- const board=el('div','app-gather-board'),grid=el('div','app-gather-board-grid');
- board.append(el('div','app-gather-board-title',"Today's gathering picks"),grid);
- card.append(board);card.classList.add('app-gather-has-board');
+ const source=$('#dailyFarmRecommendation .top-three-picks');if(!source)return;
+ const grids=$$('#homeGatherRecommendation,#dailyFarmRecommendation').map(card=>{
+  const board=el('div','app-gather-board'),grid=el('div','app-gather-board-grid');
+  board.append(el('div','app-gather-board-title',"Today's gathering picks"),grid);
+  card.append(board);card.classList.add('app-gather-has-board');
+  return grid;
+ });
  // Compare displayed net amounts with the same K/M/B rounding as desktop.
  const amount=value=>{
   const m=value.replaceAll(',','').match(/^([\d.]+)\s*([KMB])?/);
@@ -291,14 +293,19 @@ function mountGatherPicks(){
   }).filter(p=>p.family&&p.name&&p.name!=='—'&&amount(p.value)>0);
   const waiting=$('#homeGatherName').textContent.trim(),sig=JSON.stringify(picks.length?picks:waiting);
   if(sig===last)return;
-  last=sig;grid.replaceChildren();
-  if(!picks.length){grid.append(el('span','app-gather-wait',waiting||'Waiting for prices'));return}
+  last=sig;
+  for(const grid of grids)grid.replaceChildren();
+  if(!picks.length){for(const grid of grids)grid.append(el('span','app-gather-wait',waiting||'Waiting for prices'));return}
   const top=amount(picks[0].value);
-  picks.forEach((p,i)=>{
+  for(const grid of grids)picks.forEach((p,i)=>{
    const tile=el('a','app-gather-pick'+(i?'':' is-top')),ident=el('div','app-gather-ident'),img=el('img');
    tile.href='#market';tile.setAttribute('aria-label',p.rank+' · '+p.name+' · '+p.value+' Kinah net per 1,000 gathers · Show on map');
    // Use the market button to select the material and scroll once its page is visible.
-   tile.onclick=()=>addEventListener('hashchange',()=>{if(location.hash==='#market')document.getElementById(p.id)?.click()},{once:true});
+   tile.onclick=e=>{
+    const show=()=>document.getElementById(p.id)?.click();
+    if(grid.closest('#market')){e.preventDefault();show()}
+    else addEventListener('hashchange',()=>{if(location.hash==='#market')show()},{once:true});
+   };
    img.alt='';img.loading='lazy';
    if(p.asset&&/^https?:/i.test(p.icon))img.onerror=()=>{img.onerror=null;img.src='assets/icons/'+p.asset+'.png'};
    img.src=p.icon;ident.append(img,el('b','app-gather-name',p.name));

@@ -19,6 +19,9 @@ const bridge=new EventTarget();
 bridge.postMessage=()=>{};
 bridge.deliver=data=>bridge.dispatchEvent(new MessageEvent('message',{data}));
 window.XianMobileBridge=bridge;
+// Farm sessions reuse the PC widget. mobile-private.js connects it after pairing.
+window.XianFarmBridge=new EventTarget();
+window.XianFarmBridge.postMessage=()=>{};
 // Daeva Assistant stand-in for the Windows bridge (ask-xian.js prefers it). mobile-private.js
 // answers it; messages sent before that script runs wait in the queue.
 const ask=new EventTarget();ask.queue=[];
@@ -43,6 +46,16 @@ const pageFetch=window.fetch.bind(window);
 // character pages; the phone does the same here. These pages need no login, and the
 // native HTTP layer (CapacitorHttp) makes the requests, so no website sits in between.
 const external=url=>cfg.extProxy?cfg.extProxy+url.replace(/^https:\/\//,''):url;
+// Match the Windows market feed. The normal market-api.php request is the Bakarma fallback.
+function marketFeed(url){
+ if(typeof url!=='string'||!url.startsWith('market-api.php?worldFeed='))return null;
+ const query=new URLSearchParams(url.slice(url.indexOf('?')+1)),part=query.get('worldFeed');
+ const api='https://aion2.exchange/api/',server=Number(query.get('server'));
+ if(part==='servers')return external(api+'servers');
+ if(part==='items'&&Number.isInteger(server)&&server>0&&server<=2147483647)
+  return external(api+'items?section=materials&category=53&limit=1000&server='+server);
+ return null;
+}
 const readJson=async url=>{const r=await pageFetch(external(url),{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
 const armories=new Map();
 const ARMORY_ROOT='https://aion2.plaync.com/api/character/';
@@ -102,6 +115,7 @@ Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,enumer
  imageSrc.set.call(this,v)}});
 window.fetch=(input,init)=>{
  {const p=armoryPath(input);if(p)return armoryResponse(p)}
+ const feed=marketFeed(input);if(feed)return pageFetch(feed,init);
  if(relativeApi(input))input=toServer(input);
  else if(input instanceof Request){const u=new URL(input.url);if(u.origin===location.origin&&relativeApi(u.pathname.slice(1)+u.search))input=new Request(toServer(u.pathname.slice(1)+u.search),input)}
  return pageFetch(input,init);

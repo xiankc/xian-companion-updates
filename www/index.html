@@ -1155,7 +1155,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
 @media(max-width:900px){.extra-sync-grid{grid-template-columns:1fr}}
 .hero-abyss{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:12px}.hero-abyss img{object-fit:contain}.hero-abyss b{display:block;color:#ecd5a5;font-size:14px}.hero-abyss span{display:block;font-size:9px}.hero-abyss-stats{display:grid;gap:5px;margin-top:8px}.hero-abyss-stats span{font-size:9px;letter-spacing:.05em}.hero-abyss-stats b{font-size:11px;color:#e6edf6;margin-left:8px}.hero-rank-source{display:block;margin-top:7px;color:#a7b7cd;font-size:9px}
 </style>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'">
+
 <link rel="stylesheet" href="desktop-dashboard.css?v=6"><script src="desktop-dashboard.js?v=4" defer></script><link rel="stylesheet" href="dashboard-editor.css?v=6"><script src="dashboard-layout.js?v=1" defer></script><script src="dashboard-branding.js?v=2" defer></script><script src="dashboard-editor.js?v=8" defer></script><script src="dashboard-settings.js?v=3" defer></script>
 </head>
 <body><div id="mobile-splash" aria-hidden="true"><style>#mobile-splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#141414;transition:opacity .4s ease,visibility .4s}#mobile-splash.done{opacity:0;visibility:hidden}#mobile-splash .ms-badge{position:relative;width:148px;height:148px;display:grid;place-items:center;transition:transform .4s ease}#mobile-splash.done .ms-badge{transform:scale(1.08)}#mobile-splash .ms-logo{width:112px;height:112px;border-radius:50%;background:#fff url(assets/xian-symbol.png) 50% 50%/94% no-repeat;box-shadow:0 10px 40px rgba(226,32,42,.16);animation:ms-breathe 2.4s ease-in-out infinite}#mobile-splash svg{position:absolute;inset:0;width:148px;height:148px;transform:rotate(-90deg)}#mobile-splash .ms-track{fill:none;stroke:#2c2c2c;stroke-width:4}#mobile-splash .ms-arc{fill:none;stroke:#e2202a;stroke-width:4;stroke-linecap:round;stroke-dasharray:440;stroke-dashoffset:440;transition:stroke-dashoffset .45s cubic-bezier(.3,.7,.3,1)}@keyframes ms-breathe{0%,100%{transform:scale(1)}50%{transform:scale(.97)}}@media (prefers-reduced-motion:reduce){#mobile-splash .ms-logo{animation:none}}</style><div class="ms-badge"><svg viewBox="0 0 148 148"><circle class="ms-track" cx="74" cy="74" r="70"/><circle class="ms-arc" cx="74" cy="74" r="70"/></svg><div class="ms-logo"></div></div><script>(function(){var s=document.getElementById("mobile-splash"),arc=s.querySelector(".ms-arc"),t0=Date.now(),steps={pages:0,data:0,bosses:0,media:0},finished=false;function paint(){var n=0,k;for(k in steps)n+=steps[k];var p=.06+.94*n/4;arc.style.strokeDashoffset=String(440*(1-p));if(n===4)finish()}function finish(){if(finished)return;finished=true;setTimeout(function(){s.classList.add("done");setTimeout(function(){s.remove()},450)},Math.max(500,1200-(Date.now()-t0)))}window.XianSplash={step:function(k){if(k in steps&&!steps[k]){steps[k]=1;paint()}},done:function(){for(var k in steps)steps[k]=1;paint()}};var f=window.fetch;window.fetch=function(u){var p=f.apply(this,arguments);if(!steps.data&&String(u&&u.url||u).indexOf("companion-public-state.php")>=0)p.then(function(){setTimeout(function(){XianSplash.step("data")},200)},function(){XianSplash.step("data")});return p};function media(){var w=document.fonts&&document.fonts.ready||Promise.resolve();w.then(function(){XianSplash.step("media")})}if(document.readyState==="complete")media();else addEventListener("load",media,{once:true});setTimeout(XianSplash.done,12000);requestAnimationFrame(function(){paint();requestAnimationFrame(function(){try{var sp=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.SplashScreen;sp&&sp.hide({fadeOutDuration:120})}catch(e){}})})})()</script></div>
@@ -1396,7 +1396,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
           <div class="gather-map-layout">
             <div class="gather-map-frame">
               <div class="map-frame-topline"><span id="mapFrameStatus">Loading AION 2 map data…</span><a id="openFullGatherMap" href="https://shugo.gg/map/verteron" target="_blank" rel="noopener">Map data source ↗</a></div>
-              <div id="aionMapCanvas" class="aion-map-canvas" role="img" aria-label="Interactive AION 2 resource map"></div>
+              
               <div class="aion-map-credit">Map art © NCSOFT · data: problem-xyz / tc-imba · area & Kibelisk coordinates: aion2-interactive-map · CC BY-NC 4.0</div>
             </div>
             <aside class="where-to-find-panel">
@@ -1705,7 +1705,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
     <footer class="footer"><span>XIAN · AION 2 GLOBAL · BAKARMA ELYOS</span><span>Personal planning tool · <a href="https://aion2.gaming.tools/items/materials/gatherresource" target="_blank" rel="noopener">AION 2 item artwork</a> · Values are editable</span></footer>
   </main>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
 
 <dialog class="news-reader-dialog" id="newsReaderDialog" aria-labelledby="newsReaderTitle">
  <div class="news-reader-shell">
@@ -5294,7 +5294,7 @@ window.XianFarmCatalog = (() => {
  }).catch(e=>{pending=null;throw e});
 })();
 (() => {
- const bridge=window.chrome?.webview, market=document.querySelector('#market');
+ const bridge=window.XianFarmBridge, market=document.querySelector('#market');
  if(!bridge || !market)return;
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
  let model={history:[],days:[]},catalog=null,refreshError=false,refreshing=false;
@@ -6280,7 +6280,7 @@ window.addEventListener('pagehide',()=>save());
  setInterval(syncBossFeed,60*1000);
 })();
 </script>
-<link rel="stylesheet" href="mobile.css"><script src="mobile.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-private.js" defer></script>
+<link rel="stylesheet" href="mobile.css"><script src="mobile.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-market.js" defer></script><script src="mobile-private.js" defer></script>
 </body>
 </html>
 <style>

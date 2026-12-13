@@ -30,7 +30,7 @@ function pcPanel(){
  const panel=el('section','settings-panel mobile-pc-link');panel.id='mobilePcLink';
  const title=el('div','settings-panel-title'),icon=el('span','settings-panel-icon');icon.setAttribute('aria-hidden','true');
  icon.innerHTML='<svg viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
- const head=el('div');head.append(el('h3','','PC link'),el('p','','Share notes and Daeva Assistant chats with XIAN Companion on your PC'));
+ const head=el('div');head.append(el('h3','','PC link'),el('p','','Share notes, farm sessions and Daeva Assistant chats with XIAN Companion on your PC'));
  title.append(icon,head);const body=el('div','mobile-pc-body');panel.append(title,body);
  function draw(){
   body.replaceChildren();
@@ -213,6 +213,85 @@ function placeAskRow(){
  open.onclick=()=>{document.getElementById('openSettings')?.click();requestAnimationFrame(()=>document.getElementById('mobilePcLink')?.scrollIntoView({block:'start'}))};
  const draw=()=>{status.textContent=state.paired?'Paired':'Not paired';status.dataset.connected=String(!!state.paired)};listeners.add(draw);draw();
 }
+// The PC is the only writer of round totals. Show the real desktop widget only
+// with a fresh private journal, and freeze its controls until the PC responds.
+function setupPhoneFarm(){
+ const bridge=window.XianFarmBridge,card=window.XianFarmHome?.source;if(!bridge||!card)return;
+ const actions=card.querySelector('.farm-actions'),message=el('small','mobile-farm-state');
+ message.setAttribute('role','status');card.querySelector('header>div').append(message);
+ const pair=el('button','btn mobile-farm-pair','PC link');pair.type='button';card.querySelector('header').append(pair);
+ pair.onclick=()=>{document.getElementById('openSettings')?.click();requestAnimationFrame(()=>document.getElementById('mobilePcLink')?.scrollIntoView({block:'start'}))};
+ let version=null,model=null,receivedAt=0,pending=null,busy=false,timer,expiry,epoch=0;
+ const visible=()=>!document.hidden&&location.hash==='#market';
+ const publish=data=>bridge.dispatchEvent(new MessageEvent('message',{data:{...data,type:'farm-session'}}));
+ // Clear private values immediately on unpair, timeout, or leaving the page.
+ function clear(){
+  clearTimeout(expiry);
+  if(model)publish({history:[],days:[],active:null,character:null});
+  model=version=pending=null;receivedAt=0;
+ }
+ // Keep the pairing shortcut and the PC connection state in the session header.
+ function status(text=''){
+  pair.hidden=state.paired||!plugin;
+  card.classList.toggle('mobile-farm-offline',!model);
+  actions.inert=!!pending||!model;actions.setAttribute('aria-busy',String(!!pending));
+  message.textContent=!state.paired?'Pair your PC to view and manage rounds.':pending?'Waiting for the PC…':text;
+ }
+ // Only send a control request against the character and round we just saw.
+ async function poll(op){
+  if(!visible()||!state.paired||!plugin||busy)return;
+  clearTimeout(timer);busy=true;
+  const run=epoch,requestedAt=Date.now();
+  try{
+   const r=await transport({action:'sync',store:'farm',version,...op});
+   if(run!==epoch||!visible()||!state.paired)return;
+   const remaining=10000-r.age-(Date.now()-requestedAt);
+   if(!r.version||!Number.isFinite(remaining)||remaining<=0||(!model&&!r.farm)){
+    clear();status('Waiting for AION 2 and XIAN Companion on your PC.');return;
+   }
+   if(r.version!==version){
+    if(!r.farm?.guard||!Array.isArray(r.farm.history))throw Error('Missing journal');
+    model=r.farm;version=r.version;publish(model);
+   }
+   receivedAt=requestedAt-r.age;
+   clearTimeout(expiry);
+   expiry=setTimeout(()=>{clear();status('Waiting for the PC…')},remaining);
+   if(pending&&model?.guard!==pending.guard)pending=null;
+   if(pending&&Date.now()-pending.at>8500){pending=null;status('No confirmation. Check the current round.')}
+   else status();
+  }catch(e){
+   if(run!==epoch)return;
+   clear();status(e.status===409?'Round changed. Refreshing…':'PC connection unavailable. Retrying…');
+  }finally{
+   busy=false;
+   if(visible()&&state.paired)timer=setTimeout(()=>poll(),run!==epoch?0:pending?550:2000);
+  }
+ }
+ bridge.postMessage=m=>{
+  if(m?.action!=='farm-session'||!['start','pause','resume','stop','reopen'].includes(m.command)||pending||!model||!visible())return;
+  if(Date.now()-receivedAt>10000){clear();status('Checking the current round…');poll();return}
+  const op={command:m.command,id:m.id||null,guard:model.guard};
+  pending={guard:op.guard,at:Date.now()};status();
+  // A tap during a read waits for that read, never for a different round.
+  const send=()=>{
+   if(!pending||pending.guard!==op.guard||!visible())return;
+   if(busy){setTimeout(send,100);return}
+   poll(op);
+  };
+  send();
+ };
+ let paired=false;
+ // Resume watching only when this phone is paired and the page is in the foreground.
+ function restart(){
+  epoch++;clearTimeout(timer);clear();paired=state.paired;status('Connecting to PC…');
+  if(visible()&&paired)poll();
+ }
+ listeners.add(()=>{if(paired!==state.paired)restart()});
+ addEventListener('hashchange',restart);document.addEventListener('visibilitychange',restart);
+ restart();
+}
+setupPhoneFarm();
+
 /* ---------- Live map from the PC ----------
    atlas-map.js asks window.XianAtlasRemote instead of the Windows bridge. While the Map page is open
    this phone asks the server about once a second (store "live" on the private channel); that also
