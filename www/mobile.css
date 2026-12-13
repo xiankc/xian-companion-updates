@@ -437,8 +437,12 @@ html[data-mobile-app] :is(.mobile-photo-space,.gd-modal:not([hidden])){
 .mobile-photo-space{position:absolute}
 .mobile-photo-panel,.gd-modal-panel{flex:none;transform-origin:center}
 .mobile-photo-panel{position:relative;width:var(--media-width);height:var(--media-height);overflow:hidden;user-select:none;-webkit-user-select:none}
-.mobile-photo-surface{position:absolute;inset:0;touch-action:none;cursor:grab}
+.mobile-photo-surface{position:absolute;inset:0;touch-action:none;cursor:grab;overflow:hidden}
 .mobile-photo-surface:active{cursor:grabbing}
+.mobile-photo-strip{position:absolute;inset:0;pointer-events:none}
+html[data-mobile-app] .mobile-photo-strip .mobile-photo-preview{
+ position:absolute;top:0;width:100%;height:100%;object-fit:contain;max-width:none;max-height:none;border:0;border-radius:0;
+}
 html[data-mobile-app] .mobile-photo-surface .mobile-photo-image{
  position:absolute;inset:0;margin:auto!important;max-width:none!important;max-height:none!important;
  border:0;border-radius:0;pointer-events:none;transform-origin:center;-webkit-user-drag:none;
@@ -448,6 +452,7 @@ html[data-mobile-app] .mobile-photo-surface .mobile-photo-image{
  padding:10px 12px 26px;background:linear-gradient(#000b,transparent);pointer-events:none;
 }
 .mobile-photo-title{flex:1;min-width:0;font:600 16px/1.35 Inter,'Segoe UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 5px #000}
+.mobile-photo-count{font:600 13px/1 Inter,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff;text-shadow:0 1px 5px #000}
 .mobile-photo-zoom{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;border-radius:24px;background:#171717ed;border:1px solid #ffffff25}
 html[data-mobile-app] :is(.mobile-photo-viewer,.gd-modal) .mobile-media-button,
 html[data-mobile-app] .gd-modal :is(.gd-modal-link,.gd-modal-close){
@@ -459,6 +464,9 @@ html[data-mobile-app] .gd-modal :is(.gd-modal-link,.gd-modal-close){
 html[data-mobile-app] :is(.mobile-photo-viewer,.gd-modal) .media-rotate{width:auto;padding:0 13px!important;background:#1a2936!important;color:#9ad0ff!important}
 html[data-mobile-app] .mobile-photo-header .media-close{background:#171717ed!important}
 html[data-mobile-app] .mobile-photo-zoom .media-fit{width:60px;font-variant-numeric:tabular-nums;color:#9ad0ff!important}
+html[data-mobile-app] .mobile-photo-viewer .mobile-photo-zoom button[hidden]{display:none!important}
+html[data-mobile-app] .mobile-photo-zoom .media-previous{margin-right:5px}
+html[data-mobile-app] .mobile-photo-zoom .media-next{margin-left:5px}
 html[data-mobile-app] .mobile-photo-zoom button:disabled{opacity:.42}
 html[data-mobile-app] :is(.mobile-photo-viewer,.gd-modal) :is(.mobile-media-button,.gd-modal-link,.gd-modal-close):active{background:#364350!important}
 .mobile-photo-header,.mobile-photo-zoom{transition:opacity .15s}
