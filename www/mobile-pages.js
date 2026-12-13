@@ -695,20 +695,48 @@ function tidyCharacterOverview(page){
   }).catch(()=>{});
  }
 }
-// Banner picker: thumbnails of the pictures in the app, plus your own photo.
+// Banner sheet: one look for the main and the alts. A bottom sheet with Done, the pictures in the
+// app plus your own photo, and sliders for zoom, position and photo opacity. Changes show on the
+// banner itself while you edit.
+function bannerSheetBody(o){
+ const box=el('div','mobile-bsheet'),head=el('div','mobile-alt-sheet-head'),done=el('button','mobile-alt-sheet-done','Done');done.type='button';done.onclick=o.done;head.append(el('strong','',o.title),done);
+ const strip=el('div','mobile-banner-thumbs'),mark=b=>$$('.mobile-banner-thumb',strip).forEach(x=>x.classList.toggle('active',x===b));
+ const tile=(sym,label,run)=>{const b=el('button','mobile-banner-thumb mobile-banner-own');b.type='button';b.append(el('span','',sym),el('small','',label));b.onclick=()=>run(b,mark);strip.append(b)};
+ tile('+','Own photo',o.own);if(o.none)tile('\u00d7','No picture',o.none);
+ const seen=new Set();
+ bannerSources((src,label)=>{if(!src||seen.has(src))return;seen.add(src);const b=el('button','mobile-banner-thumb');b.type='button';b.setAttribute('aria-label',label);const i=el('img');i.alt='';i.loading='lazy';i.onerror=()=>b.remove();i.src=src;b.append(i);b.onclick=()=>o.pick(src,b,mark);strip.append(b)});
+ const rows=el('div','mobile-bsheet-sliders');
+ const inputs=o.sliders.map(s=>{const row=el('label','mobile-slider'),top=el('span','mobile-slider-top'),out=el('b'),r=el('input');r.type='range';r.min=s.min;r.max=s.max;r.step=s.step;r.value=s.value;
+  const show=()=>{out.textContent=s.fmt(Number(r.value))};show();r.oninput=()=>{show();s.set(Number(r.value))};r.sync=v=>{r.value=v;show()};top.append(el('span','',s.label),out);row.append(top,r);rows.append(row);return r});
+ const foot=el('div','mobile-bsheet-foot'),reset=el('button','mobile-bsheet-reset','Reset image');reset.type='button';reset.onclick=()=>o.reset(inputs);foot.append(reset);
+ box.append(el('div','mobile-sheet-grip'),head,el('h4','','Choose a picture'),strip,rows,foot);box.inputs=inputs;return box;
+}
+const pct=n=>Math.round(n*100)+'%',whole=n=>Math.round(n)+'%';
+// Main: the PC's own banner editor still saves the picture and its crop; on the phone it is shown as
+// this sheet, and the banner above shows each change straight away.
 function bannerGallery(){
  const dlg=$('dialog.hero-image-dialog[open]'),file=dlg&&$('input[type=file][aria-label="Choose character image"]',dlg);
- if(!file||$('.mobile-banner-gallery',dlg))return;
- const wrap=el('div','mobile-banner-gallery'),strip=el('div','mobile-banner-thumbs');wrap.append(el('h4','','Choose a picture'),strip);
- const pick=async(src,b)=>{b.classList.add('loading');try{const blob=await(await fetch(src)).blob();const type=/^image\/(png|jpeg|webp)$/.test(blob.type)?blob.type:'image/png';
-   const dt=new DataTransfer();dt.items.add(new File([blob],'banner.'+type.split('/')[1],{type}));file.files=dt.files;file.dispatchEvent(new Event('change',{bubbles:true}));
-   $$('.mobile-banner-thumb',strip).forEach(x=>x.classList.toggle('active',x===b))}catch{}finally{b.classList.remove('loading')}};
- const thumb=(src,label)=>{const b=el('button','mobile-banner-thumb');b.type='button';b.setAttribute('aria-label',label);const i=el('img');i.alt='';i.loading='lazy';i.onerror=()=>b.remove();i.src=src;b.append(i);b.onclick=()=>pick(src,b);strip.append(b)};
- const own=el('button','mobile-banner-thumb mobile-banner-own');own.type='button';own.setAttribute('aria-label','Your own photo');own.append(el('span','','+'),el('small','','Own photo'));own.onclick=()=>file.click();strip.append(own);
- const seen=new Set();
- // Character art, the app's own wide pictures (no icons or maps) and the PC banner photos.
- bannerSources((src,label)=>{if(!src||seen.has(src))return;seen.add(src);thumb(src,label)});
- file.hidden=true;file.before(wrap);
+ if(!file||$(':scope>.mobile-bsheet',dlg))return;
+ const ranges=$$('input[type=range]',dlg).slice(0,4);if(ranges.length<4)return;
+ const action=t=>$$('.editor-dialog-actions button',dlg).find(b=>b.textContent.trim()===t);
+ const stageArt=$('.hero-crop-stage .arm-art',dlg),realArt=$('#character>.arm-hero .arm-art')||$('.arm-art:not(.mobile-alt *)');
+ const mirror=()=>{const si=stageArt&&$(':scope>img',stageArt);if(!si||!realArt)return;let ri=$(':scope>img',realArt);if(!ri){ri=el('img');ri.alt='';realArt.append(ri)}
+  if(ri.getAttribute('src')!==si.getAttribute('src'))ri.src=si.getAttribute('src');ri.style.cssText=si.style.cssText;realArt.style.setProperty('opacity',stageArt.style.getPropertyValue('opacity')||'1','important')};
+ const watch=stageArt?new MutationObserver(mirror):null;watch?.observe(stageArt,{subtree:true,childList:true,attributes:true});mirror();
+ dlg.classList.add('mobile-hero-sheet');scrollTo({top:0});
+ const body=bannerSheetBody({title:'Banner \u00b7 '+(window.XianRoster?.names?.()[0]||'XIAN'),done:()=>action('Apply')?.click(),
+  own:()=>file.click(),
+  pick:async(src,b,mark)=>{b.classList.add('loading');try{const blob=await(await fetch(src)).blob();const type=/^image\/(png|jpeg|webp)$/.test(blob.type)?blob.type:'image/png';
+   const dt=new DataTransfer();dt.items.add(new File([blob],'banner.'+type.split('/')[1],{type}));file.files=dt.files;file.dispatchEvent(new Event('change',{bubbles:true}));mark(b)}catch{}finally{b.classList.remove('loading')}},
+  sliders:ranges.map((r,i)=>({label:['Zoom','Horizontal position','Vertical position','Photo opacity'][i],min:r.min,max:r.max,step:r.step,value:r.value,fmt:[pct,whole,whole,pct][i],
+   set:v=>{r.value=v;r.dispatchEvent(new Event('input',{bubbles:true}))}})),
+  reset:inputs=>{action('Reset image')?.click();ranges.forEach((r,i)=>inputs[i].sync(r.value))}});
+ dlg.append(body);
+ if(!dlg.dataset.mobileSheet){dlg.dataset.mobileSheet='1';
+  grabToClose(dlg,()=>{if(dlg.open)dlg.close()});
+  dlg.addEventListener('click',e=>{if(e.target===dlg&&dlg.classList.contains('mobile-hero-sheet')){const r=dlg.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)dlg.close()}});
+ }
+ dlg.addEventListener('close',()=>{watch?.disconnect();dlg.classList.remove('mobile-hero-sheet');body.remove();window.XianBrandingLive?.branding?.apply?.()},{once:true});
 }
 
 /* Alts on the phone: the same overview as the main (banner, portrait, Combat Power, Item Level,
@@ -761,15 +789,17 @@ async function altBannerGet(n){const d=await altBannerDb;return new Promise((res
 async function altBannerPut(n,v){const d=await altBannerDb;await new Promise((res,rej)=>{const t=d.transaction('banners','readwrite');if(v)t.objectStore('banners').put(v,n);else t.objectStore('banners').delete(n);t.oncomplete=res;t.onerror=()=>rej(t.error)});altBannerUrls.delete(n)}
 async function altBanner(n){
  if(altBannerUrls.has(n))return altBannerUrls.get(n);
- const v=await altBannerGet(n).catch(()=>null);const out=v?.blob instanceof Blob?{url:URL.createObjectURL(v.blob),y:Number(v.y??50)}:null;
+ const v=await altBannerGet(n).catch(()=>null);const out=v?.blob instanceof Blob?{url:URL.createObjectURL(v.blob),...altLook(v)}:null;
  altBannerUrls.set(n,out);return out;
 }
+const altLook=v=>({zoom:Number(v?.zoom??1),x:Number(v?.x??50),y:Number(v?.y??50),opacity:Number(v?.opacity??.72)});
+function styleAltArt(im,v){im.style.objectPosition=v.x+'% '+v.y+'%';im.style.transform='scale('+v.zoom+')';im.style.transformOrigin=v.x+'% '+v.y+'%';im.style.opacity=v.opacity}
 function paintAltArt(art,n){
  altBanner(n).then(b=>{
   if(!art.isConnected)return;let im=$(':scope>img',art);
   if(!b){im?.remove();art.classList.remove('has-image');return}
   if(!im){im=el('img');im.alt='';art.append(im)}
-  if(im.getAttribute('src')!==b.url)im.src=b.url;im.style.objectPosition='50% '+b.y+'%';art.classList.add('has-image');
+  if(im.getAttribute('src')!==b.url)im.src=b.url;styleAltArt(im,b);art.classList.add('has-image');
  });
 }
 async function shrinkImage(blob){
@@ -786,24 +816,26 @@ function bannerSources(add){
 function altBannerSheet(n,onChange){
  $('.mobile-alt-sheet')?.remove();$('.mobile-alt-sheet-shade')?.remove();
  const shade=el('div','mobile-tip-shade mobile-alt-sheet-shade'),sheet=el('div','mobile-alt-sheet');sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Banner for '+n);
- const close=()=>{sheet.remove();shade.remove();document.documentElement.classList.remove('mobile-tip-open');document.removeEventListener('keydown',esc)};
+ const close=()=>{clearTimeout(timer);store();sheet.remove();shade.remove();document.documentElement.classList.remove('mobile-tip-open');document.removeEventListener('keydown',esc)};
  const esc=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esc);shade.onclick=close;
- const head=el('div','mobile-alt-sheet-head');head.append(el('strong','','Banner · '+n));const done=el('button','mobile-alt-sheet-done','Done');done.type='button';done.onclick=close;head.append(done);
- const strip=el('div','mobile-banner-thumbs'),file=el('input');file.type='file';file.accept='image/*';file.hidden=true;
- let y=50;altBannerGet(n).then(v=>{if(v){y=Number(v.y??50);range.value=y}}).catch(()=>{});
- const save=async(blob,b)=>{b?.classList.add('loading');try{const small=blob?await shrinkImage(blob):null;await altBannerPut(n,small?{blob:small,y}:null);$$('.mobile-banner-thumb',strip).forEach(x=>x.classList.toggle('active',x===b));onChange()}catch{}finally{b?.classList.remove('loading')}};
- const own=el('button','mobile-banner-thumb mobile-banner-own');own.type='button';own.append(el('span','','+'),el('small','','Own photo'));own.onclick=()=>file.click();
- file.onchange=()=>{const f=file.files?.[0];if(f)save(f,own)};
- const none=el('button','mobile-banner-thumb mobile-banner-own');none.type='button';none.append(el('span','','×'),el('small','','No picture'));none.onclick=()=>save(null,none);
- strip.append(own,none);
- const seen=new Set();
- bannerSources((src,label)=>{if(!src||seen.has(src))return;seen.add(src);const b=el('button','mobile-banner-thumb');b.type='button';b.setAttribute('aria-label',label);const i=el('img');i.alt='';i.loading='lazy';i.onerror=()=>b.remove();i.src=src;b.append(i);
-  b.onclick=async()=>{try{save(await(await fetch(src)).blob(),b)}catch{}};strip.append(b)});
- const pos=el('label','mobile-alt-sheet-range');pos.append(el('span','','Picture position'));const range=el('input');range.type='range';range.min=0;range.max=100;range.value=y;
- range.oninput=async()=>{y=Number(range.value);const v=await altBannerGet(n).catch(()=>null);if(v){await altBannerPut(n,{...v,y});onChange()}};pos.append(range);
- sheet.append(el('div','mobile-sheet-grip'),head,el('h4','','Choose a picture'),strip,pos,file);grabToClose(sheet,close);
+ const file=el('input');file.type='file';file.accept='image/*';file.hidden=true;
+ let look=altLook(null),timer=0,dirty=false,ownTile=null,markTile=null;
+ const art=()=>$('#character .mobile-alt-art'),live=()=>{const im=art()&&$(':scope>img',art());if(im)styleAltArt(im,look)};
+ const store=async()=>{if(!dirty)return;dirty=false;const v=await altBannerGet(n).catch(()=>null);if(v?.blob){await altBannerPut(n,{...v,...look}).catch(()=>{});onChange()}};
+ const later=()=>{dirty=true;live();clearTimeout(timer);timer=setTimeout(store,300)};
+ const save=async(blob,b,mark)=>{b?.classList.add('loading');try{const small=blob?await shrinkImage(blob):null;await altBannerPut(n,small?{blob:small,...look}:null);mark?.(b);onChange()}catch{}finally{b?.classList.remove('loading')}};
+ const body=bannerSheetBody({title:'Banner \u00b7 '+n,done:close,
+  own:(b,mark)=>{ownTile=b;markTile=mark;file.click()},none:(b,mark)=>save(null,b,mark),
+  pick:async(src,b,mark)=>{try{save(await(await fetch(src)).blob(),b,mark)}catch{}},
+  sliders:[['Zoom',1,3,.01,'zoom',pct],['Horizontal position',0,100,1,'x',whole],['Vertical position',0,100,1,'y',whole],['Photo opacity',0,1,.01,'opacity',pct]]
+   .map(([label,min,max,step,key,fmt])=>({label,min,max,step,value:look[key],fmt,set:v=>{look[key]=v;later()}})),
+  reset:inputs=>{look=altLook(null);inputs.forEach((r,i)=>r.sync([look.zoom,look.x,look.y,look.opacity][i]));later()}});
+ file.onchange=()=>{const f=file.files?.[0];if(f)save(f,ownTile,markTile)};
+ altBannerGet(n).then(v=>{if(v){look=altLook(v);body.inputs.forEach((r,i)=>r.sync([look.zoom,look.x,look.y,look.opacity][i]))}}).catch(()=>{});
+ sheet.append(body,file);grabToClose(sheet,close);
  document.body.append(shade,sheet);document.documentElement.classList.add('mobile-tip-open');
 }
+
 // Details for an alt tile: a panel from the bottom, like the main's.
 let altTip=null;
 // Details panels close with a swipe down that starts on the grab bar at the top (it turns white while

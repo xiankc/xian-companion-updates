@@ -964,3 +964,26 @@ html.mobile-tip-open .mobile-to-top{opacity:0;pointer-events:none}
 .mobile-sheet-char b{font-weight:600;color:#e8eef5}
 .mobile-sheet-char small{font-size:13px;color:#8d98a3}
 .mobile-sheet-class{width:16px;height:16px;flex:none;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
+
+/* Banner sheet (main and alts): pictures, zoom, position and opacity in one bottom sheet. */
+.mobile-bsheet>.mobile-sheet-grip{margin:-4px auto 10px}
+.mobile-bsheet h4{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8f8f8f}
+.mobile-bsheet .mobile-banner-thumbs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:12px;scrollbar-width:none}
+.mobile-bsheet .mobile-banner-thumbs::-webkit-scrollbar{display:none}
+.mobile-bsheet .mobile-banner-thumb{flex:none;width:112px;height:63px;padding:0;border-radius:10px;overflow:hidden;border:2px solid #333;background:#1b1b1b}
+.mobile-bsheet .mobile-banner-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.mobile-bsheet .mobile-banner-thumb.active{border-color:var(--mobile-accent,#4299e1)}
+.mobile-bsheet .mobile-banner-thumb.loading{opacity:.5}
+.mobile-bsheet .mobile-banner-own{display:grid;place-content:center;gap:0;color:#cfcfcf;border-style:dashed}
+.mobile-bsheet .mobile-banner-own span{font-size:22px;line-height:1;text-align:center}
+.mobile-bsheet .mobile-banner-own small{font-size:11px}
+.mobile-bsheet-sliders{display:grid;gap:14px}
+.mobile-bsheet-foot{display:flex;margin-top:14px;padding-top:10px;border-top:1px solid #2c2c2c}
+.mobile-bsheet-reset{background:none;border:0;padding:6px 2px;color:#9aa4ae;font-size:14px}
+.mobile-bsheet-reset:active{color:#fff}
+html[data-mobile-app] dialog.mobile-hero-sheet{position:fixed!important;inset:auto 8px calc(var(--mobile-bar) + env(safe-area-inset-bottom) + 8px) 8px!important;margin:0!important;width:auto!important;max-width:none!important;height:auto!important;max-height:min(70vh,600px)!important;overflow-y:auto!important;overscroll-behavior:contain;padding:16px!important;border-radius:18px!important;background:#1b1b1b!important;border:1px solid #373737!important;box-shadow:0 -12px 40px rgba(0,0,0,.6)!important;color:#e8eef5!important;animation:mobile-tip-up .22s cubic-bezier(.2,.8,.2,1)}
+html[data-mobile-app] dialog.mobile-hero-sheet::backdrop{background:rgba(0,0,0,.35)}
+html[data-mobile-app] dialog.mobile-hero-sheet>:not(.mobile-bsheet){display:none!important}
+html[data-mobile-app] .mobile-bsheet .mobile-alt-sheet-done{height:34px!important;min-height:0!important;padding:0 16px!important;border-radius:17px!important;border:0!important;background:#4299e1!important;color:#fff!important;font-weight:600!important;font-size:14px!important;box-shadow:none!important}
+html[data-mobile-app] .mobile-bsheet .mobile-bsheet-reset{height:auto!important;min-height:0!important;background:none!important;border:0!important;box-shadow:none!important;padding:6px 2px!important;color:#9aa4ae!important;font-size:14px!important;font-weight:400!important}
+html[data-mobile-app] .mobile-bsheet .mobile-banner-thumb{min-height:0!important;box-shadow:none!important}
