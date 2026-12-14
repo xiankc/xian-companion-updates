@@ -70,7 +70,7 @@ async function armoryRefresh(name,a){
  const copy={...profile};delete copy.characterId;
  a.query=query;a.details.clear();
  a.current={at:new Date().toISOString(),profile:copy,gear,appearance:equipped.equipment.skinList||[],companions:equipped.petwing||{},
-  skills:equipped.skill?.skillList||[],stats:info.stat?.statList||[],boards:info.daevanion?.boardList||[],titles:info.title||{}};
+  skills:equipped.skill?.skillList||[],stats:info.stat?.statList||[],boards:info.daevanion?.boardList||[],titles:{...info.title,titleList:info.title?.titleList||[]}};
  return a.current;
 }
 async function armoryGet(name,key,force){
@@ -87,14 +87,20 @@ async function armoryGet(name,key,force){
   a.retryAt=now+60000;
   try{a.pending=armoryRefresh(name,a);return await a.pending}finally{a.pending=null}
  }
+ if(a.pending)await a.pending;
  if(!a.current)await armoryGet(name,'profile',false);
  if(a.details.has(key))return a.details.get(key);
  const m=/^(board|item)-(\d+)$/.exec(key);if(!m)throw Error('Unknown');
  const n=Number(m[2]),board=m[1]==='board';
  const item=(board?a.current.boards:a.current.gear).find(x=>Number(board?x.id:x.slotPos)===n);if(!item)throw Error('Unknown');
  const endpoint=board?'daevanion/detail'+a.query+'&boardId='+n:'equipment/item'+a.query+['id','slotPos','enchantLevel','exceedLevel'].map(k=>'&'+k+'='+Number(item[k]||0)).join('');
- const task=readJson(ARMORY_ROOT+endpoint);a.details.set(key,task);
- try{return await task}catch(e){a.details.delete(key);throw e}
+ // A partial response must not poison the session cache or the Retry button.
+ const task=readJson(ARMORY_ROOT+endpoint).then(d=>{
+  if(board?(!Array.isArray(d?.nodeList)||!d.nodeList.some(x=>x.type!=='None')||d.nodeList.some(x=>x.boardId!==n)):d?.id!==item.id)throw Error('Unexpected detail');
+  return d;
+ });
+ a.details.set(key,task);
+ try{return await task}catch(e){if(a.details.get(key)===task)a.details.delete(key);throw e}
 }
 async function armoryResponse(path){
  const u=new URL(path,'https://x/');const key=u.pathname.split('/').pop();

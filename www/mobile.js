@@ -106,7 +106,7 @@ function sheetBrand(){
  const box=el('div','mobile-sheet-brand'),img=el('img','mobile-sheet-logo');img.src='xian-logo-circle.webp';img.alt='';
  const text=el('div','mobile-sheet-brand-text');text.append(el('strong','','XIAN Companion'));
  const roster=window.XianRoster,main=roster?.names?.()[0]||'XIAN';
- const meta=document.querySelector('#character>.arm-hero .arm-meta');
+ const meta=window.XianArmoryPage?.character()?null:document.querySelector('#character>.arm-hero .arm-meta');
  let saved=null;try{saved=JSON.parse(localStorage.getItem('xian-armory-1/profile')||'null')?.profile}catch{}
  if(saved?.characterName!==main)saved=null;
  const job=saved?.className||roster?.member?.(main)?.job||roster?.read?.('profile/'+main,null)?.profile?.className||meta?.querySelector('strong')?.textContent.trim()||'Ranger';

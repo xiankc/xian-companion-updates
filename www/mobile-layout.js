@@ -52,13 +52,11 @@ function groupsFor(page){
   break;
  }
  case 'character':{
-  const alt=page.classList.contains('mobile-alt-on');
-  const overview=find(alt?'.mobile-alt .arm-overview':'.arm-views .arm-overview');
-  const root=overview||(!alt&&find('.arm-views'));
+  const overview=find('.arm-views .arm-overview');
+  const root=overview||find('.arm-views');
   const order=['equipment','attributes','arcana','skills','equipped stigmas','daevanion','pet & wings','appearance','titles'];
   const cards=all(root,':scope > article.arm-card').map(n=>{
-   // The shared profile renders "Pets & wings" before the mobile title is applied.
-   const label=n.id==='arm-overview-pets-wings'?'Pet & Wings':text(n,'h2');
+   const label=text(n,'h2');
    return block(n,label.toLowerCase(),label);
   });
   if(overview)cards.sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));

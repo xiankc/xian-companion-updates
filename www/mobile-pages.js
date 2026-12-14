@@ -853,49 +853,7 @@ function setupAsk(){
 /* Character page on the phone: a small top row with the profile time and the two buttons,
    no Alts tab, tabs in one sideways row, rankings shown on a tap, and item details as a
    bottom panel that holds the page still while it is open. */
-/* Character data for the phone sections: the same observation the page shows (live, saved or
-   bundled), with item and board details, so Arcana and Skills can show where levels come from. */
-const ARM_KEY='xian-armory-1/';
-const armRead=k=>{try{return JSON.parse(localStorage.getItem(ARM_KEY+k))}catch{return null}};
-const armJson=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
 const armIcon=u=>u?'armory-image?url='+encodeURIComponent(u):'';
-let armSeed=null,armCache=null;
-async function armState(){
- armSeed??=armJson('assets/armory/profile.json').catch(e=>{armSeed=null;throw e});
- const seed=await armSeed;let cur=seed;
- const stored=armRead('profile');if(stored?.at&&Array.isArray(stored.gear)&&Date.parse(stored.at)>Date.parse(cur.at))cur=stored;
- try{const live=await armJson('armory-live/profile');if(live?.at&&Array.isArray(live.gear)&&Date.parse(live.at)>=Date.parse(cur.at))cur=live}catch{}
- return {cur,seed};
-}
-async function armDetail(kind,x,st){
- const key=kind==='board'?'board-'+x.id:'item-'+x.slotPos;
- const ok=d=>kind==='board'?Array.isArray(d?.nodeList):d?.id===x.id;
- if(st.cur!==st.seed){
-  try{const d=await armJson('armory-live/'+key);if(ok(d))return d}catch{}
-  const saved=armRead(key);if(saved?.at===st.cur.at&&ok(saved.data))return saved.data;
- }
- const ref=(kind==='board'?st.seed.boards:st.seed.gear).find(y=>kind==='board'?y.id===x.id:y.slotPos===x.slotPos);
- const sameAsSeed=kind==='board'?ref&&ref.openNodeCount===x.openNodeCount:ref&&ref.id===x.id&&ref.enchantLevel===x.enchantLevel&&ref.exceedLevel===x.exceedLevel;
- if(sameAsSeed){try{const d=await armJson('assets/armory/'+key+'.json');if(ok(d))return d}catch{}}
- const saved=armRead(key);if(saved&&ok(saved.data))return saved.data;
- return null;
-}
-function armLoad(){
- return (async()=>{
-  const st=await armState();
-  if(armCache?.at===st.cur.at)return armCache.data;
-  if(armCache?.loading&&armCache.loadingAt===st.cur.at)return armCache.loading;
-  const loading=(async()=>{
-   const jobs=[...st.cur.boards.map(b=>['board',b]),...st.cur.gear.map(g=>['item',g])],out=new Map();
-   const worker=async()=>{while(jobs.length){const [k,x]=jobs.shift();out.set(k+(k==='board'?x.id:x.slotPos),await armDetail(k,x,st).catch(()=>null))}};
-   await Promise.all([worker(),worker(),worker(),worker()]);
-   const data={cur:st.cur,detail:(k,x)=>out.get(k+(k==='board'?x.id:x.slotPos))};
-   armCache={at:st.cur.at,data};return data;
-  })();
-  armCache={...(armCache||{}),loading,loadingAt:st.cur.at};
-  return loading;
- })();
-}
 const fmtPct=n=>(Math.round(n*10)/10).toString();
 // What a number of divine points gives, from the character's own stat line (each point is the same share).
 function divineEffect(cur,statName,points){
@@ -932,40 +890,55 @@ function renderArcana(section,data){
  }
  section.append(box);
 }
-function renderSkills(section,data){
- const cur=data.cur,src={};
- const add=(skill,kind,name,n)=>{if(n)(src[skill]??=[]).push({kind,name,n:Number(n)})};
- for(const b of cur.boards){const d=data.detail('board',b);for(const e of d?.openSkillEffectList||[]){const m=e.desc?.match(/^(.+) \+(\d+)$/);if(m)add(m[1],'board',b.name,m[2])}}
- for(const g of cur.gear){const d=data.detail('item',g);for(const k of d?.subSkills||[])add(k.name,g.slotPos>=41?'arcana':'gear',g.name,k.level)}
- const box=el('div','mobile-skills');box.dataset.at=cur.at;box.style.setProperty('--sk-gear','#5fc38a');
- const legend=el('div','mobile-sk-legend');for(const [k,t] of [['base','Base'],['board','Daevanion'],['arcana','Arcana'],['gear','Gear']])legend.append(el('span','mobile-sk-'+k,t));box.append(legend);
- const list=cur.skills.filter(x=>x.category!=='Dp'&&x.acquired);
- for(const cat of ['Active','Passive']){
-  const rows=list.filter(x=>x.category===cat).sort((a,b)=>(b.equip?1:0)-(a.equip?1:0));if(!rows.length)continue;
-  box.append(el('h3','mobile-arc-title',cat+' skills'));
-  for(const x of rows){
-   const parts=src[x.name]||[],sum=k=>parts.filter(p=>p.kind===k).reduce((n,p)=>n+p.n,0);
-   const board=sum('board'),gear=sum('gear'),base=Math.max(0,x.skillLevel-board-gear-sum('arcana'));
-   const row=el('details','mobile-sk'+(x.equip?'':' unequipped')),top=el('summary'),i=el('img');i.alt='';i.src=armIcon(x.icon);
-   const mid=el('div','mobile-sk-mid'),bar=el('div','mobile-sk-bar'),chips=el('div','mobile-sk-chips');
-   const seg=(k,n)=>{if(n>0){const b=el('i','mobile-sk-'+k);b.style.flexGrow=n;bar.append(b)}};
-   seg('base',base);seg('board',board);for(const p of parts.filter(p=>p.kind==='arcana'))seg('arcana',p.n);seg('gear',gear);
-   chips.append(el('span','mobile-sk-base','Base '+base));if(board)chips.append(el('span','mobile-sk-board','Daevanion +'+board));
-   for(const p of parts.filter(p=>p.kind==='arcana'))chips.append(el('span','mobile-sk-arcana',p.name+' +'+p.n));
-   if(gear)chips.append(el('span','mobile-sk-gear','Gear +'+gear));
-   mid.append(el('strong','',x.name),bar,chips);top.append(i,mid,el('b','mobile-sk-level','Lv. '+x.skillLevel));row.append(top);
-   const more=el('div','mobile-sk-more');
-   const line=(k,label,n)=>{const r=el('div','mobile-sk-line mobile-sk-'+k);r.append(el('span','',label),el('b','',n));more.append(r)};
-   line('base','Base level',String(base));
-   for(const p of parts.filter(p=>p.kind==='board'))line('board','Daevanion · '+p.name,'+'+p.n);
-   for(const p of parts.filter(p=>p.kind==='arcana'))line('arcana','Arcana · '+p.name,'+'+p.n);
-   for(const p of parts.filter(p=>p.kind==='gear'))line('gear','Gear · '+p.name,'+'+p.n);
-   line('total',x.equip?'Total · equipped':'Total · not equipped','Lv. '+x.skillLevel);
-   row.append(more);box.append(row);
-  }
+// Zoom just the board around the two fingertips. At 1x, one finger scrolls the page as usual.
+window.XianMobileBoard=(matrix,title)=>{
+ const frame=el('div','mobile-board-frame'),tools=el('div','mobile-board-zoom');
+ matrix.before(frame);frame.append(matrix);
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+ let scale=1,x=0,y=0,gesture=null,dragged=false;
+ const control=(label,txt,fn)=>{
+  const b=el('button','',txt);b.type='button';b.setAttribute('aria-label',label);b.onclick=fn;tools.append(b);return b;
+ };
+ const step=z=>apply(z,0,0,(0-x)/scale,(0-y)/scale);
+ const minus=control('Zoom out','−',()=>step(scale/1.5));
+ const reset=control('Reset board zoom','100%',()=>step(1));
+ const plus=control('Zoom in','+',()=>step(scale*1.5));
+ tools.prepend(el('small','','Pinch to zoom'));title.after(tools);
+ function apply(z,cx,cy,ax,ay){
+  scale=clamp(z,1,5);
+  const dx=frame.clientWidth*(scale-1)/2,dy=frame.clientHeight*(scale-1)/2;
+  x=clamp(cx-ax*scale,-dx,dx);y=clamp(cy-ay*scale,-dy,dy);
+  matrix.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+scale+')';
+  frame.classList.toggle('zoomed',scale>1);
+  reset.textContent=Math.round(scale*100)+'%';minus.disabled=reset.disabled=scale===1;plus.disabled=scale===5;
  }
- section.append(box);const more=section.querySelector(':scope>button');if(more)section.append(more);
-}
+ function point(t){
+  const a=t[0],b=t[1]||a,r=frame.getBoundingClientRect();
+  return {x:(a.clientX+b.clientX-r.width)/2-r.left,y:(a.clientY+b.clientY-r.height)/2-r.top,d:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
+ }
+ function start(e){
+  const t=e.touches;
+  if(!t.length){gesture=null;frame.classList.remove('moving');return}
+  if(e.type==='touchstart'&&t.length===1)dragged=false;
+  if(t.length<2&&scale===1){gesture=null;return}
+  if(t.length>1){dragged=true;if(e.cancelable)e.preventDefault()}
+  const p=point(t);
+  gesture={...p,ax:(p.x-x)/scale,ay:(p.y-y)/scale,z:scale};
+ }
+ frame.addEventListener('touchstart',start,{passive:false});
+ frame.addEventListener('touchmove',e=>{
+  if(!gesture)return;
+  const p=point(e.touches);
+  if(!dragged&&Math.hypot(p.x-gesture.x,p.y-gesture.y)<4)return;
+  dragged=true;if(e.cancelable)e.preventDefault();
+  frame.classList.add('moving');
+  apply(gesture.z*p.d/gesture.d,p.x,p.y,gesture.ax,gesture.ay);
+ },{passive:false});
+ frame.addEventListener('touchend',start,{passive:false});
+ frame.addEventListener('touchcancel',start,{passive:false});
+ frame.addEventListener('click',e=>{if(dragged&&e.detail){e.preventDefault();e.stopPropagation()}},true);
+ step(1);
+};
 const BOARD_TIER={Ariel:'orange',Azphel:'purple'};
 const BOARD_NOTE={Ariel:'Hard mode dungeons',Azphel:'PvP · Abyss shop'};
 const boardTier=name=>BOARD_TIER[name]||'blue';
@@ -977,15 +950,14 @@ function dressBoards(page){
 }
 // Overview on the phone: order, names, sorted divine stats and the richer Arcana and Skills.
 function tidyCharacterOverview(page){
- const pets=$('#arm-overview-pets-wings>h2',page);if(pets&&pets.textContent!=='Pet & Wings')pets.textContent='Pet & Wings';
  for(const b of $$('.arm-divine .arm-stat',page)){const v=Number($('strong',b)?.textContent)||0;const o=String(-v);if(b.style.order!==o)b.style.order=o}
  dressBoards(page);
- const arc=$('#arm-overview-arcana',page),sk=$('#arm-overview-skills',page);
- if((arc&&!$('.mobile-arcana',arc))||(sk&&!$('.mobile-skills',sk))){
-  armLoad().then(data=>{
-   if(arc?.isConnected&&!$('.mobile-arcana',arc)){renderArcana(arc,data);arc.classList.add('mobile-rich')}
-   if(sk?.isConnected&&!$('.mobile-skills',sk)){renderSkills(sk,data);sk.classList.add('mobile-rich')}
-  }).catch(()=>{});
+ const arc=$('#arm-overview-arcana',page);
+ if(arc&&!arc.dataset.loading&&!$('.mobile-arcana',arc)){
+  arc.dataset.loading='1';
+  window.XianArmoryPage.loadout().then(data=>{
+   if(data&&arc.isConnected){renderArcana(arc,data);arc.classList.add('mobile-rich')}
+  }).finally(()=>{delete arc.dataset.loading});
  }
 }
 // Banner sheet: one look for the main and the alts. A bottom sheet with Done, the pictures in the
@@ -1032,49 +1004,7 @@ function bannerGallery(){
  dlg.addEventListener('close',()=>{watch?.disconnect();dlg.classList.remove('mobile-hero-sheet');body.remove();window.XianBrandingLive?.branding?.apply?.()},{once:true});
 }
 
-/* Alts on the phone: the same overview as the main (banner, portrait, Combat Power, Item Level,
-   gear, stats, Arcana, Skills, Stigmas, boards, pet & wings, appearance, titles), from the alt's
-   public profile. The last copy stays on the phone, so it also shows without internet. */
-const ALT_KEY='xian-mobile-alt-1/';
-const altStore={read(n){try{return JSON.parse(localStorage.getItem(ALT_KEY+n))}catch{return null}},save(n,v){try{localStorage.setItem(ALT_KEY+n,JSON.stringify(v))}catch{}}};
-const altState=new Map();let altShown=null;
-const altValid=(n,s)=>s?.profile?.characterName===n&&['gear','stats','skills','boards'].every(k=>Array.isArray(s[k]))&&Number.isFinite(Date.parse(s.at));
-const ITEM_KEEP=['id','name','grade','icon','level','levelValue','categoryName','maxEnchantLevel','maxExceedEnchantLevel','mainStats','subStats','subSkills','magicStoneStat','godStoneStat','soulBindRate','set','desc','costumes','equipLevel','classNames','sources'];
-const itemSig=x=>[x.id,x.enchantLevel||0,x.exceedLevel||0].join('|');
-function altEntry(n){
- let s=altState.get(n);
- if(!s){const saved=altStore.read(n);s={cur:altValid(n,saved?.cur)?saved.cur:null,items:saved?.items||{},boards:saved?.boards||{},checked:0,loading:null,busy:false,error:''};altState.set(n,s)}
- return s;
-}
-function altData(n){const s=altEntry(n);return s.cur?{cur:s.cur,detail:(k,x)=>{const d=k==='board'?s.boards[x.id]:s.items[x.slotPos];return d&&d._k===(k==='board'?String(x.openNodeCount):itemSig(x))?d:null}}:null}
-function altLoad(n,force,changed){
- const s=altEntry(n);
- if(s.loading)return s.loading;
- if(!force&&s.checked&&Date.now()-s.checked<900000)return Promise.resolve(s);
- s.busy=true;s.error='';changed?.();
- s.loading=(async()=>{
-  const q='?character='+encodeURIComponent(n);
-  try{
-   const cur=await armJson('armory-live/profile'+q+(force?'&refresh=1':''));
-   if(!altValid(n,cur))throw Error('Unexpected');
-   s.cur=cur;s.checked=Date.now();changed?.();
-   const jobs=[...cur.gear.filter(x=>s.items[x.slotPos]?._k!==itemSig(x)).map(x=>['item',x]),...cur.boards.filter(b=>s.boards[b.id]?._k!==String(b.openNodeCount)).map(b=>['board',b])];
-   const worker=async()=>{while(jobs.length){const [k,x]=jobs.shift();
-    try{const d=await armJson('armory-live/'+(k==='board'?'board-'+x.id:'item-'+x.slotPos)+q);
-     if(k==='board'&&Array.isArray(d?.nodeList))s.boards[x.id]={_k:String(x.openNodeCount),openSkillEffectList:d.openSkillEffectList||[]};
-     else if(k==='item'&&d?.id===x.id){const keep={_k:itemSig(x)};for(const f of ITEM_KEEP)if(d[f]!=null)keep[f]=d[f];s.items[x.slotPos]=keep}
-    }catch{}}};
-   await Promise.all([worker(),worker(),worker(),worker()]);
-   const slots=new Set(cur.gear.map(x=>String(x.slotPos))),ids=new Set(cur.boards.map(b=>String(b.id)));
-   for(const k of Object.keys(s.items))if(!slots.has(k))delete s.items[k];
-   for(const k of Object.keys(s.boards))if(!ids.has(k))delete s.boards[k];
-   altStore.save(n,{cur:s.cur,items:s.items,boards:s.boards});
-  }catch{s.error=s.cur?'':'unavailable';s.checked=Date.now()-840000}
-  finally{s.busy=false;s.loading=null;changed?.()}
-  return s;
- })();
- return s.loading;
-}
+let altShown=null;
 // Banner per alt: a picture from the app or your own photo, kept on this phone.
 const altBannerDb=new Promise((resolve,reject)=>{const r=indexedDB.open('xian-mobile-alt-banners',1);r.onupgradeneeded=()=>r.result.createObjectStore('banners');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
 const altBannerUrls=new Map();
@@ -1089,7 +1019,7 @@ const altLook=v=>({zoom:Number(v?.zoom??1),x:Number(v?.x??50),y:Number(v?.y??50)
 function styleAltArt(im,v){im.style.objectPosition=v.x+'% '+v.y+'%';im.style.transform='scale('+v.zoom+')';im.style.transformOrigin=v.x+'% '+v.y+'%';im.style.opacity=v.opacity}
 function paintAltArt(art,n){
  altBanner(n).then(b=>{
-  if(!art.isConnected)return;let im=$(':scope>img',art);
+  if(!art.isConnected||n!==altShown)return;let im=$(':scope>img',art);
   if(!b){im?.remove();art.classList.remove('has-image');return}
   if(!im){im=el('img');im.alt='';art.append(im)}
   if(im.getAttribute('src')!==b.url)im.src=b.url;styleAltArt(im,b);art.classList.add('has-image');
@@ -1129,8 +1059,6 @@ function altBannerSheet(n,onChange){
  document.body.append(shade,sheet);document.documentElement.classList.add('mobile-tip-open');
 }
 
-// Details for an alt tile: a panel from the bottom, like the main's.
-let altTip=null;
 // Details panels close with a swipe down that starts on the grab bar at the top (it turns white while
 // held). Anywhere else a swipe just scrolls the details.
 function grabToClose(panel,close){
@@ -1144,163 +1072,53 @@ function grabToClose(panel,close){
  };
  panel.addEventListener('touchend',end);panel.addEventListener('touchcancel',end);
 }
-function altTipShow(anchor,fill){
- if(!altTip){
-  const tip=el('aside','arm-tip mobile-alt-tip'),shade=el('div','mobile-tip-shade');tip.hidden=shade.hidden=true;tip.tabIndex=0;document.body.append(shade,tip);
-  const close=()=>{tip.hidden=shade.hidden=true;altTip.anchor?.removeAttribute('aria-describedby');altTip.anchor=null;document.documentElement.classList.remove('mobile-tip-open')};
-  shade.onclick=close;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tip.hidden)close()});
-  addEventListener('hashchange',close);
-  grabToClose(tip,close);
-  altTip={tip,shade,close,anchor:null};
- }
- if(altTip.anchor===anchor){altTip.close();return}
- altTip.anchor?.removeAttribute('aria-describedby');altTip.anchor=anchor;anchor.setAttribute('aria-describedby','x');
- const tip=altTip.tip;tip.className='arm-tip mobile-alt-tip';tip.replaceChildren();fill(tip);tip.scrollTop=0;
- tip.hidden=altTip.shade.hidden=false;document.documentElement.classList.add('mobile-tip-open');
+// Keep the main banner mounted for the editor. An alt gets its own, separate image layer.
+function characterArt(page,hero){
+ const n=page.dataset.armoryCharacter||null;
+ const job=$('.arm-meta strong',hero)?.textContent.trim()||window.XianRoster?.member(n)?.job;
+ const colour=CLASS_ICON[job]?.[1]||(n?'#4299e1':'#4bb693');
+ if(hero.style.getPropertyValue('--job-color')!==colour)hero.style.setProperty('--job-color',colour);
+ let art=$('.mobile-alt-art',hero);
+ if(!n){art?.remove();return}
+ if(art?.dataset.for===n)return;
+ art?.remove();art=el('div','mobile-alt-art');art.dataset.for=n;
+ hero.append(art);paintAltArt(art,n);
 }
-const armImg=u=>{const i=el('img','arm-img');i.alt='';i.loading='lazy';i.decoding='async';if(u)i.src=armIcon(u);i.onerror=()=>{i.hidden=true};return i};
-const human=s=>String(s||'').replace(/([a-z])([A-Z0-9])/g,'$1 $2');
-const slotName=x=>({MainHand:'Main hand',SubHand:'Off hand',EarringR:'Right earring',EarringL:'Left earring'})[x.slotPosName]||human(x.slotPosName).replace(/^Arcana(\d)$/,'Arcana $1');
-const kfmt=n=>Number.isFinite(n)?(n>=10000?(n/1000).toFixed(1).replace(/\.0$/,'')+'K':n.toLocaleString('en-US')):'—';
-function tipLines(tip,label,rows){if(!rows?.length)return;if(label)tip.append(el('h4','',label));for(const r of rows){const line=el('div','arm-tip-line');if(r.icon)line.append(armImg(r.icon));line.append(el('span','',r.desc||r.name||r));if(r.value!=null)line.append(el('b','',r.value));tip.append(line)}}
-function simpleTip(x,sub,notes){return tip=>{const h=el('header');if(x.icon)h.append(armImg(x.icon));const l=el('div');l.append(el('strong','arm-name',x.name),el('small','',sub||''));h.append(l);tip.dataset.grade=x.grade||'';tip.append(h);tipLines(tip,'Details',notes)}}
-function itemTip(x,d){
- if(!d)return simpleTip(x,[x.grade,slotName(x)].filter(Boolean).join(' · '),['Details unavailable right now']);
- return tip=>{
-  tip.classList.add('arm-item-tip');tip.dataset.grade=x.grade||'';
-  const band=el('header','arm-tip-band'),lead=el('div');
-  lead.append(el('strong','arm-name',(x.enchantLevel?'+'+x.enchantLevel+' ':'')+x.name),el('span','',[x.grade,d.categoryName].filter(Boolean).join(' ')));
-  if(d.level!=null)lead.append(el('small','','Item Level '+d.level+(d.levelValue?'(+'+d.levelValue+')':'')));
-  band.append(lead,armImg(x.icon));
-  const lv=el('div','arm-diamonds');
-  for(const [level,max,mode] of [[x.enchantLevel,d.maxEnchantLevel,'enchant'],[x.exceedLevel,d.maxExceedEnchantLevel,'exceed']]){
-   if(!Number.isInteger(max)||max<1||!Number.isInteger(level))continue;const strip=el('span','arm-pips');for(let i=0;i<Math.min(max,40);i++)strip.append(el('i',mode+(i<level?' filled':'')));lv.append(strip)}
-  if(lv.childElementCount)band.append(lv,el('small','arm-tip-level',[d.maxEnchantLevel?x.enchantLevel+'/'+d.maxEnchantLevel:null,d.maxExceedEnchantLevel?'exceed '+(x.exceedLevel||0)+'/'+d.maxExceedEnchantLevel:null].filter(Boolean).join('   ·   ')));
-  tip.append(band);
-  const stats=rows=>{for(const t of rows||[]){const r=el('div','arm-tip-line'+(t.added?' arm-added':''));r.append(el('span','',t.name),el('b','',t.value));tip.append(r)}};
-  stats(d.mainStats?.map(t=>({...t,value:[t.minValue,t.value].filter(a=>a!=null).join('–')+(Number(t.extra)?'(+'+t.extra+')':'')})));
-  if(d.soulBindRate!=null){const r=el('div','arm-binding');r.append(el('span','','Soul Binding Rate'),el('b','',d.soulBindRate+'%'));const bar=el('progress');bar.max=100;bar.value=Number(d.soulBindRate);r.append(bar);tip.append(r)}
-  stats(d.subStats);tipLines(tip,'Skill bonuses',d.subSkills?.map(t=>({...t,value:'+'+t.level})));
-  if(d.magicStoneStat?.length){const st=el('div','arm-stones');for(const t of d.magicStoneStat){const s=el('span','arm-stone');s.dataset.grade=t.grade;s.append(armImg(t.icon),el('b','',t.name+' '+t.value));st.append(s)}tip.append(st)}
-  for(const t of d.godStoneStat||[]){const s=el('div','arm-godstone');s.dataset.grade=t.grade;const c=el('div');c.append(el('strong','arm-name',t.name),el('small','',t.desc));s.append(armImg(t.icon),c);tip.append(s)}
-  if(d.desc)tipLines(tip,'Effect',[d.desc]);
-  if(d.set){tipLines(tip,d.set.name,d.set.items?.map(t=>({name:t.name,value:t.equipped?'Equipped':''})));tipLines(tip,'Set effects',d.set.bonuses?.map(t=>t.degree+' pieces · '+(t.descriptions||[]).join(' · ')))}
-  const foot=el('footer');if(d.costumes?.length)foot.append(el('span','arm-skin','Skin · '+d.costumes.join(' · ')));if(d.equipLevel!=null)foot.append(el('span','','Requires level '+d.equipLevel));
-  const src=[d.classNames?.join(' / '),d.sources?.length?'Source · '+d.sources.join(' / '):null].filter(Boolean);if(src.length)foot.append(el('small','',src.join(' · ')));
-  if(foot.childElementCount)tip.append(foot);
- };
+// Import the last phone snapshot once, before the first profile check after updating.
+function restoreAlt(n){
+ try{
+  const k='xian-mobile-alt-1/'+n,base='xian-armory-1/alt/'+n+'/';
+  const saved=JSON.parse(localStorage.getItem(k)),cur=saved?.cur;
+  if(cur?.profile?.characterName!==n||cur.profile.serverId!=1316||localStorage.getItem(base+'profile'))return;
+  localStorage.setItem(base+'profile',JSON.stringify(cur));
+  for(const [kind,items] of [['board',cur.boards],['item',cur.gear]]){
+   for(const x of items){
+    const id=kind==='board'?x.id:x.slotPos,data=(kind==='board'?saved.boards:saved.items)?.[id];
+    const sig=kind==='board'?String(x.openNodeCount):[x.id,x.enchantLevel||0,x.exceedLevel||0].join('|');
+    if(data?._k===sig&&(kind!=='board'||data.nodeList?.length))localStorage.setItem(base+kind+'-'+id,JSON.stringify({item:x,at:cur.at,data}));
+   }
+  }
+  localStorage.removeItem(k);
+ }catch{}
 }
-function altTile(x,sub,fill){
- const b=el('button','arm-tile');b.type='button';b.dataset.grade=x.grade||'';
- if(x.category==='Dp')b.dataset.stigma=x.equip?'equipped':x.skillLevel===0?'inactive':'learned';
- const art=el('span','arm-tile-art');if(x.icon){art.append(armImg(x.icon));b.append(art)}
- const copy=el('span','arm-tile-copy');copy.append(el('strong','arm-name',x.name),el('small','',sub||''));b.append(copy);
- if(x.enchantLevel>0&&!x.exceedLevel)art.append(el('b','arm-enh','+'+x.enchantLevel));
- if(x.exceedLevel>0)art.append(el('b','arm-break','+'+x.exceedLevel));
- b.onclick=()=>altTipShow(b,fill);return b;
-}
-function renderAlt(box,n){
- const s=altEntry(n),data=altData(n);
- const sig=[n,s.cur?.at||'',Object.keys(s.items).length,Object.keys(s.boards).length,s.busy?1:0,s.error].join('|');
- if(box.dataset.sig===sig)return;box.dataset.sig=sig;
- if(!data){const c=el('div','card arm-card mobile-alt-empty');c.append(el('strong','',s.error?n+' is not available right now':'Loading '+n+'…'),el('small','',s.error?'The public profile could not be reached. Try again with refresh.':'Reading the public character profile.'));box.replaceChildren(c);return}
- const cur=data.cur,p=cur.profile,job=CLASS_ICON[p.className];
- const open=new Set($$('details.mobile-sk[open] strong',box).map(x=>x.textContent));
- // Profile card with its own banner.
- const hero=el('header','arm-hero mobile-alt-hero'),art=el('div','arm-art mobile-alt-art');art.setAttribute('aria-hidden','true');if(job)art.style.setProperty('--job-color',job[1]);hero.append(art);paintAltArt(art,n);
- const portrait=armImg(p.profileImage);portrait.className='arm-img arm-portrait';
- const id=el('div','arm-identity');id.append(el('small','arm-title',p.titleName||''),el('h1','',p.characterName));
- const meta=el('div','arm-meta');meta.append(classIcon(p.className),el('strong','',p.className),el('span','','Lv. '+(p.characterLevel??'—')),el('b','arm-faction',p.raceName));
- id.append(meta,el('div','arm-region',[p.serverName,'Europe',p.legionName].filter(Boolean).join(' · ')));
- const row=el('div','arm-identity-row');row.append(portrait,id);hero.append(row);
- const metric=(label,value,icon,title)=>{const m=el('div','arm-metric'),v=el('strong');const i=el('img');i.src=icon;i.alt='';if(icon.includes('level'))i.className='mobile-il-icon';v.append(i,document.createTextNode(value));if(title)v.title=title;m.append(el('small','',label),v);return m};
- const il=cur.stats.find(x=>x.type==='ItemLevel')?.value;
- hero.append(metric('Combat Power',kfmt(p.combatPower),'assets/armory/power.webp',Number(p.combatPower).toLocaleString('en-US')),metric('Item Level',Number.isFinite(il)?il.toLocaleString('en-US'):'—','assets/armory/level.webp'));
- const ov=el('div','arm-overview');
- const block=name=>{const a=el('article','card arm-card');a.dataset.section=name.toLowerCase();a.append(el('h2','',name));ov.append(a);return a};
- const grid=(parent,list)=>{const g=el('div','arm-grid');for(const [x,sub,fill] of list)g.append(altTile(x,sub,fill));parent.append(g);return g};
- const slots=[1,2,3,4,5,6,7,8,19,17,10,22,11,12,13,14,15,16,23,24,41,42,43,44,45],pos=x=>slots.includes(x.slotPos)?slots.indexOf(x.slotPos):slots.length;
- const gear=cur.gear.slice().sort((a,b)=>pos(a)-pos(b)),comp=cur.companions||{};
- const eq=grid(block('Equipment'),gear.map(x=>[x,[slotName(x),x.grade].filter(Boolean).join(' · '),itemTip(x,data.detail('item',x))]));
- for(const k of ['wing','pet']){const x=comp[k];if(x?.name){const sub=k==='wing'?'Wings':'Pet · Lv. '+x.level;eq.append(altTile(x,sub,simpleTip(x,sub,[])))}}
- // Attributes and divine stats (highest first).
- const attrs=block('Attributes'),basic=cur.stats.filter(x=>x.type!=='ItemLevel');
- for(const [label,rows0] of [['Attributes',basic.slice(0,6)],['Divine stats',basic.slice(6)]]){
-  if(!rows0.length)continue;const divine=label==='Divine stats',rows=divine?rows0.slice().sort((a,b)=>b.value-a.value):rows0;
-  if(divine)attrs.append(el('h3','',label));const g=el('div',divine?'arm-stat-grid arm-divine':'arm-stat-grid');
-  const max=Math.max(...rows.map(r=>r.value),1);
-  for(const x of rows){const b=el('button','arm-stat');b.type='button';const si=el('span','arm-stat-icon');si.style.setProperty('--stat-image','url("assets/armory/stat-'+(divine?'lords-':'')+encodeURIComponent(String(x.type).toLowerCase())+'.webp")');
-   const copy=el('span','arm-stat-text');copy.append(el('small','',x.name.replace(' [',' · ').replace(']','')));
-   if(divine){copy.append(el('span','arm-stat-effect',x.statSecondList?.[0]||''));const m=el('meter');m.min=0;m.max=max;m.value=x.value;b.append(si,copy,m)}else b.append(si,copy);
-   b.append(el('strong','',String(x.value)));b.onclick=()=>altTipShow(b,simpleTip({name:x.name},String(x.value),x.statSecondList||[]));g.append(b)}
-  attrs.append(g);
- }
- const pending=s.busy&&!Object.keys(s.items).length;
- const arc=block('Arcana');if(!cur.gear.some(x=>x.slotPos>=41))arc.append(el('p','arm-note','No Arcana cards equipped yet.'));else if(pending)arc.append(el('p','arm-note','Loading card details…'));else renderArcana(arc,data);
- const sk=block('Skills');if(s.busy&&!Object.keys(s.boards).length)sk.append(el('p','arm-note','Loading skill levels…'));else renderSkills(sk,data);
- for(const d of $$('details.mobile-sk',sk))if(open.has($('strong',d)?.textContent))d.open=true;
- const stig=cur.skills.filter(x=>x.category==='Dp'&&x.equip&&x.skillLevel>0);
- if(stig.length)grid(block('Equipped Stigmas'),stig.map(x=>[x,'Stigma · Lv. '+x.skillLevel,simpleTip(x,'Stigma · Lv. '+x.skillLevel,['Equipped','Total skill level '+x.skillLevel,'Required character level '+x.needLevel])]));
- const bd=block('Daevanion');bd.classList.add('mobile-boards');
- const bg=grid(bd,cur.boards.map(x=>{const sub=(BOARD_NOTE[x.name]?BOARD_NOTE[x.name]+' · ':'')+x.openNodeCount+' / '+x.totalNodeCount+' nodes · '+x.openPercent+'%';return [x,sub,simpleTip(x,sub,[x.open?'Board unlocked':'Board locked'])]}));
- $$('.arm-tile',bg).forEach((t,i)=>{t.dataset.tier=boardTier(cur.boards[i].name)});
- const pets=Object.entries(comp).filter(([,x])=>x?.name);
- if(pets.length)grid(block('Pet & Wings'),pets.map(([k,x])=>{const sub=human(k).replace(/^./,c=>c.toUpperCase())+(x.level?' · Lv. '+x.level:'');return [x,sub,simpleTip(x,sub,[])]}));
- const look=(cur.appearance||[]).map(x=>[x,'Appearance · '+slotName(x)]);if(comp.wingSkin?.name)look.push([comp.wingSkin,'Appearance · Wings']);
- if(look.length)grid(block('Appearance'),look.map(([x,sub])=>[x,sub,simpleTip(x,sub,[])]));
- const titles=cur.titles?.titleList||[];
- if(titles.length)grid(block('Titles'),titles.map(x=>{const sub=x.equipCategory+' · '+x.ownedCount+' / '+x.totalCount;return [x,sub,simpleTip(x,sub,['Equipped · '+x.ownedPercent+'% of category collected',...(x.equipStatList||[]).map(t=>t.desc),...(x.statList||[]).map(t=>'Collection · '+t.desc)])]}));
- box.replaceChildren(hero,ov);
-}
-// Shows the chosen alt (or the main) on the Character page.
-function altView(page,top){
- page.classList.toggle('mobile-alt-on',!!altShown);
- let acts=$('.mobile-alt-actions',top);
- if(!acts){
-  acts=el('div','mobile-alt-actions');
-  const btn=(label,icon,run)=>{const b=el('button','btn');b.type='button';b.title=label;b.setAttribute('aria-label',label);const g=el('span','arm-action-icon');g.style.maskImage=g.style.webkitMaskImage='url('+icon+')';b.append(g);b.onclick=run;acts.append(b);return b};
-  btn('Edit banner','assets/menu/settings.svg',()=>{const n=altShown;if(n)altBannerSheet(n,()=>{const art=$('#character .mobile-alt-art');if(art)paintAltArt(art,n)})});
-  btn('Refresh','assets/armory/refresh.svg',()=>{const n=altShown;if(n)altLoad(n,true,()=>tidy())});
-  top.append(acts);
- }
- let box=$(':scope>.mobile-alt',page);
- // With an alt chosen, every part of the main's page is switched off directly (not only by the
- // stylesheet), and back on for the main.
- for(const c of page.children){
-  if(c===top||c.classList.contains('mobile-alt'))continue;
-  if(altShown){if(!c.dataset.mobileAltOff){c.dataset.mobileAltOff='1';c.style.setProperty('display','none','important')}}
-  else if(c.dataset.mobileAltOff){delete c.dataset.mobileAltOff;c.style.removeProperty('display')}
- }
- if(box)box.style.setProperty('display',altShown?'block':'none','important');
- if(!altShown){return}
- // Last in the page, so the banner tools and page code keep finding the main's own hero first.
- if(!box){box=el('div','mobile-alt');box.style.setProperty('display','block','important');page.append(box)}else if(page.lastElementChild!==box)page.append(box);
- const n=altShown,s=altEntry(n);
- acts.classList.toggle('busy',s.busy);
- renderAlt(box,n);
- const when=$('.mobile-arm-when',top),key='alt|'+n+'|'+(s.cur?.at||'')+'|'+s.busy;
- if(when&&when.dataset.text!==key){when.dataset.text=key;
-  when.replaceChildren(el('small','',s.busy?'Checking NCSOFT profile…':'NCSOFT profile'),el('span','',s.cur?new Date(s.cur.at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):''));when.title=''}
- altLoad(n,false,()=>tidy());
-}
-
 // Class and level per character: the main from its profile card, alts from their public profile.
 const CLASS_ICON={Ranger:['ranger','#4bb693'],Templar:['templar','#81a5ff'],Gladiator:['gladiator','#6ce2f7'],Sorcerer:['sorcerer','#b88dfe'],Chanter:['chanter','#eea638'],Cleric:['cleric','#e9d165'],Assassin:['assassin','#90e386'],Spiritmaster:['elementalist','#d367d3'],Brawler:['fighter','#e85a66']};
 function classIcon(job){const b=el('span','rr-class');b.setAttribute('role','img');b.setAttribute('aria-label',job||'Character');const c=CLASS_ICON[job];
  if(c){b.style.setProperty('--job-color',c[1]);b.style.maskImage=b.style.webkitMaskImage='url(assets/armory/combat-'+c[0]+'.webp)'}return b}
 const altProfiles=new Map();let altFetch=null;
 function charInfo(n,page,roster){
- if(n===roster.main){const meta=$('.arm-hero:not(.mobile-alt *) .arm-meta',page);const job=meta?$('strong',meta)?.textContent.trim():'',lv=(meta?.textContent.match(/Lv\.\s*(\d+)/)||[])[1];return {job:job||'Ranger',level:lv}}
- const p=altState.get(n)?.cur||altProfiles.get(n)||roster.read('profile/'+n,null),m=roster.member(n);
- return {job:p?.profile?.className||m?.job||'',level:p?.profile?.characterLevel??m?.level};
+ const shown=window.XianArmoryPage?.currentProfile();
+ if(shown?.characterName===n)altProfiles.set(n,shown);
+ const p=altProfiles.get(n)||roster.read('profile/'+n,null)?.profile,m=roster.member(n);
+ return {job:p?.className||m?.job||(n===roster.main?'Ranger':''),level:p?.characterLevel??m?.level};
 }
 // Look up the alts once per visit so the list shows the right class and level.
 function prefetchAlts(roster,done){
  if(altFetch)return;
  altFetch=(async()=>{
   for(const n of roster.names().filter(x=>x!==roster.main)){
-   if(altProfiles.has(n))continue;
-   try{const r=await fetch('armory-live/profile?character='+encodeURIComponent(n),{cache:'no-store'});if(r.ok){const d=await r.json();if(d?.profile?.characterName===n)altProfiles.set(n,d)}}catch{}
+   restoreAlt(n);
+   try{const d=await window.XianArmoryPage.prefetch(n);if(d?.profile?.characterName===n)altProfiles.set(n,d.profile)}catch{}
   }
   done();
  })().finally(()=>setTimeout(()=>{altFetch=null},900000));
@@ -1311,7 +1129,7 @@ function prefetchAlts(roster,done){
 function characterPicker(page,top,nav){
  const roster=window.XianRoster;if(!roster)return;
  page.classList.remove('mobile-alt-view');
- if(altShown&&!roster.names().includes(altShown))altShown=null;
+ if(altShown&&!roster.names().includes(altShown)){altShown=null;window.XianArmoryPage.setCharacter(null)}
  const current=altShown||roster.main;
  const info=n=>charInfo(n,page,roster);
  prefetchAlts(roster,()=>{const p=$('.mobile-char-pick',top);if(p)p.dataset.sig='';tidy()});
@@ -1333,11 +1151,11 @@ function characterPicker(page,top,nav){
    top.append(menu);
   };
   const choose=n=>{
-   const buttons=[...nav.querySelectorAll(':scope>button')];
-   if(n===roster.main){altShown=null;if(!buttons[0]?.matches('[aria-pressed="true"]'))buttons[0]?.click()}
-   else altShown=n;
+   altShown=n===roster.main?null:n;
+   if(altShown)restoreAlt(altShown);
+   window.XianArmoryPage.setCharacter(altShown);
    const when=$('.mobile-arm-when',top);if(when)when.dataset.text='';
-   altTip?.close();scrollTo(0,0);tidy();
+   scrollTo(0,0);tidy();
   };
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('.mobile-char-pick,.mobile-char-menu'))close()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
@@ -1383,6 +1201,11 @@ function setupCharacter(){
  let top=$('.mobile-arm-top',page);
  if(!top){
   top=document.createElement('div');top.className='mobile-arm-top';
+  top.addEventListener('click',e=>{
+   const n=altShown;if(!n||!e.target.closest('[aria-label="Edit banner"]'))return;
+   e.stopPropagation();
+   altBannerSheet(n,()=>{const art=$('.mobile-alt-art',hero);if(art&&n===altShown)paintAltArt(art,n)});
+  },true);
   const when=document.createElement('span');when.className='mobile-arm-when';top.append(when);
   if(!page.dataset.mobileRanks){page.dataset.mobileRanks='1';page.addEventListener('click',e=>{const m=e.target.closest('#character .arm-metric');if(m&&!e.target.closest('.arm-rank'))page.classList.toggle('mobile-show-ranks')})}
  }
@@ -1399,8 +1222,9 @@ function setupCharacter(){
   if(label==='item level'&&!v.querySelector('img')){const i=document.createElement('img');i.src='assets/armory/level.webp';i.alt='';i.className='mobile-il-icon';v.prepend(i)}
  }
  const status=$('.arm-status',hero),when=$('.mobile-arm-when',top);
- if(!altShown&&status&&when.dataset.text!==status.textContent){when.dataset.text=status.textContent;const parts=status.textContent.split(' · ');when.replaceChildren(el('small','',parts[0]),el('span','',parts.slice(1).join(' · ')));when.title=status.title||''}
- characterPicker(page,top,nav);altView(page,top);armTabLine(nav);
+ if(!status&&when.childElementCount){when.replaceChildren();when.dataset.text=''}
+ if(status&&when.dataset.text!==status.textContent){when.dataset.text=status.textContent;const parts=status.textContent.split(' · ');when.replaceChildren(el('small','',parts[0]),el('span','',parts.slice(1).join(' · ')));when.title=status.title||''}
+ characterPicker(page,top,nav);characterArt(page,hero);armTabLine(nav);
  // Keep the chosen tab in view when it changes.
  const cur=nav.querySelector('[aria-pressed="true"]');if(cur&&nav.dataset.mobileShown!==cur.textContent){nav.dataset.mobileShown=cur.textContent;const l=cur.offsetLeft-12;if(l<nav.scrollLeft||cur.offsetLeft+cur.offsetWidth>nav.scrollLeft+nav.clientWidth)nav.scrollTo({left:l,behavior:'smooth'})}
  tidyCharacterOverview(page);bannerGallery();tipNumbers();

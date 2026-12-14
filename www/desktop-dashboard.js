@@ -178,7 +178,7 @@ window.XianRangerRankings = (() => {
   return {parse,validate,assess,priorityOrder};
 })();
 
-/* Public Global armory. All tabs share one XIAN/Bakarma observation. */
+/* Public Global armory. All tabs use the selected character’s own Bakarma profile and details. */
 window.XianArmory = (() => {
   'use strict';
   const base='assets/armory/', tabs=['Overview','Daevanion','Upgrades','Skills','Titles','History','Alts'];
@@ -187,12 +187,22 @@ window.XianArmory = (() => {
   const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
   const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el};
   const button=(text,action)=>{const b=node('button','btn',text);b.type='button';b.onclick=action;return b};
-  const read=k=>{try{return JSON.parse(localStorage.getItem('xian-armory-1/'+k))}catch{return null}};
-  const store=(k,v)=>{try{localStorage.setItem('xian-armory-1/'+k,JSON.stringify(v))}catch{/* keep the current observation in memory */}};
+  // The page shows the main (who is null) or one alt; an alt keeps its own saved copies and history.
+  let who=null;
+  // n: another character than the one on screen (background refresh); null is the main.
+  const keyFor=(k,n=who)=>'xian-armory-1/'+(n?'alt/'+n+'/':'')+k;
+  const read=(k,n=who)=>{try{return JSON.parse(localStorage.getItem(keyFor(k,n)))}catch{return null}};
+  const store=(k,v,n=who)=>{try{localStorage.setItem(keyFor(k,n),JSON.stringify(v))}catch{/* keep the current observation in memory */}};
+  const live=(path,extra,n=who)=>'armory-live/'+path+(n||extra?'?'+[n?'character='+encodeURIComponent(n):'',extra||''].filter(Boolean).join('&'):'');
+  // Same profile apart from the moment it was read: nothing on the page has to be drawn again.
+  const same=(a,b)=>!!a&&!!b&&JSON.stringify({...a,at:0})===JSON.stringify({...b,at:0});
+  const CLASS_ICON={Ranger:'ranger',Templar:'templar',Gladiator:'gladiator',Sorcerer:'sorcerer',Chanter:'chanter',Cleric:'cleric',Assassin:'assassin',Spiritmaster:'elementalist',Brawler:'fighter'};
+  // Combat Power as in game: 263.4K.
+  const short=n=>Number.isFinite(n)&&n>=10000?(n/1000).toFixed(1).replace(/\.0$/,'')+'K':fmt(n);
   async function json(url){const r=await fetch(url,{credentials:'omit',cache:'no-store'});if(!r.ok)throw Error('Unavailable');return r.json()}
   const human=s=>String(s||'').replace(/([a-z])([A-Z0-9])/g,'$1 $2');
   const slot=x=>({MainHand:'Main hand',SubHand:'Off hand',EarringR:'Right earring',EarringL:'Left earring'})[x.slotPosName]||human(x.slotPosName);
-  function valid(s){return s?.profile?.characterName==='XIAN'&&s.profile.serverId==1316&&s.profile.raceName==='Elyos'&&['gear','skills','stats','boards','appearance'].every(k=>Array.isArray(s[k]))&&Array.isArray(s.titles?.titleList)&&s.companions&&Number.isFinite(Date.parse(s.at))}
+  function valid(s,n=who){return s?.profile?.characterName===(n||'XIAN')&&s.profile.serverId==1316&&(n||s.profile.raceName==='Elyos')&&['gear','skills','stats','boards','appearance'].every(k=>Array.isArray(s[k]))&&Array.isArray(s.titles?.titleList)&&s.companions&&Number.isFinite(Date.parse(s.at))}
   const tooltipBindings=new WeakMap();
   function bindPinnedControl(original,copy){
     const binding=tooltipBindings.get(original);
@@ -203,7 +213,7 @@ window.XianArmory = (() => {
   }
   function mount(root){
     let seed,images={},benchmarks,syncPools,current,ready,busy=false,attempt=0,lastManual=0,liveAt='',active='Overview',boardId;
-    let statusText='',version=0,history=read('history');
+    let statusText='',version=0,characterChange=0,history=read('history');
     history=Array.isArray(history)?history.filter(r=>r&&Array.isArray(r.gear)&&Number.isFinite(Date.parse(r.at))).slice(-100):[];
     const inflight=new Map(), detailCache=new Map();
     const head=node('header','arm-hero'),bar=node('div','arm-tabs'),views=node('div','arm-views');
@@ -240,12 +250,31 @@ window.XianArmory = (() => {
       else if(/^https:\/\/(?:assets\.playnccdn\.com\/static-aion2-gamedata\/resources\/[\w.-]+\.png|profileimg\.plaync\.com\/game_profile_images\/aion2global\/images\?[\w=&%-]+)$/.test(url||''))im.src='armory-image?url='+encodeURIComponent(url);
       im.onerror=()=>{im.hidden=true};return im;
     }
-    function record(s){
+    // One history row per change in Combat Power, Item Level or gear. Returns the new list, or null if nothing changed.
+    function withRow(list,s){
       const row={at:s.at,cp:s.profile.combatPower,level:s.stats.find(x=>x.type==='ItemLevel')?.value,gear:s.gear.map(x=>[x.slotPos,x.name,x.enchantLevel,x.exceedLevel])};
-      const last=history.at(-1);
-      if(last&&JSON.stringify([last.cp,last.level,last.gear])===JSON.stringify([row.cp,row.level,row.gear]))return;
-      history=[...history.slice(-99),row];store('history',history);
+      const last=list.at(-1);
+      if(last&&JSON.stringify([last.cp,last.level,last.gear])===JSON.stringify([row.cp,row.level,row.gear]))return null;
+      return [...list.slice(-99),row];
     }
+    function record(s){const next=withRow(history,s);if(next){history=next;store('history',history)}}
+    // Show the verified alt while NCSOFT has no usable public profile for it.
+    function showLocalAlt(loading){
+      const roster=window.XianRoster,member=roster?.member(who);
+      const identity=node('div','arm-identity'),meta=node('div','arm-meta');
+      identity.append(node('h1','',who));
+      if(member?.job)meta.append(roster.badge(who),node('strong','',member.job));
+      if(member?.level)meta.append(node('span','','Lv. '+member.level));
+      meta.append(node('b','arm-faction','Elyos'),node('span','','Bakarma'));
+      identity.append(meta,node('div','arm-region',loading?'Checking NCSOFT…':'No public profile available. Refresh later for gear and stats.'));
+      identity.dataset.localAlt=JSON.stringify([who,member?.job,member?.level]);
+      head.replaceChildren(artwork,identity);
+    }
+    window.addEventListener('xian-roster',()=>{
+      if(!who||current)return;
+      const identity=head.querySelector('[data-local-alt]'),member=window.XianRoster?.member(who);
+      if(identity&&identity.dataset.localAlt!==JSON.stringify([who,member?.job,member?.level]))showLocalAlt(busy);
+    });
     function hero(){
       const p=current.profile,stamp='Aion2Index · 25 Nov 2026 · community ranking at observation';
       const portrait=img(p.profileImage);portrait.className='arm-portrait';
@@ -254,41 +283,43 @@ window.XianArmory = (() => {
         portrait.src='armory-image?url='+encodeURIComponent(p.profileImage)+(liveAt===current.at?'&observation='+encodeURIComponent(current.at):'');
       }
       const identity=node('div','arm-identity');identity.append(node('small','arm-title',p.titleName),node('h1','',p.characterName));
-      const meta=node('div','arm-meta');const cls=node('img');cls.src=base+'ranger.webp';cls.alt='';
+      const meta=node('div','arm-meta');const cls=node('img');cls.src=who?base+'combat-'+(CLASS_ICON[p.className]||'ranger')+'.webp':base+'ranger.webp';cls.alt='';
       meta.append(cls,node('strong','',p.className),node('span','','Lv. '+(p.characterLevel??'—')),node('b','arm-faction',p.raceName));identity.append(meta,node('div','arm-region',[p.serverName,'Europe',p.legionName].filter(Boolean).join(' · ')));
       function metric(label,value,rank,icon){
         const block=node('div','arm-metric'),v=node('strong');if(icon){const i=node('img');i.src=base+icon+'.webp';i.alt='';v.append(i)}
-        v.append(document.createTextNode(fmt(value)));block.append(node('small','',label),v);
+        v.append(document.createTextNode(label==='Combat Power'?short(value):fmt(value)));if(label==='Combat Power'&&Number(value)>=10000)v.title=fmt(value);block.append(node('small','',label),v);
+        if(!rank)return block;
         const foot=node('span','arm-rank',rank);const trophy=node('img');trophy.alt='';trophy.src=base+'rank.webp';foot.prepend(trophy);foot.title=stamp;foot.tabIndex=0;bind(foot,{name:'Community ranking',summary:rank,notes:[stamp]});block.append(foot);return block;
       }
       const identityRow=node('div','arm-identity-row');identityRow.append(portrait,identity);
-      head.replaceChildren(artwork,identityRow,metric('Combat Power',p.combatPower,'#'+reference.ranks.ranger+' Ranger · #'+reference.ranks.server+' Bakarma','power'),metric('Item Level',current.stats.find(x=>x.type==='ItemLevel')?.value,'#'+fmt(reference.ranks.region)+' Europe'));
+      head.replaceChildren(artwork,identityRow,metric('Combat Power',p.combatPower,who?'':'#'+reference.ranks.ranger+' Ranger · #'+reference.ranks.server+' Bakarma','power'),metric('Item Level',current.stats.find(x=>x.type==='ItemLevel')?.value,who?'':'#'+fmt(reference.ranks.region)+' Europe'));
       head.append(status);status.title='Time the Companion checked the public profile';
       status.textContent=statusText+' · '+date(current.at);
     }
-    function same(k,x,y){return x&&y&&(k==='board'?x.id===y.id&&x.openNodeCount===y.openNodeCount:x.id===y.id&&x.enchantLevel===y.enchantLevel&&x.exceedLevel===y.exceedLevel)}
+    function sameDetail(k,x,y){return x&&y&&(k==='board'?x.id===y.id&&x.openNodeCount===y.openNodeCount:x.id===y.id&&x.enchantLevel===y.enchantLevel&&x.exceedLevel===y.exceedLevel)}
     const bundledDetails=new Map();
     const detailKey=(kind,x)=>kind+'-'+(kind==='board'?x.id:x.slotPos);
-    const matches=(kind,x,d)=>kind==='board'?Array.isArray(d?.nodeList)&&d.nodeList.some(n=>n.boardId===x.id):d?.id===x.id;
+    const matches=(kind,x,d)=>kind==='board'?Array.isArray(d?.nodeList)&&d.nodeList.some(n=>n.type!=='None')&&d.nodeList.every(n=>n.boardId===x.id):d?.id===x.id;
     async function savedDetail(kind,x,s=current){
       const key=detailKey(kind,x),saved=detailCache.get(s.at+'|'+key)||read(key);
-      if(saved && same(kind,x,saved.item||saved.data) && matches(kind,x,saved.data))return saved;
+      if(saved && sameDetail(kind,x,saved.item||saved.data) && matches(kind,x,saved.data))return saved;
+      if(who)return null;
       const reference=(kind==='board'?seed.boards:seed.gear).find(y=>detailKey(kind,y)===key);
-      if(!same(kind,x,reference))return null;
+      if(!sameDetail(kind,x,reference))return null;
       if(!bundledDetails.has(key))bundledDetails.set(key,json(base+key+'.json').catch(()=>{bundledDetails.delete(key);return null}));
       const data=await bundledDetails.get(key);
       return matches(kind,x,data)?{at:seed.at,data,item:reference}:null;
     }
     async function details(kind,x){
-      const s=current,key=detailKey(kind,x),cacheKey=s.at+'|'+key;
+      const s=current,n=who,key=detailKey(kind,x),cacheKey=s.at+'|'+key;
       if(detailCache.has(cacheKey))return detailCache.get(cacheKey);
       if(inflight.has(cacheKey))return inflight.get(cacheKey);
       const work=(async()=>{
         const saved=await savedDetail(kind,x,s);
-        if(saved?.at===s.at||liveAt!==s.at||current!==s)return saved;
+        if(saved?.at===s.at||current!==s||who!==n)return saved;
         try{
-          const data=await json('armory-live/'+key);
-          if(current===s && matches(kind,x,data)){
+          const data=await json(live(key,'',n));
+          if(current===s && who===n && matches(kind,x,data)){
             const result={at:s.at,data,item:x};store(key,result);return result;
           }
         }catch{}
@@ -296,7 +327,7 @@ window.XianArmory = (() => {
       })();
       inflight.set(cacheKey,work);
       try{const result=await work;if(current===s&&result?.at===s.at)detailCache.set(cacheKey,result);return result}
-      finally{inflight.delete(cacheKey)}
+      finally{if(inflight.get(cacheKey)===work)inflight.delete(cacheKey)}
     }
     function group(box,label,rows){
       if(!rows?.length)return;box.append(node('h4','',label));
@@ -372,7 +403,7 @@ window.XianArmory = (() => {
             const r=await details(kind,x).catch(()=>null);if(id!==drawId)return;
             renderTip(x,r?.data,r?.at);if(!r)tip.append(node('small','','Item details unavailable'));place()}
         }
-        b.onpointerenter=()=>{clearTimeout(leaveTimer);clearTimeout(timer);timer=setTimeout(()=>display(false),110)};
+        b.onpointerenter=e=>{if(e.pointerType==='touch')return;clearTimeout(leaveTimer);clearTimeout(timer);timer=setTimeout(()=>display(false),110)};
         b.onpointerleave=()=>{clearTimeout(timer);leave()};b.onfocus=()=>display(false);b.onblur=leave;
         if(ownClick)b.onclick=()=>{if(pinned&&anchor===b)closeTip();else display(true)};
       }
@@ -386,28 +417,32 @@ window.XianArmory = (() => {
       copy.append(name,node('small','',sub||x.summary||[slot(x),x.grade].filter(Boolean).join(' · ')));b.append(copy);
       if(x.enchantLevel>0&&!x.exceedLevel)art.append(node('b','arm-enh','+'+x.enchantLevel));
       if(x.exceedLevel>0)art.append(node('b','arm-break','+'+x.exceedLevel));
-      if(x.boardBonus>0)copy.append(node('small','arm-board-bonus','incl. +'+x.boardBonus+' Daevanion'));
       bind(b,x,kind);return b;
     }
     function section(name,parent=views){
-      const article=node('article','card arm-card');article.id='arm-'+active.toLowerCase()+'-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-');article.append(node('h2','',name));parent.append(article);return article;
+      const article=node('article','card arm-card');article.id='arm-'+active.toLowerCase()+'-'+(name==='Pet & Wings'?'pets-wings':name.toLowerCase().replace(/[^a-z0-9]+/g,'-'));article.append(node('h2','',name));parent.append(article);return article;
     }
     function grid(parent,list,kind){const g=node('div','arm-grid');for(const x of list)g.append(tile(x,kind));parent.append(g);return g}
-    const info=(card,text)=>card.append(node('p','arm-note',text));
-    let breakdown=null,breakdownAt='',breakdownLoading=false;
-    async function loadBonuses(card){
-      if(breakdownLoading)return;
-      const s=current;breakdownLoading=true;const button=card.querySelector('button');button.disabled=true;button.textContent='Loading level bonuses…';
-      const lookup={},queue=[...s.boards.map(x=>['board',x]),...s.gear.map(x=>['item',x])];let missing=0;
-      async function worker(){while(queue.length && current===s && active==='Skills'){
-        const [kind,x]=queue.shift();const result=await details(kind,x).catch(()=>null);
-        if(!result||result.at!==s.at){missing++;continue}
-        const add=(name,value)=>(lookup[name]??=[]).push(x.name+' +'+value);
-        if(kind==='board'){for(const e of result.data.openSkillEffectList||[]){const m=e.desc?.match(/^(.+) \+(\d+)$/);if(m)add(m[1],m[2])}}
-        else for(const e of result.data.subSkills||[])add(e.name,e.level);
-      }}
-      try{await Promise.all([worker(),worker()]);if(current===s&&!queue.length&&!missing){breakdown=lookup;breakdownAt=s.at}}
-      finally{breakdownLoading=false;if(active==='Skills'&&current===s){show('Skills');if(missing)info(views,'Some level bonuses are unavailable for this observation.')}}
+    const info=(card,text)=>{const p=node('p','arm-note');p.append(node('span','',text));card.append(p)};
+    // One bounded queue for Arcana and Skills. Never fill a new character's panels from an old request.
+    const pendingLoadouts=new WeakMap();
+    async function loadout(){
+      const s=current;
+      if(!s)return null;
+      if(pendingLoadouts.has(s))return pendingLoadouts.get(s);
+      const queue=[...s.boards.map(x=>['board',x]),...s.gear.map(x=>['item',x])],out=new Map();
+      let complete=true;
+      async function worker(){
+        while(queue.length&&current===s){
+          const [kind,x]=queue.shift(),result=await details(kind,x).catch(()=>null);
+          if(result?.at!==s.at)complete=false;
+          if(result)out.set(detailKey(kind,x),result.data);
+        }
+      }
+      const work=Promise.all([worker(),worker(),worker()]).then(()=>current===s?
+        {cur:s,complete,detail:(k,x)=>out.get(detailKey(k,x))}:null);
+      pendingLoadouts.set(s,work);
+      try{return await work}finally{pendingLoadouts.delete(s)}
     }
     const stigmaOrder=["Vaizel's Authority",'Bow of Blessing','Supporting Fire','Explosive Arrow','Griffon Arrow',"Mother Nature's Breath",'Ambush Kick','Stealth'];
     function stigmaRank(x){
@@ -415,43 +450,69 @@ window.XianArmory = (() => {
       if(i>=0&&i<3)return i;
       return (x.equip?3:100)+(i>=0?i:stigmaOrder.length);
     }
-    let boardBonusAt='',boardBonus={},bonusRequest;
-    function seedBoardBonus(){
-      const sums={};
-      for(const [skill,parts] of Object.entries(reference.bonuses)){
-        sums[skill]=parts.reduce((n,part)=>n+(seed.boards.some(b=>part.startsWith(b.name+' +'))?Number(part.split(' +').pop()):0),0);
-      }
-      return sums;
-    }
-    async function updateBoardBonus(){
-      const s=current;
-      if(boardBonusAt===s.at || bonusRequest===s.at)return;
-      const cached=read('board-bonus');
-      if(s===seed||cached?.at===s.at){
-        boardBonus=s===seed?seedBoardBonus():cached.sums;boardBonusAt=s.at;return;
-      }
-      bonusRequest=s.at;
-      const sums={};
-      try{
-        for(const board of s.boards){
-          if(current!==s||active!=='Skills')return;
-          const r=await details('board',board);if(r?.at!==s.at)return;
-          for(const effect of r.data.openSkillEffectList||[]){
-            const m=effect.desc?.match(/^(.+) \+(\d+)$/);if(m)sums[m[1]]=(sums[m[1]]||0)+Number(m[2]);
-          }
-        }
-        if(current!==s)return;
-        boardBonus=sums;boardBonusAt=s.at;store('board-bonus',{at:s.at,sums});
-        if(active==='Skills')show('Skills');
-      }catch{}finally{if(bonusRequest===s.at)bonusRequest=null}
-    }
     function skills(list){
-      const bonuses=breakdownAt===current.at?breakdown:current.at===seed.at?reference.bonuses:{};
-      return list.map(x=>x.category==='Dp'?{...x,equip:!!x.equip && x.skillLevel>0}:x).sort((a,b)=>a.category==='Dp'&&b.category==='Dp'?stigmaRank(a)-stigmaRank(b):0).map(x=>{
-        const extra=boardBonusAt===current.at?boardBonus[x.name]:undefined;
-        return {...x,summary:(x.category==='Dp'?'Stigma':x.category)+' · Lv. '+x.skillLevel,
-          boardBonus:extra,notes:[x.acquired?'Learned':'Not learned',x.equip?'Equipped':'Not equipped','Total skill level '+x.skillLevel,
-          'Required character level '+x.needLevel,...(bonuses[x.name]?.length?['Level bonuses · '+bonuses[x.name].join(' · ')]:[])]};
+      return list.map(x=>x.category==='Dp'?{...x,equip:!!x.equip && x.skillLevel>0}:x).sort((a,b)=>a.category==='Dp'&&b.category==='Dp'?stigmaRank(a)-stigmaRank(b):0).map(x=>({
+        ...x,summary:(x.category==='Dp'?'Stigma':x.category)+' · Lv. '+x.skillLevel,
+        notes:[x.acquired?'Learned':'Not learned',x.equip?'Equipped':'Not equipped','Required character level '+x.needLevel]
+      }));
+    }
+    // Overview and Skills use the same expandable rows. Fill in the sources without replacing an open row.
+    function skillRows(card,list,full=false){
+      const prefix=document.documentElement.hasAttribute('data-mobile-app')?'mobile-':'dc-';
+      const part=(tag,cls,label)=>node(tag,prefix+cls,label);
+      const box=part('div','skills'),legend=part('div','sk-legend'),rows=[];
+      box.style.setProperty('--sk-gear','#5fc38a');
+      for(const [k,t] of [['base','Base'],['board','Daevanion'],['arcana','Arcana'],['gear','Gear']])legend.append(part('span','sk-'+k,t));
+      box.append(legend);card.append(box);
+      if(!list.length){info(box,'No learned skills yet.');return}
+      for(const category of new Set(list.map(x=>x.category))){
+        if(!full)box.append(part('h3','arc-title',category+' skills'));
+        const group=skills(list.filter(x=>x.category===category));
+        if(category!=='Dp')group.sort((a,b)=>Number(!!b.equip)-Number(!!a.equip));
+        for(const x of group){
+          const row=part('details','sk'+(x.equip?'':' unequipped')),top=node('summary'),icon=img(x.icon);icon.className='';
+          const mid=part('div','sk-mid'),bar=part('div','sk-bar'),chips=part('div','sk-chips'),more=part('div','sk-more');
+          mid.append(node('strong','',x.name),bar,chips);top.append(icon,mid,part('b','sk-level','Lv. '+x.skillLevel));
+          row.append(top,more);box.append(row);
+          const line=(k,label,n)=>{const r=part('div','sk-line '+prefix+'sk-'+k);r.append(node('span','',label),node('b','',n));more.append(r)};
+          const total=()=>{line('total',!x.acquired?'Not learned':x.equip?'Total · equipped':'Total · not equipped','Lv. '+x.skillLevel);
+            if(x.needLevel)line('required','Required level',x.needLevel);
+            if(skillNotes[x.id]){const b=button('Skill details');bind(b,x);more.append(b)}
+          };
+          chips.append(node('span','arm-note',x.acquired?'Loading level sources…':'Not learned'));total();
+          if(!x.acquired)continue;
+          rows.push((sources,complete)=>{
+            const parts=sources.get(x.name)||[],sum=k=>parts.filter(p=>p.kind===k).reduce((n,p)=>n+p.n,0);
+            const base=x.skillLevel-sum('board')-sum('gear')-sum('arcana');
+            chips.replaceChildren();more.replaceChildren();
+            const add=(kind,label,n)=>{
+              if(n>0){const seg=part('i','sk-'+kind);seg.style.flexGrow=n;bar.append(seg)}
+              chips.append(part('span','sk-'+kind,label+(kind==='base'?' ':' +')+n));
+            };
+            if(complete&&base>=0){add('base','Base',base);line('base','Base level',base)}
+            else chips.append(node('span','arm-note','Partial breakdown'));
+            if(sum('board'))add('board','Daevanion',sum('board'));
+            for(const p of parts.filter(p=>p.kind==='arcana'))add('arcana',p.name,p.n);
+            if(sum('gear'))add('gear','Gear',sum('gear'));
+            for(const [kind,label] of [['board','Daevanion'],['arcana','Arcana'],['gear','Gear']]){
+              for(const p of parts.filter(p=>p.kind===kind))line(kind,label+' · '+p.name,'+'+p.n);
+            }
+            total();
+          });
+        }
+      }
+      loadout().then(data=>{
+        if(!data||!box.isConnected)return;
+        const sources=new Map();
+        const add=(skill,kind,name,n)=>{
+          if(!sources.has(skill))sources.set(skill,[]);
+          sources.get(skill).push({kind,name,n:Number(n)});
+        };
+        for(const b of data.cur.boards)for(const e of data.detail('board',b)?.openSkillEffectList||[]){
+          const m=e.desc?.match(/^(.+) \+(\d+)$/);if(m)add(m[1],'board',b.name,m[2]);
+        }
+        for(const g of data.cur.gear)for(const k of data.detail('item',g)?.subSkills||[])add(k.name,g.slotPos>=41?'arcana':'gear',g.name,k.level);
+        for(const fill of rows)fill(sources,data.complete);
       });
     }
     let skillNotes={},reference;
@@ -475,39 +536,64 @@ window.XianArmory = (() => {
           if(label==='Divine stats'){copy.append(node('span','arm-stat-effect',x.statSecondList?.[0]));const scale=node('meter');scale.min=0;scale.max=Math.max(...rows.map(stat=>stat.value),1);scale.value=x.value;b.append(si,copy,scale)}else b.append(si,copy);
           b.append(node('strong','',x.value));bind(b,{name:x.name,summary:String(x.value),notes:x.statSecondList||[]});g.append(b)}attrs.append(g)}
       grid(block('Arcana'),gear.filter(x=>x.slotPos>=41),'item');
-      grid(block('Pets & wings'),Object.entries(current.companions).filter(([,x])=>x?.name).map(([k,x])=>({...x,summary:human(k)+(x.level?' · Lv. '+x.level:'')})));
-      const sk=block('Skills');grid(sk,skills(current.skills.filter(x=>x.equip&&x.category!=='Dp')).slice(0,8));sk.append(button('All skills  →',()=>show('Skills')));
+      grid(block('Pet & Wings'),Object.entries(current.companions).filter(([,x])=>x?.name).map(([k,x])=>({...x,summary:human(k)+(x.level?' · Lv. '+x.level:'')})));
+      const sk=block('Skills');skillRows(sk,current.skills.filter(x=>x.acquired&&x.category!=='Dp'));sk.append(button('All skills  →',()=>show('Skills')));
       grid(block('Equipped Stigmas'),skills(current.skills.filter(x=>x.equip&&x.category==='Dp')));
       const bd=block('Daevanion');grid(bd,boardRows());bd.append(button('All boards  →',()=>show('Daevanion')));
       const tt=block('Titles');grid(tt,titleRows());tt.append(button('All titles  →',()=>show('Titles')));
     }
-    async function boards(){
+    function boards(){
       const card=section('Daevanion'),layout=node('div','arm-board-layout'),choices=node('div','arm-board-picker');
       const center=node('div','arm-board-panel'),effects=node('div','arm-board-effects');
-      const all=boardRows(),x=all.find(b=>b.id===boardId)||all[0];if(!x)return;
+      const all=boardRows(),initial=all.find(b=>b.id===boardId)||all[0];
+      if(!initial){info(card,'No public boards yet.');return}
       choices.append(node('small','arm-note',all.reduce((n,b)=>n+b.openNodeCount,0)+' nodes unlocked'));
       for(const board of all){
-        const choice=button('',()=>{boardId=board.id;show('Daevanion')});choice.setAttribute('aria-label',board.name);choice.setAttribute('aria-pressed',String(x.id===board.id));
+        const choice=button('',()=>select(board));choice.setAttribute('aria-label',board.name);
         const meter=node('progress');meter.max=100;meter.value=board.openPercent;
         choice.append(node('strong','',board.name),node('span','',board.openPercent+'%'),meter,node('small','',board.openNodeCount+' / '+board.totalNodeCount+' nodes'));choices.append(choice);
       }
       layout.append(choices,center,effects);card.append(layout);const v=version;
-      function draw(r){
+      let request=0;
+      // Only the two detail panels change. Keep all six controls, focus and scroll position intact.
+      async function select(x,retry=false){
+        if(!retry&&request&&boardId===x.id)return;
+        const turn=++request,isCurrent=()=>v===version&&turn===request;
+        boardId=x.id;closeTip();
+        choices.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(all[i].id===x.id)));
+        center.style.minHeight=center.offsetHeight+'px';
+        center.replaceChildren(node('p','arm-note','Loading '+x.name+'…'));effects.replaceChildren();
+        const saved=await savedDetail('board',x);if(!isCurrent())return;
+        if(saved)draw(x,saved);
+        const fresh=await details('board',x).catch(()=>null);if(!isCurrent())return;
+        if(fresh&&fresh.at!==saved?.at)draw(x,fresh);
+        if(!fresh&&!saved){
+          center.replaceChildren(node('p','arm-note',x.name+' could not be loaded.'),button('Retry',()=>select(x,true)));
+        }
+        center.style.minHeight='';
+      }
+      select(initial);
+      function draw(x,r){
         const d=r.data,rows=d.nodeList.filter(n=>n.type!=='None');if(!rows.length)return;
         const cols=rows.map(n=>n.col),rs=rows.map(n=>n.row),minCol=Math.min(...cols),minRow=Math.min(...rs);
         const width=Math.max(...cols)-minCol+1,height=Math.max(...rs)-minRow+1;
-        const title=node('div','arm-board-heading');title.append(node('h3','',x.name+' board'),node('small','',x.openNodeCount+' / '+x.totalNodeCount+' nodes · '+width+'×'+height));
+        // This heading is profile data. Keep it out of the editor's static text defaults.
+        const title=node('div','arm-board-heading'),heading=node('h3','',x.name+' board');
+        heading.id='arm-board-name';title.append(heading,node('small','',x.openNodeCount+' / '+x.totalNodeCount+' nodes · '+width+'×'+height));
         const matrix=node('div','arm-board');matrix.style.gridTemplateColumns='repeat('+width+', minmax(0,1fr))';
         const skillIcon=name=>current.skills.find(s=>s.name===name)?.icon;
         for(const n of rows){
           const b=node('button','arm-node');b.type='button';b.dataset.open=String(!!n.open);b.style.gridColumn=n.col-minCol+1;b.style.gridRow=n.row-minRow+1;
           const grade=['common','rare','legend','unique'].includes(n.grade?.toLowerCase())?n.grade.toLowerCase():'common';
-          const art=node('img');art.alt='';art.src=base+'board_icon_'+(n.type==='Start'?'start_ranger':grade+(n.open?'_open':''))+'.webp';b.append(art);
+          const art=node('img');art.alt='';art.src=base+'board_icon_'+(n.type==='Start'&&current.profile.className==='Ranger'?'start_ranger':grade+(n.open?'_open':''))+'.webp';b.append(art);
+          if(n.type==='Start'&&current.profile.className!=='Ranger'&&CLASS_ICON[current.profile.className])art.src=base+'combat-'+CLASS_ICON[current.profile.className]+'.webp';
           const icon=n.type==='SkillLevel' && skillIcon(n.name?.replace(/^Skill Level Up - /,''));
           if(icon){const skill=img(icon);skill.className='arm-node-skill';b.append(skill)}
           b.setAttribute('aria-label',(n.name||n.type)+' · '+(n.open?'Unlocked':'Locked'));bind(b,{name:n.name||n.type,grade:n.grade,summary:n.open?'Unlocked':'Locked',notes:(n.effectList||[]).map(e=>e.desc)});matrix.append(b);
         }
-        center.replaceChildren(title,matrix);effects.replaceChildren(node('h3','','This board'));
+        center.replaceChildren(title,matrix);window.XianMobileBoard?.(matrix,title);
+        effects.replaceChildren(node('h3','','This board'));
+        if(!x.openNodeCount)info(effects,x.open?'No nodes unlocked yet.':'Board locked.');
         for(const [name,items] of [['Stat bonuses',d.openStatEffectList],['Skill levels',d.openSkillEffectList]]){
           if(!items?.length)continue;effects.append(node('h4','',name));
           for(const e of items){const match=e.desc?.match(/^(.*) ([+-][\d.%]+)$/),row=node('div','arm-board-effect');
@@ -515,9 +601,6 @@ window.XianArmory = (() => {
         }
         if(r.at!==current.at)info(center,'Board saved '+date(r.at));
       }
-      const saved=await savedDetail('board',x);if(v!==version)return;if(saved)draw(saved);
-      const fresh=await details('board',x).catch(()=>null);if(v!==version)return;
-      if(fresh && fresh.at!==saved?.at)draw(fresh);else if(!fresh&&!saved)info(center,'Board details unavailable');
     }
     let benchmarkMode='pve',arcanaSlot;
     const rankingCacheKey='ranger-rankings-v1', sixHours=6*60*60*1000;
@@ -536,20 +619,20 @@ window.XianArmory = (() => {
       }catch{/* Start with the bundled reference if an old cache is unreadable. */}
     }
     async function checkRankings(force){
-      const now=Date.now();
+      const now=Date.now(),observed=current;
       if(rankBusy||!bundledRanks||now-lastRankAttempt<(force?60000:900000)||(!force&&now-rankChecked<sixHours))return;
       rankBusy=true;lastRankAttempt=now;
       try{
         const next={};
         await Promise.all(['pve','pvp'].map(async mode=>{
           const html=await json('armory-live/rankings-'+mode);
-          next[mode]=window.XianRangerRankings.parse(html,mode,bundledRanks[mode],[...current.gear,...seed.gear]);
+          next[mode]=window.XianRangerRankings.parse(html,mode,bundledRanks[mode],[...observed.gear,...seed.gear]);
         }));
         const changed=['pve','pvp'].some(m=>JSON.stringify(next[m])!==JSON.stringify(benchmarks[m]));
         benchmarks=next;rankChecked=Date.now();rankFailed=false;
         try{localStorage.setItem('xian-armory-1/'+rankingCacheKey,JSON.stringify({checked:rankChecked,data:next}));rankStored=true}
         catch{rankStored=false}
-        if(changed&&active==='Upgrades')show('Upgrades');
+        if(changed&&!who&&active==='Upgrades')show('Upgrades');
       }catch{rankFailed=true}
       finally{
         rankBusy=false;
@@ -599,7 +682,45 @@ window.XianArmory = (() => {
       }
       card.append(box);
     }
+    // The comparison tables are Ranger-specific. Other classes use the limits on their own equipment.
+    async function equipmentUpgrades(){
+      const s=current,v=version,card=section('Equipment upgrades');
+      info(card,s.profile.className+' · NCSOFT equipment limits. Tap an item for its stats and skill bonuses.');
+      if(!s.gear.length){info(card,'No public equipment yet.');return}
+      const count=node('p','arm-note','Checking upgrade limits…');count.id='arm-equipment-limit-count';card.append(count);
+      const queue=[];
+      for(const [name,items] of [['Equipment',s.gear.filter(x=>x.slotPos<41)],['Arcana',s.gear.filter(x=>x.slotPos>=41)]]){
+        if(!items.length)continue;
+        const g=node('div','arm-grid');card.append(node('h3','',name),g);
+        for(const x of items){
+          const b=tile(x,'item'),copy=b.querySelector('.arm-tile-copy');
+          g.append(b);queue.push({x,copy});
+        }
+      }
+      let upgrades=0,unverified=0;
+      async function worker(){
+        while(queue.length&&v===version){
+          const {x,copy}=queue.shift(),result=await details('item',x).catch(()=>null);
+          if(v!==version)return;
+          const d=result?.data;
+          if(!d){unverified++;copy.append(node('small','','Details unavailable'));continue}
+          let hasLimit=false,canUpgrade=false;
+          for(const [name,level,max] of [['Enchant',x.enchantLevel,d.maxEnchantLevel],['Breakthrough',x.exceedLevel,d.maxExceedEnchantLevel]]){
+            if(!(max>0))continue;
+            hasLimit=true;
+            const left=Math.max(0,max-(level||0));if(left)canUpgrade=true;
+            copy.append(node('small',left?'arm-board-bonus':'',name+' '+(level||0)+' / '+max+(left?' · +'+left+' left':' · Max')));
+          }
+          if(!hasLimit)copy.append(node('small','','No upgrade limit listed'));
+          if(result.at!==s.at)copy.append(node('small','','Saved '+date(result.at)));
+          if(canUpgrade)upgrades++;
+        }
+      }
+      await Promise.all([worker(),worker(),worker()]);
+      if(v===version)count.textContent=upgrades+' of '+s.gear.length+' items below their limit'+(unverified?' · '+unverified+' unverified':'');
+    }
     async function upgrades(){
+      if(current.profile.className!=='Ranger')return equipmentUpgrades();
       const v=version,s=current,ref=benchmarks[benchmarkMode];
       const labels=section('Soul lines'),switcher=node('div','arm-board-choices');
       for(const [mode,text] of [['pve','PvE'],['pvp','PvP']]){const b=button(text,()=>{benchmarkMode=mode;show('Upgrades')});b.setAttribute('aria-pressed',String(mode===benchmarkMode));switcher.append(b)}
@@ -695,8 +816,14 @@ window.XianArmory = (() => {
       if(name==='Overview')overview();
       else if(name==='Daevanion')boards();
       else if(name==='Upgrades')upgrades();
-      else if(name==='Skills'){updateBoardBonus();if(current.at!==seed.at&&breakdownAt!==current.at){const panel=node('div','arm-tools');panel.append(button('Load level bonuses',()=>loadBonuses(panel)),node('small','arm-note','Shows which equipment and Daevanion boards add levels to each skill.'));views.append(panel)}for(const category of new Set(current.skills.map(s=>s.category)))grid(section(category==='Dp'?'Stigma skills':category+' skills'),skills(current.skills.filter(s=>s.category===category)))}
-      else if(name==='Titles'){const card=section('Equipped titles');info(card,current.profile.titleName+' · Displayed title');grid(card,titleRows());info(card,current.titles.ownedCount+' / '+current.titles.totalCount+' titles collected')}
+      else if(name==='Skills'){
+        for(const category of new Set(current.skills.map(x=>x.category))){
+          const card=section(category==='Dp'?'Stigma skills':category+' skills');
+          skillRows(card,current.skills.filter(x=>x.category===category),true);
+        }
+        if(!current.skills.length)info(section('Skills'),'No public skills yet.');
+      }
+      else if(name==='Titles'){const card=section('Equipped titles');if(current.profile.titleName)info(card,current.profile.titleName+' · Displayed title');grid(card,titleRows());if(current.titles.ownedCount!=null&&current.titles.totalCount!=null)info(card,current.titles.ownedCount+' / '+current.titles.totalCount+' titles collected');else if(!current.titles.titleList.length)info(card,'No title data available yet.')}
       else{const card=section('Progress history');for(let i=history.length-1;i>=0;i--){const h=history[i],line=node('div','arm-history');line.append(node('strong','',date(h.at)),node('span','','Combat Power '+fmt(h.cp)+' · Item Level '+fmt(h.level)));if(i){const prev=new Map(history[i-1].gear.map(x=>[x[0],x]));for(const g of h.gear){const old=prev.get(g[0]);if(JSON.stringify(old)!==JSON.stringify(g))line.append(node('small','',[old,g].filter(Boolean).map(v=>v[1]+' +'+v[2]+' ✦'+v[3]).join(' → ')))}for(const old of prev.values())if(!h.gear.some(g=>g[0]===old[0]))line.append(node('small','',old[1]+' · Unequipped'))}card.append(line)}}
     }
     async function init(){
@@ -707,19 +834,48 @@ window.XianArmory = (() => {
     async function update(force){
       if(!ready)ready=init().catch(e=>{ready=null;head.textContent='Character profile could not be loaded.';throw e});
       try{await ready}catch{return}
-      void checkRankings(force);
-      if(busy || !force && (Date.now()-attempt<60000 || Date.now()-Date.parse(current.at)<900000))return;
-      if(force && Date.now()-lastManual<5000){status.textContent='Last check · '+date(current.at);return;}
+      if(!who)void checkRankings(force);
+      if(busy || !force && current && (Date.now()-attempt<60000 || Date.now()-Date.parse(current.at)<900000))return;
+      if(force && Date.now()-lastManual<5000){if(current)status.textContent='Last check · '+date(current.at);return;}
+      const selection=characterChange;
       busy=true;attempt=Date.now();if(force)lastManual=attempt;refresh.disabled=true;if(force)status.textContent='Refreshing profile…';
-      try{const fresh=await json('armory-live/profile'+(force?'?refresh=1':''));if(!valid(fresh))throw Error();
-        current=fresh;liveAt=fresh.at;detailCache.clear();store('profile',fresh);record(fresh);statusText='NCSOFT profile';hero();show(active);
-      }catch{statusText='Offline · saved profile';hero()}
-      finally{busy=false;refresh.disabled=false}
+      try{const fresh=await json(live('profile',force?'refresh=1':''));if(selection!==characterChange)return;if(!valid(fresh))throw Error();
+        const unchanged=same(fresh,current)&&!force;
+        liveAt=fresh.at;store('profile',fresh);record(fresh);statusText='NCSOFT profile';
+        if(unchanged)status.textContent=statusText+' · '+date(fresh.at);
+        else{current=fresh;detailCache.clear();inflight.clear();redraw()}
+      }catch{if(selection!==characterChange)return;statusText='Offline · saved profile';if(current)hero();else if(who)showLocalAlt(false)}
+      finally{if(selection===characterChange){busy=false;refresh.disabled=false}}
+    }
+    // Redraw with the page keeping its height until the new pictures are in, so nothing jumps up and down.
+    let releaseHeight=0;
+    function redraw(){
+      const h=root.offsetHeight;if(h)root.style.minHeight=h+'px';
+      hero();show(active);
+      clearTimeout(releaseHeight);releaseHeight=setTimeout(()=>{root.style.minHeight=''},1500);
+    }
+    // Background refresh of a character that is not on screen: stored, so switching to it shows it at once.
+    const prefetching=new Map();
+    async function prefetch(name){
+      const n=name&&name!=='XIAN'?name:null;
+      if(n===who)return update(false).then(()=>current);
+      const cached=read('profile',n);
+      if(valid(cached,n)&&Date.now()-Date.parse(cached.at)<900000)return cached;
+      if(prefetching.has(n))return prefetching.get(n);
+      const work=(async()=>{
+        try{const fresh=await json(live('profile','',n));if(!valid(fresh,n))return valid(cached,n)?cached:null;
+          store('profile',fresh,n);
+          let list=read('history',n);list=Array.isArray(list)?list.filter(r=>r&&Array.isArray(r.gear)&&Number.isFinite(Date.parse(r.at))).slice(-100):[];
+          const next=withRow(list,fresh);if(next)store('history',next,n);
+          return fresh}
+        catch{return valid(cached,n)?cached:null}
+      })().finally(()=>prefetching.delete(n));
+      prefetching.set(n,work);return work;
     }
     let refreshTimer,nextAutomatic=0;
     function onVisible(){
       if(document.hidden)return;
-      if(current)void checkRankings(false);
+      if(current&&!who)void checkRankings(false);
       if(Date.now()<nextAutomatic)return;
       if(current && Date.now()-Date.parse(current.at)>=900000)nextAutomatic=Date.now()+900000;
       update(false);
@@ -727,7 +883,7 @@ window.XianArmory = (() => {
     root.addEventListener('xian-prepare-home-pins',()=>update(false));
     async function askProfile(){
       await update(false);
-      if(!current||current===seed)return null;
+      if(!current||current===seed||who)return null;
       const observed=current, gear=[],priorities={pve:[],pvp:[]};
       const observedDetails=new Map(),pending=observed.gear.filter(x=>benchmarks.pve.pieces[x.slotPosName]);
       async function loadRolls(){
@@ -756,7 +912,24 @@ window.XianArmory = (() => {
         .map(({item,assessment})=>({item,line:assessment.plans[0].line,chancePerSync:pct(100*assessment.plans[0].chance),targets:assessment.plans[0].targets.map(t=>t.name)}));
       return {at:observed.at,job:observed.profile.className,level:observed.profile.characterLevel,combatPower:observed.profile.combatPower,gear,priorities,rankingSource:rankingNote()};
     }
-    return {askProfile,open:()=>{onVisible();refreshTimer??=setInterval(onVisible,60000)},close:()=>{clearInterval(refreshTimer);refreshTimer=null;closeTip()}};
+    // Switch the whole page (every tab) to another character; the main is XIAN.
+    async function setCharacter(name){
+      name=name&&name!=='XIAN'?name:null;
+      if(!ready)ready=init().catch(e=>{ready=null;throw e});
+      try{await ready}catch{return}
+      if(name===who&&current)return;
+      who=name;characterChange++;version++;closeTip();detailCache.clear();inflight.clear();liveAt='';attempt=0;lastManual=0;boardId=undefined;
+      history=read('history');history=Array.isArray(history)?history.filter(r=>r&&Array.isArray(r.gear)&&Number.isFinite(Date.parse(r.at))).slice(-100):[];
+      const cached=read('profile');
+      if(!who){current=valid(cached)&&Date.parse(cached.at)>Date.parse(seed.at)?cached:seed;statusText=current===seed?'Bundled NCSOFT profile':'Saved NCSOFT profile'}
+      else{current=valid(cached)?cached:null;statusText='Saved NCSOFT profile'}
+      root.dataset.armoryCharacter=who||'';
+      if(current){hero();show(active)}else{showLocalAlt(true);views.replaceChildren()}
+      // Switching shows the stored copy at once. It is fetched again only when older than 15 minutes
+      // (the background refresh usually keeps it newer), and then redrawn only if something changed.
+      busy=false;refresh.disabled=false;await update(false);
+    }
+    return {loadout,askProfile,setCharacter,prefetch,currentProfile:()=>current?.profile,character:()=>who,refresh:()=>update(true),open:()=>{onVisible();refreshTimer??=setInterval(onVisible,60000)},close:()=>{clearInterval(refreshTimer);refreshTimer=null;closeTip()}};
 
   }
   return {mount,bindPinnedControl};
@@ -3528,7 +3701,7 @@ const nativeButton=(title,icon,action)=>{const b=make('button','desktop-native-b
 const syncButton=nativeButton('Sync & Tests','↻',()=>{location.hash='app-sync';route()});footer.append(syncButton,document.getElementById('openSettings'));
 const connection=nativeButton('App connection','⚙',()=>{main.style.visibility='hidden';document.documentElement.dataset.nativePage='settings';send('settings')});connection.id='app-connection-menu';footer.append(connection);
 const character=make('section','section');character.id='character';
-const armory=window.XianArmory.mount(character);
+const armory=window.XianArmory.mount(character);window.XianArmoryPage=armory;
 sections.push(character);main.append(character);
 const charLink=make('a');charLink.href='#character';charLink.innerHTML='<span class="nav-ico"></span><span>Character</span>';nav.querySelector('a[href="#progress"]').after(charLink);
 const atlas=window.XianPetAtlas.mount(main,sections,nav,charLink);
