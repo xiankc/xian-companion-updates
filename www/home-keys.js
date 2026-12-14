@@ -23,23 +23,36 @@ window.XianHomeKeys=(()=>{
    if(t&&count(t.count)&&count(t.extra)&&t.at>0&&t.at>=(shugo?.at||0))shugo=t;
   }
  }
+ const shugoCap=21;
  const day=86400000,resetOffset=7*3600000;
  function projectShugo(t,now=Date.now()){
   if(!count(t?.count)||!count(t.extra)||!Number.isFinite(t.at)||t.at<=0||t.at>now+2000)return null;
   const resets=Math.floor((now-resetOffset)/day)-Math.floor((t.at-resetOffset)/day);
   if(resets<=0)return t;
-  // Use the standard cap unless the observed base balance itself proves a higher cap.
-  const cap=t.count>12?21:12;
-  return {...t,count:Math.max(t.count,Math.min(cap,t.count+3*resets)),estimated:true};
+  // The daily refill only applies to base keys. Never reduce a confirmed balance.
+  return {...t,count:Math.max(t.count,Math.min(shugoCap,t.count+3*resets)),estimated:true};
  }
  function currentShugo(now){return projectShugo(otherCharacter?altShugo:shugo,now)}
  function eligible(now){const t=currentShugo(now);return !!t&&(t.count>0||t.extra>0)}
+ // Use the in-game base (+bonus) / maximum format on Home and every checklist tab.
+ function renderShugo(target,t){
+  if(!target)return;
+  if(!t){if(target.textContent!=='—')target.textContent='—';return}
+  const bonus=t.extra>0?' (+'+t.extra+')':'',limit=' / '+shugoCap;
+  if(target.textContent===t.count+bonus+limit)return;
+  target.textContent=String(t.count);
+  if(bonus){
+   const extra=document.createElement('span');extra.className='shugo-bonus';extra.textContent=bonus;
+   target.append(extra);
+  }
+  target.append(limit);
+ }
  function render(){
   const show=(id,text)=>{const n=document.getElementById(id);if(n&&n.textContent!==text)n.textContent=text};
   show('home-cube-count',count(cube?.keys)?String(cube.keys):'—');
   show('home-cube-detail',!count(cube?.keys)?'Awaiting XIAN’s inventory':cube.uncertain||cube.partial?'Last known · total unconfirmed':'Regular cube · 1 key · Large cube · 5 keys');
   const t=projectShugo(shugo);
-  show('home-shugo-count',t?String(t.count)+(t.extra?' + '+t.extra:''):'—');
+  renderShugo(document.getElementById('home-shugo-count'),t);
   show('home-shugo-detail',t?.estimated?'Estimated after daily reset':t?(t.extra?'Base + extra reward keys':'Festival reward keys'):'Awaiting XIAN’s tickets');
  }
  window.chrome?.webview?.addEventListener('message',({data:m})=>{
@@ -59,5 +72,5 @@ window.XianHomeKeys=(()=>{
   render();
  }
  document.addEventListener?.('visibilitychange',render);
- onReset();return {eligible,currentShugo,projectShugo,acceptSynced};
+ onReset();return {eligible,currentShugo,projectShugo,renderShugo,acceptSynced};
 })();

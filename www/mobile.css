@@ -98,6 +98,16 @@ html[data-mobile-app] #checklist .cl-clocks{order:3;width:100%}
 html[data-mobile-app] #checklist .cl-resources{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
 html[data-mobile-app] #checklist .cl-resources>.cl-tile{margin:0!important;width:auto!important;min-width:0!important}
 html[data-mobile-app] #checklist .cl-tile-inner{gap:10px!important}
+html[data-mobile-app] #checklist .cl-tile-inner .stat-value{font-size:clamp(19px,5.5vw,26px)!important;margin:0!important}
+html[data-mobile-app] #checklist .cl-tile-inner .stat-label{gap:6px!important;font-size:10px!important;letter-spacing:.04em!important;min-height:22px;margin-bottom:12px}
+html[data-mobile-app] #checklist .cl-tile-inner .cl-icon{width:20px;height:20px}
+html[data-mobile-app] #checklist .cl-energy .meter{margin:12px 0 0!important}
+@media(max-width:380px){
+ html[data-mobile-app] #checklist .cl-resources>.cl-tile{padding-inline:13px!important}
+ html[data-mobile-app] #checklist .cl-tile-inner .stat-label{font-size:9px!important;letter-spacing:.025em!important}
+ html[data-mobile-app] #checklist .cl-tile-inner .cl-icon{width:17px;height:17px}
+}
+html[data-mobile-app] #overview #home-shugo-count{font-size:clamp(19px,5.5vw,26px)!important}
 
 /* Guides: folding guide picker */
 .mobile-guide-bar{display:none}

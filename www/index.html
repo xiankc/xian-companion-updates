@@ -5737,7 +5737,9 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
     return td;
    }
    const format=r.id==='ticket-3'?duration:R.format;
-   td.append(el('strong',v.text??format(v.count)));if(v.extra>0)td.append(el('b',' +'+format(v.extra),'cl-extra'));
+   td.append(el('strong',v.text??format(v.count)));
+   if(r.id==='ticket-1')window.XianHomeKeys.renderShugo(td.firstElementChild,v);
+   else if(v.extra>0)td.append(el('b',' +'+format(v.extra),'cl-extra'));
    if(v.estimated)td.append(el('small',' · Estimated after daily reset'));
    const cap=v.cap??r.cap;if(cap>0){td.append(el('small',' / '+R.format(cap)));const p=el('progress');p.max=cap;p.value=Math.min(cap,v.count);p.setAttribute('aria-label',r.label);td.append(p);if(r.period&&done(v,r))td.classList.add('rr-done')}
    return td;
@@ -5761,7 +5763,6 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
     const observations=sharedOnly?[shared(r)]:cols.map(n=>current(reading(n,r),r));const finished=!!r.period&&observations.every(v=>done(v,r));
     if(finished&&mode==='hide')continue;const tr=el('tr'),th=el('th'),label=el('span');label.append(icon(r.image),document.createTextNode(r.label));th.scope='row';th.append(label);
     if(view==='Overview'&&r.id.startsWith('currency-')){const known=observations.filter(v=>Number.isFinite(v?.count));if(known.length){const sum=el('small','Total '+R.format(known.reduce((a,v)=>a+v.count,0))+(known.length<cols.length?' · '+known.length+'/'+cols.length+' read':''),'rr-total');sum.title='Total of visible characters with a confirmed balance';th.append(sum)}}
-    if(!overview && (r.id==='supplyRequests'||r.id==='supplyRequestsWeekly'))th.append(window.XianSupply.button(view,r.id,observations[0]));
     const cells=observations.map(v=>cell(v,r));
     if(overview&&sharedOnly){cells[0].colSpan=cols.length;cells[0].classList.add('rr-shared-value')}
     tr.append(th,...cells);
@@ -6039,8 +6040,44 @@ window.XianChecklist = { mount() {
   const minutes=Math.floor(seconds/60),hours=Math.floor(minutes/60);
   return hours?hours+'h'+(minutes%60?' '+minutes%60+'m':''):minutes+'m';
  }
- function tile(id,title,key,value,detail){
-  const n=tiles.get(id),text=node('div');text.append(node('small',title),node('strong',value));if(detail)text.append(node('span',detail));n.replaceChildren(icon(key),text);return n;
+ // Keep all four XIAN cards aligned with Home, using the last confirmed Checklist readings.
+ function tile(id,label,key,detail){
+  const inner=tiles.get(id),name=node('div',null,'stat-label'),value=node('div',null,'stat-value');
+  name.append(icon(key),document.createTextNode(label));
+  inner.replaceChildren(name,value);
+  if(detail)inner.append(node('span',detail));
+  return value;
+ }
+ function energyTile(id,label,current,max){
+  const inner=tiles.get(id),basic=id==='basic',known=num(current);
+  inner.classList.add('cl-energy','energy-stat');
+  const value=tile(id,label,'energy');
+  value.append(amount(current)+' / ',node('span',pretty(max),'cl-energy-max'));
+  value.classList.toggle('cl-charged',!basic);
+  value.classList.toggle('cl-full',known&&current>=max);
+  const meter=node('div',null,'meter'),fill=node('span');
+  fill.style.width=(known?Math.min(100,current/max*100):0)+'%';
+  meter.append(fill);inner.append(meter);
+  if(basic&&known){
+   const line=node('div',null,'live-energy-line');
+   line.append('Next +15 in',node('b'));inner.append(line);
+   inner.title='Show next +15';inner.tabIndex=0;inner.setAttribute('role','button');
+   const toggle=open=>{line.hidden=!open;inner.setAttribute('aria-expanded',String(open));updateTick()};
+   toggle(inner.getAttribute('aria-expanded')==='true');
+   inner.onclick=()=>{if(!document.documentElement.classList.contains('dashboard-editing'))toggle(line.hidden)};
+   inner.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inner.click()}};
+  }
+ }
+ function updateTick(){
+  const inner=tiles.get('basic'),time=inner.querySelector('.live-energy-line:not([hidden]) b');
+  if(time)put(time,inner.querySelector('.cl-full')?'PAUSED':$('basicTickCountdown').textContent);
+ }
+ function resourcesForMain(shugo,cubeCount,cubeDetail,odyle){
+  const keys=tile('shugo','Shugo Keys','shugo',shugo?.estimated?'Estimated after daily reset':'');
+  window.XianHomeKeys.renderShugo(keys,shugo);
+  tile('cube','Hidden Cube Keys','cube',cubeDetail).textContent=amount(cubeCount);
+  energyTile('basic','Odyle Energy',odyle?.count,840);
+  energyTile('charged','Charged Energy',odyle?.extra,2000);
  }
  function amount(v){return num(v)?pretty(v):'—'}
  const entryRows=[[4,'Nightmare','nightmare'],[101,'Daily Dungeon · Unknown Fissure','fissure'],[80000001,'Ascension Trial','ascension'],[8,'Dimensional Invasion','invasion'],[3,'Lower Abyss · time remaining','abyss']];
@@ -6102,12 +6139,7 @@ window.XianChecklist = { mount() {
   const odyle=resource('energy',data.energy),shugo=ticket(1);
   const live=num(data.cubeKeys)&&(!lastCube||data.inventoryAt>=Math.max(lastCube.at,lastCube.uncertainAt??0)),cubeCount=live?data.cubeKeys:lastCube?.keys;
   const cubeDetail=(live?data.partial:lastCube?.partial||lastCube?.uncertain)?'Total unconfirmed':'';
-  const shugoTile=tile('shugo','Shugo Keys','shugo',amount(shugo?.count),shugo?.estimated?'Estimated after daily reset':'');
-  function addExtra(target,n){if(n>0)target.append(node('span',' + '+pretty(n),'cl-extra'))}
-  addExtra(shugoTile.querySelector('strong'),shugo?.extra);
-  tile('cube','Hidden Cube Keys','cube',amount(cubeCount),cubeDetail);
-  tile('basic','Basic Energy','energy',amount(odyle?.count),'/ 840');
-  tile('charged','Charged Energy','energy',amount(odyle?.extra),'/ 2,000');
+  resourcesForMain(shugo,cubeCount,cubeDetail,odyle);
 
   for(const [title,rows,reset] of [['Daily',daily,dReset],['Weekly',weekly,wReset]]){
    const {list,meter}=panels.get(title);list.replaceChildren();let complete=0;
@@ -6137,7 +6169,6 @@ window.XianChecklist = { mount() {
      actions.append(node('small',data.apStatus||'Select the Abyss Points heading and bar in the game’s limits panel.'));fallback.append(actions);row.append(fallback);
     }
     row.dataset.task=id;
-    if(id==='supplyRequests'||id==='supplyRequestsWeekly') info.append(window.XianSupply.button('XIAN',id,known?entry:null));
     if(image==='command'){
      const grade={abyssCommandsVeteran:'rare',abyssCommandsElite:'epic',abyssCommandsSpecial:'unique'}[id]||'common';
      row.dataset.grade=grade;info.querySelector('small').append(document.createTextNode(' · orders acquired'));
@@ -6198,7 +6229,7 @@ window.XianChecklist = { mount() {
   const now=Date.now();if(['#progress','#weekly','#season-preparation'].includes(location.hash)){season(now);return}
   if(location.hash!=='#checklist')return;
   const dr=nextDailyReset(now),wr=nextWeeklyReset(now);
-  put(dc,window.XianRoster.timers(dr-now));put(wc,window.XianRoster.timers(wr-now));paint(dr,wr);
+  put(dc,window.XianRoster.timers(dr-now));put(wc,window.XianRoster.timers(wr-now));paint(dr,wr);updateTick();
   roster.tick();
   if(now-requested>=5000)requestSnapshot();
  }

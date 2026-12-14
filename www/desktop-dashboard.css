@@ -1,4 +1,19 @@
 /* Desktop presentation only. The browser dashboard keeps its existing layout. */
+/* XIAN main checklist. Follow Home's meter and Charged Energy colours. */
+#checklist .cl-tile-inner{display:block}
+#checklist .cl-tile-inner .stat-label{display:flex;align-items:center;gap:10px;min-height:28px;line-height:1.25;color:#f0f0f0;margin:0 0 14px}
+#checklist .cl-tile-inner .stat-value{margin:0 0 12px;line-height:1.15;white-space:nowrap;color:#f0f0f0}
+#checklist .cl-energy .cl-energy-max{display:inline;font:inherit;color:inherit}
+#checklist .cl-energy .cl-charged.cl-full,#checklist .cl-energy .cl-charged .cl-energy-max{color:#4aa8ff!important}
+#checklist .cl-energy .meter{margin:0!important}
+html[data-desktop-app] body .app main #checklist .cl-energy .meter>span{background:#4aa8ff!important;box-shadow:0 0 8px #4aa8ff40}
+#checklist .cl-energy[role=button]{cursor:pointer}
+#checklist .cl-energy .live-energy-line{margin-top:12px}
+#checklist .cl-energy .live-energy-line[hidden]{display:none!important}
+@container stat-card (max-width:175px){#home-shugo-count{font-size:19px!important;white-space:nowrap!important}}
+
+#home-shugo-count{white-space:nowrap}
+#home-shugo-count .shugo-bonus,#checklist .shugo-bonus{display:inline;font:inherit;color:#4299e1;white-space:nowrap}
 html[data-desktop-app] {scroll-behavior:auto;scrollbar-color:#416178 #0c1625;scrollbar-width:thin}
 html[data-desktop-app] body{background:linear-gradient(135deg,#13263b 0%,#0d192a 42%,#0a1220 100%);min-height:100vh}
 html[data-desktop-app] ::-webkit-scrollbar{width:9px;height:9px}html[data-desktop-app] ::-webkit-scrollbar-track{background:#0c1625}html[data-desktop-app] ::-webkit-scrollbar-thumb{background:#344f66;border:2px solid #0c1625;border-radius:12px}
