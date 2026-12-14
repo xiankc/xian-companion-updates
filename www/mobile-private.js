@@ -391,7 +391,7 @@ window.XianAtlasRemote={
 const CHARACTER_EVERY=20000;
 let characterAskAt=0,characterBusy=false;
 async function askCharacter(force){
- if(!state.paired||!plugin||characterBusy||document.hidden||location.hash!=='#checklist')return;
+ if(!state.paired||!plugin||characterBusy||document.hidden||!['','#overview','#character','#checklist'].includes(location.hash))return;
  if(force!==true&&Date.now()-characterAskAt<CHARACTER_EVERY)return;
  characterBusy=true;characterAskAt=Date.now();
  try{
@@ -400,6 +400,7 @@ async function askCharacter(force){
  }catch{}finally{characterBusy=false}
 }
 setInterval(askCharacter,1000);
+window.addEventListener('xian-phone-refresh',()=>{askCharacter(true);sync?.syncAll(0)});
 window.addEventListener('hashchange',()=>askCharacter(true));
 document.addEventListener('visibilitychange',()=>askCharacter(true));
 ready.then(()=>askCharacter(true));

@@ -137,7 +137,7 @@ document.addEventListener('click',e=>{const a=e.target instanceof Element&&e.tar
 // Home on the phone: one two-column grid in the order and visibility the owner chose in
 // Edit Home. Applied while the page loads so the desktop layout never flashes first.
 const HOME_KEY='xian.mobile.home.layout';
-const HOME_WIDE=new Set(['gather-pick','server-status','event-timers','field-bosses','quick-trackers']);
+const HOME_WIDE=new Set(['home-wallet','gather-pick','server-status','event-timers','field-bosses','quick-trackers']);
 // Saved layout: order, hidden cards and per-card width ("half" or "full").
 // The four progress trackers are separate cards on the phone; an older saved layout that
 // still names the whole "quick-trackers" block is expanded to those four in its place.
@@ -146,7 +146,7 @@ const readHome=()=>{let v;try{v=JSON.parse(localStorage.getItem(HOME_KEY))}catch
  const expand=l=>(Array.isArray(l)?l:[]).flatMap(k=>k==='quick-trackers'?TRACKERS:[k]);
  return {order:expand(v?.order),hidden:expand(v?.hidden),size:v?.size&&typeof v.size==='object'?v.size:{}}};
 const keyOf=n=>n.dataset.layoutItem||n.dataset.editKey;
-const isWide=(k,size)=>size[k]?size[k]==='full':HOME_WIDE.has(k)||TRACKERS.includes(k);
+const isWide=(k,size)=>k==='home-wallet'||(size[k]?size[k]==='full':HOME_WIDE.has(k)||TRACKERS.includes(k));
 function unfit(box,kids){
  if(box.dataset.layoutManual==='true')return;box.dataset.layoutManual='true';
  for(const p of ['display','grid-template-columns','grid-template-areas','align-items','gap'])box.style.removeProperty(p);

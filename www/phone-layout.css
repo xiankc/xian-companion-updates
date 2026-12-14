@@ -1,0 +1,94 @@
+/* Mobile surfaces use a single inset below the system status bar. */
+html[data-mobile-app] body{padding-top:var(--mobile-status)!important}
+html[data-mobile-app][data-desktop-app] body .app main>section#guides{padding-top:0!important}
+html[data-mobile-app] body .app main>#ask-xian.mobile-ask,html[data-mobile-app] #ask-xian .mobile-ask-drawer{padding-top:var(--mobile-status)!important}
+html[data-mobile-app] body .app main>.section:not(#overview){margin-top:0!important;padding-top:0!important}
+html[data-mobile-app] :is(#character .mobile-arm-top,.section>.desktop-page-title,.section>.section-head,.section>.cl-header){margin-top:0!important}
+html[data-mobile-app] body .app main>.section>.footer,html[data-mobile-app] .app main>footer.footer{display:none!important}
+.phone-symbol{width:17px;height:17px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex:none}
+html[data-mobile-app] .mobile-arrow{display:inline-grid;place-items:center}
+html[data-mobile-app] .mobile-arrow:not(:disabled){color:white}
+html[data-mobile-app] .mobile-arrow:active{color:#7bb8ea}
+html[data-mobile-app] .hero .mobile-clock-divider{height:40px!important;align-self:center}
+html[data-mobile-app] #overview :is(.app-server-name,.app-gather-board-title){font:750 15px/1.25 "Segoe UI",Arial,sans-serif!important;text-transform:none!important;letter-spacing:normal!important;color:#f9fafb!important}
+html[data-mobile-app] #overview .app-server-kicker{display:none!important}
+html[data-mobile-app] :is(#overview,#desktop-events) .mobile-timers-list .home-event-row{grid-template-columns:36px minmax(0,1fr) auto 36px!important;column-gap:9px!important}
+html[data-mobile-app] :is(#overview,#desktop-events) .mobile-timers-list .home-event-row :is(.event-mini-icon,.event-bell-toggle){width:36px!important;height:36px!important;max-height:36px!important;min-height:36px!important;min-width:36px!important;max-width:36px!important;box-sizing:border-box!important}
+html[data-mobile-app] #overview.mobile-home-grid .home-wallet:not([hidden]),html[data-mobile-app] #checklist .cl-wallet:not([hidden]){display:grid!important;grid-column:1/-1!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+html[data-mobile-app] #checklist .cl-wallet{margin:16px 0 20px!important}
+html[data-mobile-app] body :is(#overview,#checklist) .home-wallet>[data-currency]:not([hidden]){min-width:0!important;grid-column:auto!important;grid-row:auto!important;background:#181818!important;border:1px solid #373737!important;border-radius:10px!important;display:flex!important;flex-direction:column;justify-content:center;align-items:flex-start!important;gap:12px!important;padding:16px!important;text-decoration:none!important;color:white;min-height:94px!important;margin:0!important}
+html[data-mobile-app] body :is(#overview,#checklist) .home-wallet .stat-label,html[data-mobile-app] #checklist .cl-tile .stat-label,html[data-mobile-app] #checklist .cl-tile .stat-label [data-app-text-content]{font:700 10px/1.35 "Segoe UI",sans-serif!important;letter-spacing:.45px!important;color:#f4f4f4!important;text-transform:uppercase!important;transition:none!important}
+html[data-mobile-app] body :is(#overview,#checklist) .home-wallet .stat-label [data-app-text-content]{min-width:0!important;white-space:normal!important;text-align:left!important}
+html[data-mobile-app] body :is(#overview,#checklist) .home-wallet .stat-label{min-width:0!important;width:100%!important;max-width:100%!important;min-height:27px!important;display:grid!important;grid-template-columns:20px minmax(0,1fr)!important;text-align:left!important;overflow-wrap:anywhere!important;align-items:center;gap:8px;white-space:normal!important;margin:0!important}
+html[data-mobile-app] .home-wallet .cl-icon,.phone-cur-row img{width:20px!important;height:20px!important;object-fit:contain}
+html[data-mobile-app] body :is(#overview,#checklist) .home-wallet .stat-value{width:100%;text-align:left;font-size:20px!important;font-weight:700!important;line-height:1.2!important;margin:0!important}
+.phone-currency-order{background:#181818;color:white;border:1px solid #383838;border-radius:16px;padding:18px;width:min(92vw,400px);box-sizing:border-box}
+.phone-currency-order::backdrop{background:#0009}
+.phone-currency-order h3{margin:0}.phone-currency-order p{font-size:13px;color:#bbb}
+.phone-cur-row{display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid #333}
+.phone-cur-row .stat-label{flex:1;display:flex;align-items:center;gap:8px;font-size:13px}
+.phone-currency-order .mobile-done{margin:12px 0 0 auto;display:block}
+.mobile-layout-editor .mobile-banner-entry+.mobile-banner-entry{margin-top:6px}
+html[data-mobile-app] #checklist .rr-tabbar{position:sticky;top:var(--mobile-status,env(safe-area-inset-top));z-index:20;background:#0d0d0d;margin:12px -10px 18px!important;padding:4px 0 0!important;box-shadow:inset 0 -1px #373737;border:0!important}
+html[data-mobile-app] body #checklist .rr-tabbar .rr-tabs{padding:0 10px!important;scroll-padding-inline:10px;scroll-snap-type:none;gap:4px;position:relative}
+html[data-mobile-app] body #checklist .rr-tabbar .rr-tabs>button{position:relative;border:0!important;min-height:40px;padding-inline:9px!important}
+html[data-mobile-app] #checklist .rr-tabs button[aria-pressed=true]::after{content:'';position:absolute;inset:auto 0 0;height:2px;background:#4299e1;transform-origin:left}
+html[data-mobile-app] #checklist .rr-controls :is(.rr-segments,.rr-settings){height:38px!important;box-sizing:border-box}
+html[data-mobile-app] #checklist .rr-controls .rr-settings{width:38px!important;min-width:38px;padding:0!important;display:grid;place-items:center}
+html[data-mobile-app] #checklist .rr-settings svg{margin:0!important}
+html[data-mobile-app] #checklist .cl-task .cl-count{display:flex;align-items:center;justify-content:flex-end;gap:7px}
+html[data-mobile-app] #checklist .cl-task .cl-icon{grid-row:1/3;align-self:center}
+@layer xianQuestlog {
+html[data-mobile-app] body #checklist .cl-task .cl-count .cl-done-check{width:18px;height:18px;display:grid;place-items:center;color:#44daa5!important;background:#1f3931!important;border-radius:50%}
+html[data-mobile-app] body #checklist .cl-count .cl-done-check svg{width:13px;height:13px;color:#44daa5!important}
+html[data-mobile-app] body #checklist .cl-task[data-status=done] .cl-meter i{background:#40ce9e!important}
+}
+html[data-mobile-app] #checklist .cl-task{column-gap:10px;row-gap:5px}
+html[data-mobile-app] #checklist .cl-meter{grid-row:2}
+html[data-mobile-app] body :is(#desktop-events,#news,#market,#checklist) .phone-slide>button:is(.active,[aria-pressed=true]){position:relative;isolation:isolate;background:none!important;box-shadow:none!important;border-color:transparent!important}
+html[data-mobile-app] body .phone-slide>button:is(.active,[aria-pressed=true])::after{content:'';position:absolute;inset:0;z-index:-1;background:#202e3a;border-radius:inherit;pointer-events:none;transform-origin:left center}
+html[data-mobile-app] body #news .phone-slide>button.active::after{inset:-1px;border-radius:30px;background:#1f1f1f;box-shadow:inset 0 0 0 1px #4299e1}
+html[data-mobile-app] body #market .market-scope .odyle-options:not(form){gap:9px!important;padding:4px!important;border-radius:11px!important}
+html[data-mobile-app] body #market .market-scope .odyle-options:not(form)>.btn{padding-inline:6px!important;min-height:38px!important;border-radius:8px!important}
+@layer xianQuestlog {
+html[data-mobile-app] body #market .market-scope .phone-slide button.btn{background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-mobile-app] body #market .market-scope .phone-slide button.btn::after{border-radius:8px!important}
+html[data-mobile-app] body #market #marketApiBadge.is-connected{color:white!important}
+html[data-mobile-app] body #market #marketApiBadge.is-connected::before{background:#40cf9b!important;box-shadow:0 0 7px #40cf9b66!important}
+}
+html[data-mobile-app] body #market .market-toolbar,html[data-mobile-app] body #news :is(.news-footer-links,.news-toolbar){display:none!important}
+html[data-mobile-app] body #market .market-source-note{order:9999!important;margin-block:12px!important}
+html[data-mobile-app] body #market .farm-rank-row .farm-rank-metric{padding-block:8px!important;display:grid!important;gap:4px;align-content:center}
+html[data-mobile-app] body #market .farm-rank-row .farm-rank-metric+.farm-rank-metric{border-left:1px solid #393939!important;padding-left:14px!important}
+html[data-mobile-app] body #market .farm-rank-row .farm-rank-listings{padding-top:10px!important;border-top:1px solid #343434!important}
+html[data-mobile-app] body #market .farm-rank-row .farm-rank-metric small{letter-spacing:.45px;font-size:10.5px!important}
+html[data-mobile-app] body #news>.news-toolbar-actions{display:flex!important;align-items:center;gap:8px;margin:0 0 10px;order:0}
+html[data-mobile-app] body #news #newsUpdatedAt{font-size:11px;color:#aaa;margin-right:auto}
+html[data-mobile-app] #news .phone-read-all,html[data-mobile-app] #news #refreshNews{display:inline-flex!important;align-items:center;justify-content:center;padding:6px 9px!important;border:1px solid #383838;border-radius:8px;background:#191919;color:white;font:600 12px/1.2 "Segoe UI",sans-serif;min-height:34px!important;white-space:nowrap}
+html[data-mobile-app] #news .phone-read-all[hidden]{display:none!important}
+#news #newsUnreadCount:not(:empty){border-radius:16px;margin-left:6px;padding:2px 6px;background:#ce3349;color:white;font-size:11px}
+html[data-mobile-app] :is(#newsFeed time,#newsReaderMeta){display:inline-flex;align-items:center;gap:4px}
+#newsFeed time .phone-symbol,#newsReaderMeta .phone-symbol{width:13px;height:13px}
+html[data-mobile-app] :is(#newsFeed,#newsReaderDialog) .news-mark-unread{display:grid;place-items:center;min-height:34px;width:34px;padding:0!important;border-radius:8px;border:1px solid #383838!important;color:#ddd!important;background:#1c1c1c!important}
+html[data-mobile-app] :is(.news-read-button,.news-reader-footer a) .phone-symbol{width:14px;height:14px;margin-left:4px}
+@layer xianQuestlog {
+html[data-mobile-app] body #news .news-item .news-read-button{display:inline-flex!important;align-items:center!important;text-decoration:none!important;text-transform:uppercase;letter-spacing:.055em;font:650 11px/1.5 "Segoe UI",sans-serif!important}
+html[data-mobile-app] body #newsReaderDialog .news-reader-footer{border-color:#353535!important}
+html[data-mobile-app] body #newsReaderDialog .news-reader-header{background:linear-gradient(112deg,#192c3d,#151c23 75%,#16191d)!important;border-bottom:1px solid #344655!important}
+html[data-mobile-app] #newsReaderDialog :is(.news-reader-scroll,.news-reader-footer){background:#151515!important}
+html[data-mobile-app] #newsReaderDialog .news-reader-footer a{color:var(--mobile-link)!important}
+html[data-mobile-app] #newsReaderDialog .news-reader-content img{max-width:100%;height:auto}
+}
+html[data-mobile-app] body :is(.mobile-bsheet,.mobile-banner-section) .mobile-slider{display:grid!important;gap:8px!important;min-height:0!important;margin:0!important;padding:0!important}
+html[data-mobile-app] body :is(.mobile-bsheet,.mobile-banner-section) .mobile-slider input[type=range]{margin:0!important;padding:0!important;height:24px!important;min-height:24px!important}
+html[data-mobile-app] body .mobile-bsheet-sliders{gap:9px}
+html[data-mobile-app] body .mobile-bsheet{padding-block:10px}
+
+[data-phone-note]:not(.is-expanded){user-select:none;-webkit-touch-callout:none}
+html[data-mobile-app] #notes .phone-note-held{opacity:.62;outline:2px solid #4299e1;outline-offset:-2px}
+html[data-mobile-app] #notes .phone-note-target{outline:2px dashed #7bb8ea;outline-offset:-2px;background:#1a2934!important}
+html[data-mobile-app] .mobile-banner-panel .xp-tools,html[data-mobile-app] .mobile-bsheet .xp-tools{justify-content:flex-start}
+html[data-mobile-app] .mobile-bsheet .xp-recents{max-width:calc(100vw - 42px)}
+html[data-mobile-app] .xp-action[aria-pressed]{font-size:19px!important;padding:3px 8px!important}
+html[data-mobile-app] .mobile-bsheet .xp-action{flex:none}
+html[data-mobile-app] #desktop-events .mobile-segment.phone-slide>button.active::after{border-radius:8px;box-shadow:inset 0 0 0 1px #385167;background:#202020}

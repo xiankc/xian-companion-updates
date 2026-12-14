@@ -3388,7 +3388,7 @@ function renderNewsNotificationBadge(){
  const badge=$('newsNavBadge');
  if(!badge)return;
  const count=(newsNotificationState.unreadIds||[]).length;
- if($('newsUnreadCount'))$('newsUnreadCount').textContent=count?' · '+count:'';
+ if($('newsUnreadCount'))$('newsUnreadCount').textContent=count?String(count):'';
  badge.hidden=count===0;
  badge.textContent=count>9?'9+':String(count);
  badge.title=count===1?'1 new AION 2 news item or patch note':count+' new AION 2 news items or patch notes';
@@ -3525,6 +3525,13 @@ function openNewsReader(item){
  setNewsUnread(item,false);
  $('newsReaderUnread').onclick=()=>{setNewsUnread(item,true);dialog.close()};
 }
+window.markPhoneNewsRead=()=>{
+ newsNotificationState.unreadIds=[];
+ unreadArchive=[];
+ try{localStorage.setItem(archivedNewsKey,'[]')}catch{}
+ saveNewsNotificationState();renderNewsNotificationBadge();renderNews();
+};
+
 function renderNews(){
  const feed=$('newsFeed');
  if(!feed)return;
@@ -4904,17 +4911,33 @@ const noteImages=(()=>{
     }
   }
   window.XianNoteBackup={pack,unpack};
-  return {put,show,hydrate,discard,imageId};
+  return {put,get,show,hydrate,discard,imageId};
 })();
 
 // Separate private records keep ordering and guide changes independent from note revisions.
 // The existing paired transport accepts note-shaped records and uploads referenced images.
 window.XianContent=(()=>{
  const key='xian.private.content.v1',orderId='xian_order_v1',guideId='xian_guides_v1';
+ const libraryId='xian_photos_v1',profileId='xian_roster_v1';
  const records=new Map();
+ // Only whitelisted balances, without account IDs, raw game messages or presentation settings.
+ function rosterSnapshot(value){
+  const valid=n=>typeof n==='string'&&n.length>0&&n.length<=40&&!['__proto__','constructor','prototype'].includes(n);
+  const order=[...new Set(value.order.filter(valid))].slice(0,64),wallets={};
+  for(const name of ['XIAN',...order]){
+   const w=wallets[name]={};
+   for(const id of [930100011,930100017,930100003,...(name==='XIAN'?[930200001]:[])]){
+    const v=value.wallets?.[name]?.[id];
+    if(Number.isSafeInteger(v?.at)&&v.at>0&&Number.isSafeInteger(v.count)&&v.count>=0)w[id]={at:v.at,count:v.count};
+   }
+  }
+  return {order,wallets};
+ }
  function decode(item){
   try{
    const value=JSON.parse(item.data.body);
+   if(item.id===profileId&&Array.isArray(value?.order))return rosterSnapshot(value);
+   if(item.id===libraryId&&Array.isArray(value))return [...new Set(value.filter(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)))].slice(0,120);
    if(item.id===orderId&&Array.isArray(value))return [...new Set(value.filter(id=>typeof id==='string'&&/^[\w-]{1,80}$/.test(id)))];
    if(item.id===guideId&&value&&typeof value==='object'&&!Array.isArray(value)){
     const entries={};
@@ -4931,8 +4954,8 @@ window.XianContent=(()=>{
   }catch{}
  }
  function make(id,value,updatedAt){
-  const html=id===guideId?Object.values(value).filter(v=>v.image).map(v=>'<img data-note-image="'+v.image+'">').join(''):'';
-  return {id,updatedAt,data:{title:id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
+  const html=id===libraryId?value.map(image=>'<img data-note-image="'+image+'">').join(''):id===guideId?Object.values(value).filter(v=>v.image).map(v=>'<img data-note-image="'+v.image+'">').join(''):'';
+  return {id,updatedAt,data:{title:id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
  }
  function receive(items,removed){
   const next=new Map(records);
@@ -4942,8 +4965,11 @@ window.XianContent=(()=>{
    if(value&&Number.isSafeInteger(row.updatedAt))next.set(row.id,make(row.id,value,row.updatedAt));
   }
   localStorage.setItem(key,JSON.stringify([...next.values()]));
+  const profile=records.get(profileId)!==next.get(profileId),library=records.get(libraryId)!==next.get(libraryId);
   const changed=records.get(guideId)!==next.get(guideId);
   records.clear();for(const [id,item] of next)records.set(id,item);
+  if(profile)window.dispatchEvent(new Event('xian-private-roster'));
+  if(library)window.dispatchEvent(new Event('xian-private-photos'));
   if(changed)window.dispatchEvent(new Event('xian-guide-content'));
  }
  try{const saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved)&&saved.length)receive(saved,[])}catch{}
@@ -4957,9 +4983,22 @@ window.XianContent=(()=>{
   hydrate(img){noteImages.show(img)},
   storePhoto:blob=>noteImages.put(blob),
   release(id){noteImages.discard({html:'<img data-note-image="'+id+'">'},state).catch(()=>{})},
-  items:()=>[...records.values()],images:()=>records.get(guideId)?.data||{},
+  items:()=>[...records.values()],images:()=>({html:[guideId,libraryId].map(k=>records.get(k)?.data?.html||'').join('')}),
+  library:()=>read(libraryId)||[],
+  photo:id=>noteImages.imageId.test(id)?noteImages.get(id):null,
+  updateLibrary(ids){if(window.XianPrivate?.status().role==='pc')write(libraryId,ids)},
+  profile:()=>read(profileId),
+  publishProfile(order,account,member){
+   if(window.XianPrivate?.status().role!=='pc'||!account)return;
+   const wallets={XIAN:account};
+   for(const name of order)wallets[name]=Object.fromEntries([930100011,930100017,930100003].map(id=>[id,member(name)?.values?.['currency-'+id]]));
+   const next=rosterSnapshot({order,wallets}),old=read(profileId);
+   // Ignore repeated identical readings. A clock refresh must never create a new sync entry.
+   const signature=data=>JSON.stringify(data,(k,v)=>k==='at'?undefined:v);
+   if(signature(next)!==signature(old))write(profileId,next);
+  },
   accept(items,removed){
-   const meta=id=>id===orderId||id===guideId;
+   const meta=id=>id===orderId||id===guideId||id===profileId||id===libraryId;
    const incoming=items.filter(r=>meta(r.id)),deleted=removed.filter(meta);
    if(incoming.length||deleted.length)receive(incoming,deleted);
    return items.filter(r=>!meta(r.id));
@@ -4985,6 +5024,7 @@ window.XianContent=(()=>{
   if(!page||!draft)return;
   const el=(tag,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;node.className=cls;return node};
   const paths={
+    picture:'M3 4h18v16H3z M3 17l5-5 4 4 3-3 6 6 M16 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
     bold:'M6 4h7a4 4 0 0 1 0 8H6zm0 8h8a4 4 0 0 1 0 8H6z',italic:'M11 4h8M5 20h8M15 4 9 20',
     underline:'M6 4v7a6 6 0 0 0 12 0V4M4 21h16',heading:'M5 5v14M17 5v14M5 12h12',
     strike:'M18 7c-1-2-3-3-6-3s-6 1.5-6 4c0 5 12 3 12 8 0 2.5-2.5 4-6 4-3 0-5-1-6.5-3M3 12h18',
@@ -5078,6 +5118,15 @@ window.XianContent=(()=>{
       const b=button(label,key,()=>{focus();document.execCommand('styleWithCSS',false,false);document.execCommand(cmd,false,cmd==='formatBlock'?(active(cmd)?'p':'h3'):null);update()},true);
       b.onmousedown=e=>e.preventDefault();tools.append(b);
     }
+    // The paired library already has the verified original, so the note only needs its reference.
+    const picture=button('Photo library','picture',()=>{
+      window.XianPhotos.open((_,id)=>requestAnimationFrame(()=>{
+        if(!area.isConnected)return;
+        focus();const img=el('img');img.dataset.noteImage=id;img.alt='Screenshot';
+        document.execCommand('insertHTML',false,img.outerHTML);noteImages.hydrate(area);
+      }));
+    },true);
+    picture.addEventListener('pointerdown',remember);tools.append(picture);
     area.onmouseup=area.onkeyup=update;
     area.oninput=()=>{remember();onChange?.()};name.oninput=()=>onChange?.();
     area.addEventListener('paste',async e=>{
@@ -5186,7 +5235,7 @@ window.XianContent=(()=>{
     for(const note of XianContent.ordered(notes())){
       const inline=p.opening==='inline'&&expanded===note.id;
       const card=el('article','','note-tile'+(inline?' is-expanded':'')),open=el('button','','note-open');
-      open.type='button';open.setAttribute('aria-label','Open '+(note.title||'Untitled note'));
+      card.dataset.phoneNote=note.id;open.type='button';open.setAttribute('aria-label','Open '+(note.title||'Untitled note'));
       if(p.opening==='inline')open.setAttribute('aria-expanded',String(inline));
       const title=el('strong',note.title||'Untitled note');open.append(title);
       if(p.opening==='inline')open.append(icon('chevron'));
@@ -5200,6 +5249,12 @@ window.XianContent=(()=>{
       cards.append(card);if(inline)showNote(note);
     }
   }
+  cards.addEventListener('phone-note-move',e=>{
+    if(editId||confirmBox.open)return;
+    const ids=XianContent.ordered(notes()).map(n=>n.id),a=ids.indexOf(e.detail.from),b=ids.indexOf(e.detail.to);
+    if(a<0||b<0||a===b)return;
+    ids.splice(b,0,...ids.splice(a,1));XianContent.reorder(ids);render();
+  });
   function confirmDelete(note){
     confirmBox.replaceChildren(el('h2','Delete note?'),el('p','Delete “'+note.title+'”? It is also removed from your paired devices.'));
     const row=el('div','','note-actions'),cancel=button('Cancel','close',()=>confirmBox.close()),del=button('Delete note','trash',()=>{
@@ -5266,7 +5321,21 @@ window.XianRoster = (() => {
  const format=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
  const profiles=new Map(), requests=new Map(), attempts=new Map();
  let members=read('members',{}), mainPlace=read('location',null);
- const names=()=>[main,...new Set([...initial,...Object.keys(members)])];
+ function names(){
+  const known=new Set([...initial,...Object.keys(members)]);known.delete(main);
+  const order=window.XianContent?.profile()?.order||[];
+  return [main,...new Set([...order.filter(n=>known.has(n)),...known])];
+ }
+ function member(name){
+  const base=members[name],wallet=window.XianContent?.profile()?.wallets?.[name];
+  if(!wallet||!base)return base;
+  const values={...base.values};
+  for(const [id,v] of Object.entries(wallet)){
+   const k='currency-'+id;if(!values[k]||v.at>=values[k].at)values[k]=v;
+  }
+  return {...base,values};
+ }
+ window.addEventListener('xian-private-roster',()=>window.dispatchEvent(new Event('xian-roster')));
  function profile(name){
   if(!profiles.has(name))profiles.set(name,read('profile/'+name,null));
   return profiles.get(name);
@@ -5391,7 +5460,7 @@ window.XianRoster = (() => {
      rolls:detail?[...(detail.subStats||[]).map(r=>[r.name,r.value]),...(detail.subSkills||[]).map(r=>[r.name,r.level])]:undefined};
    })};
  }
- return {names,main,badge,person,glyph,el,button,stamp,format,timers,ingest,armory,read,save,askProfile,member:name=>members[name],mainPlace:()=>mainPlace};
+ return {names,displayNames:names,main,badge,person,glyph,el,button,stamp,format,timers,ingest,armory,read,save,askProfile,member,mainPlace:()=>mainPlace};
 })();
 
 // The dashboard and popup operate on one native journal. Current Bakarma asks are
@@ -5693,12 +5762,15 @@ window.XianSupply = (() => {
 // Mounted inside the Checklist so the main view and the comparison use the same readings and reset boundaries.
 window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows,icon,refresh,requestSnapshot,duration}) {
  const R=window.XianRoster,{el,button}=R,main=R.main;
- const prefs=R.read('checklist-settings',{});let hiddenNames=new Set(prefs.characters||[]),hiddenRows=new Set(prefs.rows||[]),view=main, signature='';
+ const prefs=R.read('checklist-settings',{});let rosterRevision=0,hiddenNames=new Set(prefs.characters||[]),hiddenRows=new Set(prefs.rows||[]),view=main, signature='';
  let mode=['show','hide','group'].includes(prefs.completed)?prefs.completed:box.checked?'hide':'show';
  const tabs=el('nav',null,'rr-tabs'),comparison=el('div',null,'rr-comparison'),controls=el('div',null,'rr-controls'),segments=el('div',null,'rr-segments');
  const mainDashboard=el('div',null,'rr-main-dashboard');resources.before(mainDashboard);mainDashboard.append(resources,bar,content);
  const tabBar=el('div',null,'rr-tabbar'),status=el('div',null,'rr-freshness'),subtitle=el('small'),statusText=el('small');
- const reload=button(null,()=>check(),'rr-refresh');reload.setAttribute('aria-label','Refresh checklist');
+ const reload=button(null,()=>{
+  window.dispatchEvent(new Event('xian-phone-refresh'));
+  check();
+ },'rr-refresh');reload.setAttribute('aria-label','Refresh checklist');
  reload.append(R.glyph('M20 7v5h-5 M20 12a8 8 0 1 0-2.1 5.4 M20 12a8 8 0 0 0-2-5.2'));
  statusText.setAttribute('role','status');status.append(subtitle,reload,statusText);tabBar.append(tabs,status);
  tabs.setAttribute('aria-label','Checklist views');head.after(tabBar);mainDashboard.after(comparison);
@@ -5717,7 +5789,7 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
   const label=pending?'Checking…':failed?'Refresh unavailable':now<feedbackUntil&&!recent?'Checked · '+seen:seen;
   if(statusText.textContent!==label)statusText.textContent=label;
   reload.dataset.busy=String(!!pending);reload.setAttribute('aria-busy',String(!!pending));
-  reload.title=observedAt?'Refresh checklist · '+R.stamp(observedAt):'Refresh checklist';
+  reload.title='Refresh checklist';
  }
  function check(){
   if(document.hidden||location.hash!=='#checklist')return;
@@ -5734,11 +5806,12 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
    pending=null;feedbackUntil=Date.now()+3000;tick();
   },Math.max(0,350-(performance.now()-pending.start)));
  }
- function select(name){view=name;check()}
+ function select(name){view=name;check();if(tabBar.getBoundingClientRect().top<=24)tabBar.scrollIntoView({block:'start'})}
  function openMain(){select(main)}
  const modeButtons={};segments.append(el('small','Completed'));
  for(const id of ['show','hide','group']){const b=button(id[0].toUpperCase()+id.slice(1),()=>{mode=id;update()});modeButtons[id]=b;segments.append(b)}
- const settings=button('Settings',()=>openSettings(),'rr-settings');settings.prepend(R.glyph('M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6m8 4v6'));
+ const settings=button(null,()=>openSettings(),'rr-settings');settings.prepend(R.glyph('M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6m8 4v6'));
+ settings.setAttribute('aria-label','Checklist settings');
  controls.append(segments,head.querySelector('.cl-clocks'),settings);head.append(controls);
  const dialog=el('dialog',null,'rr-dialog'),dialogHead=el('header'),dialogTitle=el('h2','Checklist settings'),close=button('×',()=>dialog.close(),'rr-close'),settingsBody=el('div',null,'rr-options');
  dialogTitle.id='rr-settings-title';dialog.setAttribute('aria-labelledby',dialogTitle.id);close.setAttribute('aria-label','Close settings');dialogHead.append(dialogTitle,close);dialog.append(dialogHead,settingsBody);page.append(dialog);
@@ -5754,13 +5827,13 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
    input.onchange=()=>{if(input.checked)hidden.delete(key);else hidden.add(key);update()};
    line.append(art,el('span',label),input);parent.append(line);
   }
-  for(const name of R.names())toggle(people,name===main?main+' in Overview':name,name,hiddenNames,R.badge(name));
+  for(const name of R.displayNames())toggle(people,name===main?main+' in Overview':name,name,hiddenNames,R.badge(name));
   for(const group of new Set(rows.map(r=>r.group))){options.append(el('h4',group));for(const r of rows.filter(r=>r.group===group))toggle(options,r.label,r.id,hiddenRows,icon(r.image))}
   dialog.showModal();
  }
  const done=(v,r)=>Number.isFinite(v?.count)&&(v.cap??r.cap)>0&&v.count>=(v.cap??r.cap);
  function apply(values,dReset,wReset,mainAt){
-  const names=R.names().filter(n=>!hiddenNames.has(n));if(view!==main&&view!=='Overview'&&!names.includes(view))view=main;
+  const names=R.displayNames().filter(n=>!hiddenNames.has(n));if(view!==main&&view!=='Overview'&&!names.includes(view))view=main;
   const editing=document.documentElement.classList.contains('dashboard-editing');
   function lastSeen(name){
    if(name===main)return mainAt;
@@ -5770,7 +5843,8 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
   const member=R.member(view),caption=view!==main&&view!=='Overview'&&member?.level?'Lv. '+member.level:'';
   if(subtitle.textContent!==caption)subtitle.textContent=caption;
   const cache=JSON.stringify([view,mode,names,[...hiddenRows],values,names.map(n=>R.member(n)),dReset,wReset,editing]);if(cache===signature)return;signature=cache;
-  const isMain=view===main;page.dataset.rosterView=isMain?'main':'other';comparison.hidden=isMain;mainDashboard.hidden=!isMain;
+  const overview=view==='Overview';page.dataset.rosterView=overview?'overview':'main';
+  comparison.hidden=!overview;mainDashboard.hidden=overview;
   const order=['Overview',main,...names.filter(n=>n!==main)],key=JSON.stringify(order.map(n=>[n,R.member(n)?.job]));
   if(key!==tabKey){
    tabKey=key;tabs.replaceChildren();
@@ -5784,17 +5858,16 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
   }
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.view===view));
   for(const [id,b] of Object.entries(modeButtons))b.setAttribute('aria-pressed',String(mode===id));
-  if(isMain)return;
-  const cols=view==='Overview'?names:[view];comparison.replaceChildren();
+  if(!overview)return;
+  const cols=names;comparison.replaceChildren();
   if(!cols.length){comparison.append(el('p','Choose a character in Settings.','cl-empty'));return}
-  const overview=view==='Overview',panels=el('div',null,overview?'rr-overview':'rr-checklist-panels');
+  const panels=el('div',null,'rr-overview');
   comparison.append(panels);
   function reading(name,r){
-   if(name===main)return values[r.id];
+   if(name===main||r.id==='ticket-1')return values[r.id];
    const member=R.member(name);let v=member?.values?.[r.id==='ticket-3'?'lower-abyss-seconds':r.id];
    if(r.id==='location'&&member?.location)return {text:member.location,at:member.locationAt};
    if(r.id==='basic'||r.id==='charged'){const e=member?.values?.energy;return e&&{count:r.id==='basic'?e.count:e.extra,at:e.at}}
-   if(r.id==='ticket-1')return window.XianHomeKeys.projectShugo(v);
    return v;
   }
   function current(v,r){return !v || r.period && v.reset!==(r.period==='daily'?dReset:wReset)?null:v}
@@ -5812,18 +5885,17 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
    td.append(el('strong',v.text??format(v.count)));
    if(r.id==='ticket-1')window.XianHomeKeys.renderShugo(td.firstElementChild,v);
    else if(v.extra>0)td.append(el('b',' +'+format(v.extra),'cl-extra'));
-   if(v.estimated)td.append(el('small',' · Estimated after daily reset'));
    const cap=v.cap??r.cap;if(cap>0){td.append(el('small',' / '+R.format(cap)));const p=el('progress');p.max=cap;p.value=Math.min(cap,v.count);p.setAttribute('aria-label',r.label);td.append(p);if(r.period&&done(v,r))td.classList.add('rr-done')}
    return td;
   }
-  const columns=[],overviewTable=el('table'),groups=['Resources','Entries & keys','Daily','Weekly','Character'];
-  if(overview){
+  const overviewTable=el('table'),groups=['Resources','Entries & keys','Daily','Weekly','Character'];
+  {
    const scroll=el('div',null,'rr-scroll');overviewTable.className='rr-multi';overviewTable.setAttribute('aria-label','Character comparison');
    overviewTable.style.setProperty('--rr-count',String(cols.length));
    const h=overviewTable.createTHead().insertRow();h.append(el('th','Character'));
    for(const name of cols){const th=el('th');th.scope='col';th.append(R.person(name));h.append(th)}
    scroll.append(overviewTable);panels.append(scroll);
-  }else for(let i=0;i<2;i++){const col=el('div',null,'rr-panel-column');columns.push(col);panels.append(col)}
+  }
   let shown=0;
   function table(groupName,sharedOnly=false){
    const entries=rows.filter(r=>!hiddenRows.has(r.id)&&!!r.shared===sharedOnly&&(sharedOnly||r.group===groupName));if(!entries.length)return;
@@ -5832,28 +5904,26 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
     const tr=body.insertRow(),th=el('th',label);th.colSpan=1+cols.length;th.scope='rowgroup';tr.className=className;tr.append(th);
    }
    for(const r of entries){
-    const observations=sharedOnly?[shared(r)]:cols.map(n=>current(reading(n,r),r));const finished=!!r.period&&observations.every(v=>done(v,r));
+    const observations=r.account?[values[r.id]]:sharedOnly?[shared(r)]:cols.map(n=>current(reading(n,r),r));const finished=!!r.period&&observations.every(v=>done(v,r));
     if(finished&&mode==='hide')continue;const tr=el('tr'),th=el('th'),label=el('span');label.append(icon(r.image),document.createTextNode(r.label));th.scope='row';th.append(label);
-    if(view==='Overview'&&r.id.startsWith('currency-')){const known=observations.filter(v=>Number.isFinite(v?.count));if(known.length){const sum=el('small','Total '+R.format(known.reduce((a,v)=>a+v.count,0))+(known.length<cols.length?' · '+known.length+'/'+cols.length+' read':''),'rr-total');sum.title='Total of visible characters with a confirmed balance';th.append(sum)}}
+    if(!r.account&&r.id.startsWith('currency-')){const known=observations.filter(v=>Number.isFinite(v?.count));if(known.length){const sum=el('small','Total '+R.format(known.reduce((a,v)=>a+v.count,0))+(known.length<cols.length?' · '+known.length+'/'+cols.length+' read':''),'rr-total');sum.title='Total of visible characters with a confirmed balance';th.append(sum)}}
     const cells=observations.map(v=>cell(v,r));
-    if(overview&&sharedOnly){cells[0].colSpan=cols.length;cells[0].classList.add('rr-shared-value')}
+    if(sharedOnly){cells[0].colSpan=cols.length;cells[0].classList.add('rr-shared-value')}
+    if(r.account){
+     cells[0].title='Shared account balance';
+     if(cols.length>1){const rest=el('td');rest.colSpan=cols.length-1;rest.setAttribute('aria-hidden','true');cells.push(rest)}
+    }
     tr.append(th,...cells);
     if(finished&&mode==='group'){complete.push(tr);continue}if(sharedOnly&&r.group!==group){group=r.group;heading(group)}body.append(tr);
    }
    if(complete.length){heading('Completed · '+complete.length);body.append(...complete)}
    if(!body.children.length)return;
    shown++;
-   if(overview){
-    heading(groupName,'rr-section-label');body.prepend(body.lastElementChild);overviewTable.append(body);return;
-   }
-   const section=el('section',null,'rr-table-section'),wrap=el('div',null,'rr-scroll'),t=el('table');
-   t.setAttribute('aria-label',groupName);t.append(body);wrap.append(t);section.append(el('h2',groupName),wrap);
-   columns[['Resources','Daily','Bakarma · shared'].includes(groupName)?0:1].append(section);
+   heading(groupName,'rr-section-label');body.prepend(body.lastElementChild);overviewTable.append(body);
   }
   for(const group of groups)table(group);
   table('Bakarma · shared',true);
   if(!shown)comparison.replaceChildren(el('p','No visible rows. Adjust Settings or show completed tasks.','cl-empty'));
-  else if(!overview)for(const col of columns)if(!col.children.length)col.remove();
  }
  function sharedTasks(records,dr,wr){
   const tasks={...records};
@@ -5867,15 +5937,19 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
   view=main;
   requestAnimationFrame(()=>{if(location.hash==='#checklist'&&(!pending||pending.view!==main))check();else refresh()});
  },true);
- window.addEventListener('xian-roster',()=>{signature='';refresh()});
- return {apply,sharedTasks,openMain,check,tick,received,hidden:id=>hiddenRows.has(id),group:()=>mode==='group',signature:()=>[mode,view,...hiddenRows,...hiddenNames].join('|')};
+ // A new alt can arrive while all current counters remain unchanged.
+ window.addEventListener('xian-roster',()=>{rosterRevision++;signature='';refresh()});
+ function selectedAlt(){
+  return view===main||view==='Overview'||hiddenNames.has(view)||!R.names().includes(view)?null:view;
+ }
+ return {apply,selectedAlt,sharedTasks,openMain,check,tick,received,hidden:id=>hiddenRows.has(id),group:()=>mode==='group',signature:()=>[rosterRevision,mode,view,...hiddenRows,...hiddenNames].join('|')};
 };
 
 // Embedded inside the dashboard so the checklist uses the planner's own EU reset clock.
 window.XianChecklist = { mount() {
  const page=$('checklist'),progress=$('progress'),bridge=window.chrome?.webview;
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
- const paths={duty:'checklist/duty-missions.png',supply:'checklist/supply-request.png',gathers:'icons/odyle.png',kina:'checklist/kina.png',bound:'checklist/kina-bound.png',shop:'icons/event-merchant.svg',energy:'xian-app-energy.webp',fissure:'checklist/fissure.png',cube:'atlas/cube-red.png',shugo:'icons/shugo-key.svg',abyss:'checklist/abyss.png',arena:'checklist/arena.svg',nightmare:'checklist/nightmare.png',ascension:'checklist/ascension.png',invasion:'checklist/invasion.svg',location:'checklist/location.svg',command:'checklist/command.png'};
+ const paths={centuryroot:'icons/wallet-centuryroot.png',phantasmal:'icons/wallet-phantasmal.webp',quna:'icons/wallet-quna.png',points:'icons/wallet-abyss.png',duty:'checklist/duty-missions.png',supply:'checklist/supply-request.png',gathers:'icons/odyle.png',kina:'checklist/kina.png',bound:'checklist/kina-bound.png',shop:'icons/event-merchant.svg',energy:'xian-app-energy.webp',fissure:'checklist/fissure.png',cube:'atlas/cube-red.png',shugo:'icons/shugo-key.svg',abyss:'checklist/abyss.png',arena:'checklist/arena.svg',nightmare:'checklist/nightmare.png',ascension:'checklist/ascension.png',invasion:'checklist/invasion.svg',location:'checklist/location.svg',command:'checklist/command.png'};
  function icon(key){const img=node('img',null,'cl-icon');img.src='assets/'+paths[key];img.alt='';return img}
  const daily=[
   ['dutyMissions','Duty Missions',5,'Bakarma','duty'],['gathers','Gather Limit',1000,'Bakarma','gathers'],
@@ -5988,7 +6062,7 @@ window.XianChecklist = { mount() {
   const header=node('header'),label=node('h3',name),meter=node('small'),list=node('div');
   label.dataset.appTextKey='checklist-'+id+'-heading';header.append(label,meter);panel.append(header,list);panels.set(id,{panel,meter,list});
  }
- for(const [key,title] of [['cube','Hidden Cube Keys'],['shugo','Shugo Keys'],['basic','Basic Energy'],['charged','Charged Energy']]){
+ for(const [key,title] of [['basic','Odyle Energy'],['charged','Charged Energy'],['cube','Hidden Cube Keys'],['shugo','Shugo Keys']]){
   const card=block(resources,key,'cl-tile',title),inner=node('div',null,'cl-tile-inner');card.append(inner);tiles.set(key,inner);
  }
  page.append(head,resources,bar,content);
@@ -6076,7 +6150,7 @@ window.XianChecklist = { mount() {
  // Phone: the main's wallet and map region from the paired PC (private channel, mobile-private.js).
  window.XianChecklist.acceptPrivateCharacter=c=>{
   if(!c||typeof c!=='object')return;
-  rememberBalances(c.balances,c.balancesAt);
+  rememberBalances(c.balances,c.balancesAt);showWallet();
   // The alts' readings (roster) fill the alt tabs, like the Windows bridge does.
   if(c.roster&&typeof c.roster==='object'&&!Array.isArray(c.roster))window.XianRoster.ingest({roster:c.roster});
   if(typeof c.location==='string'&&c.location)window.XianRoster.ingest({main:true,location:c.location,locationAt:c.locationAt});
@@ -6103,7 +6177,7 @@ window.XianChecklist = { mount() {
   const value=data.tickets?.[id];
   if(id===3)return resource(abyssKey,value?.unit==='seconds'?value:null);
   const saved=resource(String(id),value);
-  return id===1?window.XianHomeKeys.projectShugo(saved):saved;
+  return id===1?window.XianHomeKeys.currentShugo(Date.now(),saved):saved;
  }
  function duration(seconds){
   if(!num(seconds))return '—';
@@ -6112,10 +6186,17 @@ window.XianChecklist = { mount() {
   const minutes=Math.floor(seconds/60),hours=Math.floor(minutes/60);
   return hours?hours+'h'+(minutes%60?' '+minutes%60+'m':''):minutes+'m';
  }
- // Keep all four XIAN cards aligned with Home, using the last confirmed Checklist readings.
+ // One set of dashboard cards for every character. The Home countdown belongs to XIAN.
  function tile(id,label,key,detail){
-  const inner=tiles.get(id),name=node('div',null,'stat-label'),value=node('div',null,'stat-value');
-  name.append(icon(key),document.createTextNode(label));
+  // Preserve the edited label and value element while updating the live count.
+  const inner=tiles.get(id);
+  let name=inner.querySelector(':scope>.stat-label'),value=inner.querySelector(':scope>.stat-value');
+  if(!name){
+   name=node('div',null,'stat-label');name.append(icon(key),document.createTextNode(label));
+   name.dataset.appTextKey='checklist-'+id+'-DIV-stat-label-0';
+  }
+  if(!value){value=node('div',null,'stat-value');value.dataset.appTextKey='live-checklist-'+id}
+  value.replaceChildren();
   inner.replaceChildren(name,value);
   if(detail)inner.append(node('span',detail));
   return value;
@@ -6130,7 +6211,10 @@ window.XianChecklist = { mount() {
   const meter=node('div',null,'meter'),fill=node('span');
   fill.style.width=(known?Math.min(100,current/max*100):0)+'%';
   meter.append(fill);inner.append(meter);
-  if(basic&&known){
+  if(basic&&(!known||roster.selectedAlt())){
+   inner.onclick=inner.onkeydown=null;
+   for(const attr of ['aria-expanded','title','tabindex','role'])inner.removeAttribute(attr);
+  }else if(basic){
    const line=node('div',null,'live-energy-line');
    line.append('Next +15 in',node('b'));inner.append(line);
    inner.title='Show next +15';inner.tabIndex=0;inner.setAttribute('role','button');
@@ -6144,8 +6228,8 @@ window.XianChecklist = { mount() {
   const inner=tiles.get('basic'),time=inner.querySelector('.live-energy-line:not([hidden]) b');
   if(time)put(time,inner.querySelector('.cl-full')?'PAUSED':$('basicTickCountdown').textContent);
  }
- function resourcesForMain(shugo,cubeCount,cubeDetail,odyle){
-  const keys=tile('shugo','Shugo Keys','shugo',shugo?.estimated?'Estimated after daily reset':'');
+ function renderResources(shugo,cubeCount,cubeDetail,odyle){
+  const keys=tile('shugo','Shugo Keys','shugo');
   window.XianHomeKeys.renderShugo(keys,shugo);
   tile('cube','Hidden Cube Keys','cube',cubeDetail).textContent=amount(cubeCount);
   energyTile('basic','Odyle Energy',odyle?.count,840);
@@ -6153,13 +6237,52 @@ window.XianChecklist = { mount() {
  }
  function amount(v){return num(v)?pretty(v):'—'}
  const entryRows=[[4,'Nightmare','nightmare'],[101,'Daily Dungeon · Unknown Fissure','fissure'],[80000001,'Ascension Trial','ascension'],[8,'Dimensional Invasion','invasion'],[3,'Lower Abyss · time remaining','abyss']];
- const walletRows=[[930100031,'Unbound Kinah','kina'],[930100001,'Bound Kinah','bound'],[930100003,'Abyss Points','abyss']];
+ // These are spendable balances. Weekly AP, rank points and entry tickets are separate readings.
+ const quna=930200001;
+ const currencies=[[930100011,'Centuryroot Token','centuryroot'],[930100017,'Phantasmal Fragment','phantasmal'],[quna,'Quna','quna'],[930100003,'Abyss Points','points']];
+ const walletRows=[[930100031,'Unbound Kinah','kina'],[930100001,'Bound Kinah','bound'],...currencies];
+ const walletStrip=node('div',null,'home-wallet'),figures=new Map();
+ const checkWallet=node('div',null,'home-wallet cl-wallet');
+
+ const checkFigures=new Map();
+ walletStrip.dataset.layoutItem='home-wallet';walletStrip.dataset.layoutManual='true';walletStrip.dataset.editorRowTitle='Currencies';
+ walletStrip.setAttribute('role','group');walletStrip.setAttribute('aria-label','XIAN currencies');
+ for(const [id,name,img] of currencies){
+  const link=node('a',null,'wallet-link app-home-action'),label=node('span',name),value=node('strong','—');
+  link.href='#checklist';link.dataset.currency=id;
+  link.title=name+' · Open XIAN checklist';
+  label.className='stat-label';value.className='stat-value';label.prepend(icon(img));link.classList.add('stat-card','card');
+  link.append(label,value);walletStrip.append(link);figures.set(id,value);
+  const check=node('article',null,'stat-card card');check.dataset.currency=id;
+  const num=node('strong','—','stat-value');check.append(label.cloneNode(true),num);checkFigures.set(id,num);checkWallet.append(check);
+  link.onclick=e=>{if(document.documentElement.classList.contains('dashboard-editing'))e.preventDefault()};
+ }
+ const energyGrid=$('overview')?.querySelector('.overview-grid');
+ if(energyGrid)energyGrid.after(walletStrip);else $('overviewQuickTrackers')?.before(walletStrip);
+ function fromPC(){
+  const account=window.XianContent?.profile()?.wallets.XIAN;
+  showWallet(account?{homeWallet:account}:null);
+  last='';refresh();
+ }
+ window.addEventListener('xian-private-roster',fromPC);
+ function showWallet(m){
+  for(const [id] of currencies){
+   const v=m?.homeWallet?.[id];
+   // Missing entries in an authoritative roster (account switch) invalidate the previous account's values.
+   if(m && Object.hasOwn(m,'homeWallet') && !v && id!==930100003)delete lastBalances[id];
+   if(v && num(v.at) && num(v.count) && (!lastBalances[id]||v.at>=lastBalances[id].at))lastBalances[id]=v;
+   put(figures.get(id),amount(lastBalances[id]?.count));
+  }
+ }
+ showWallet({homeWallet:window.XianContent?.profile()?.wallets.XIAN});
+
  const rows=[
-  ...walletRows.map(([id,label,image])=>({id:'currency-'+id,label,image,group:'Character'})),{id:'location',label:'Location',image:'location',group:'Character'},
+  ...walletRows.map(([id,label,image])=>({id:'currency-'+id,label,image,group:'Character',account:id===quna})),{id:'location',label:'Location',image:'location',group:'Character'},
   ...[['basic','Basic Energy','energy'],['charged','Charged Energy','energy'],['cube','Hidden Cube Keys','cube'],['ticket-1','Shugo Keys','shugo']].map(([id,label,image])=>({id,label,image,cap:id==='basic'?840:id==='charged'?2000:null,group:'Resources'})),
   ...entryRows.map(([id,label,image])=>({id:'ticket-'+id,label,image,group:'Entries & keys'})),
   ...[...daily,...weekly].map(([id,label,cap,scope,image])=>({id,label,cap,image,shared:scope==='Bakarma',group:periods.get(id)==='daily'?'Daily':'Weekly',period:periods.get(id)}))];
  const roster=window.XianRoster.checklist({page,head,resources,bar,content,box,rows,icon,refresh,requestSnapshot,duration});
+ checkWallet.dataset.layoutManual='true';resources.after(checkWallet);
  window.XianChecklist.askReadings=name=>{
   const now=Date.now(),dr=nextDailyReset(now),wr=nextWeeklyReset(now),isMain=name==='XIAN';
   const alt=window.XianRoster.member(name)?.values||{},shared=roster.sharedTasks(ownDaily,dr,wr);
@@ -6171,7 +6294,7 @@ window.XianChecklist = { mount() {
    if(entry?.reset===(periods.get(id)==='daily'?dr:wr))result[label+' ('+(scope==='Bakarma'?'server':name)+')']={count:entry.count,cap:entry.cap??cap,at:entry.at,period:periods.get(id),kind:['gathers','battleKina','abyssGain'].includes(id)?'limit':'task'};
   }
   for(const [id,label] of [[1,'Shugo Festival keys'],...entryRows]){
-   const t=isMain?ticket(id):alt[id===3?'lower-abyss-seconds':'ticket-'+id];
+   const t=isMain||id===1?ticket(id):alt[id===3?'lower-abyss-seconds':'ticket-'+id];
    if(t)result[label]={count:t.count,extra:t.extra,at:t.at,estimated:!!t.estimated,unit:id===3?'seconds':undefined};
   }
   const cube=isMain?window.XianChecklist.lastCubeReading():alt.cube;
@@ -6207,12 +6330,21 @@ window.XianChecklist = { mount() {
  }
  function paint(dReset,wReset){
   const tasks=roster.sharedTasks(ownDaily,dReset,wReset);
-  const key=JSON.stringify([data,tasks,roster.signature(),box.checked,dReset,wReset,document.documentElement.classList.contains('dashboard-editing'),window.XianChecklistLayout?.signature()]);if(key===last)return;last=key;
-  const odyle=resource('energy',data.energy),shugo=ticket(1);
-  const live=num(data.cubeKeys)&&(!lastCube||data.inventoryAt>=Math.max(lastCube.at,lastCube.uncertainAt??0)),cubeCount=live?data.cubeKeys:lastCube?.keys;
+  const alt=roster.selectedAlt(),member=alt?window.XianRoster.member(alt):null;
+  const personal=member?.values||{},shugo=ticket(1);
+  const key=JSON.stringify([data,lastBalances,tasks,alt,member,shugo,roster.signature(),box.checked,dReset,wReset,document.documentElement.classList.contains('dashboard-editing'),window.XianChecklistLayout?.signature()]);if(key===last)return;last=key;
+  const odyle=resource('energy',data.energy);
+  const live=data.main===true&&num(data.cubeKeys)&&(!lastCube||data.inventoryAt>=Math.max(lastCube.at,lastCube.uncertainAt??0)),cubeCount=live?data.cubeKeys:lastCube?.keys;
   const cubeDetail=(live?data.partial:lastCube?.partial||lastCube?.uncertain)?'Total unconfirmed':'';
-  resourcesForMain(shugo,cubeCount,cubeDetail,odyle);
+  if(alt)renderResources(shugo,personal.cube?.count,'',personal.energy);
+  else renderResources(shugo,cubeCount,cubeDetail,odyle);
 
+  for(const [id] of currencies){
+   const value=alt&&id!==quna?personal['currency-'+id]:lastBalances[id];
+   const box=checkFigures.get(id);box.textContent=amount(value?.count);
+   box.parentElement.hidden=roster.hidden('currency-'+id);
+  }
+  checkWallet.hidden=[...checkWallet.children].every(c=>c.hidden);
   for(const [title,rows,reset] of [['Daily',daily,dReset],['Weekly',weekly,wReset]]){
    const {list,meter}=panels.get(title);list.replaceChildren();let complete=0;
    const orderedKeys=window.XianChecklistLayout?.order(title,rows.map(r=>r[0]))??rows.map(r=>r[0]);
@@ -6220,35 +6352,33 @@ window.XianChecklist = { mount() {
    for(const id of orderedKeys){
     const [,name,limit,scope,image]=rows.find(r=>r[0]===id);
     if(roster.hidden(id)&&!editing)continue;
-    const entry=tasks[id],known=num(entry?.count)&&entry.reset===reset;
+    const entry=alt&&scope!=='Bakarma'?personal[id]:tasks[id],known=num(entry?.count)&&entry.reset===reset;
     const target=limit??(known?entry.cap:null),done=known&&target>0&&entry.count>=target;
     if(done){complete++;if(box.checked&&!editing)continue}
     const row=node('div',null,'cl-task');row.dataset.status=done?'done':known?'progress':'unknown';
-    const info=node('div',null,'cl-task-info');info.append(node('b',name),node('small',scope+(scope==='Bakarma'?' · shared':'')));
+    const info=node('div',null,'cl-task-info');info.append(node('b',name));
+    info.title=scope==='Bakarma'?'Shared on Bakarma':alt||scope;
     const counts=node('div',null,'cl-count');
-    counts.append(node('b',(known?pretty(entry.count):'—')+' / '+(num(target)?pretty(target):'—')),
-     node('small',known&&['abyssGain','battleKina','gathers'].includes(id)?Math.floor(100*entry.count/target)+'%':done?'Complete':known?pretty(target-entry.count)+' remaining':''));
-    row.append(icon(image),info,counts);
-    if(known){const track=node('div',null,'cl-meter'),fill=node('i');fill.style.width=Math.min(100,100*entry.count/target)+'%';track.append(fill);row.append(track)}
-    if(id==='abyssGain'&&!(known&&entry.directAp)){
-     const fallback=node('details',null,'cl-ap-fallback');
-     fallback.append(node('summary','Optional screen reading'));
-     fallback.open=apFallbackOpen;fallback.addEventListener('toggle',()=>{if(fallback.isConnected)apFallbackOpen=fallback.open});
-
-     const actions=node('div',null,'cl-ap');const select=node('button',data.apArea?'Change AP area':'Select AP area');select.type='button';
-     select.onclick=()=>bridge?.postMessage({action:'checklist-ap-select'});actions.append(select);
-     if(data.apArea){const stop=node('button','Stop reading');stop.type='button';stop.onclick=()=>bridge?.postMessage({action:'checklist-ap-stop'});actions.append(stop)}
-     actions.append(node('small',data.apStatus||'Select the Abyss Points heading and bar in the game’s limits panel.'));fallback.append(actions);row.append(fallback);
+    counts.append(node('b',(known?pretty(entry.count):'—')+' / '+(num(target)?pretty(target):'—')));
+    if(done){
+     const check=node('span',null,'cl-done-check');
+     check.setAttribute('role','img');check.setAttribute('aria-label','Complete');
+     check.innerHTML='<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8 3 3 6-6"/></svg>';
+     counts.append(check);
     }
+    row.append(icon(image),info,counts);
+    if(known&&target>0){const track=node('div',null,'cl-meter'),fill=node('i');fill.style.width=Math.min(100,100*entry.count/target)+'%';track.append(fill);row.append(track)}
     row.dataset.task=id;
     if(image==='command'){
      const grade={abyssCommandsVeteran:'rare',abyssCommandsElite:'epic',abyssCommandsSpecial:'unique'}[id]||'common';
-     row.dataset.grade=grade;info.querySelector('small').append(document.createTextNode(' · orders acquired'));
+     row.dataset.grade=grade;info.title+=' · Orders acquired';
     }
     if(editing){
      const controls=node('div',null,'cl-move');controls.dataset.editorUi='true';
      for(const [step,glyph] of [[-1,'↑'],[1,'↓']]){
-      const move=node('button',glyph);move.type='button';move.setAttribute('aria-label','Move '+name+(step<0?' earlier':' later'));
+      const move=node('button',glyph);move.type='button';
+      if(window.XianChecklistLayout?.arrow)move.innerHTML=window.XianChecklistLayout.arrow(step);
+      move.setAttribute('aria-label','Move '+name+(step<0?' earlier':' later'));
       move.disabled=!orderedKeys[orderedKeys.indexOf(id)+step];
       move.onclick=()=>window.XianChecklistLayout?.move(title,orderedKeys,id,step);controls.append(move);
      }
@@ -6267,15 +6397,20 @@ window.XianChecklist = { mount() {
    function line(name,image,value,extra){
     const r=node('div',null,'cl-line'),v=node('div'),number=node('b',value);
     if(extra)number.append(node('span',' + '+extra,'cl-extra'));
-    v.append(number);r.append(icon(image),node('span',name),v);panel.append(r);
+    const label=node('span',name);
+    v.append(number);r.append(icon(image),label,v);panel.append(r);
    }
    for(const [id,name,img] of lines){
     if(roster.hidden((title==='Character'?'currency-':'ticket-')+id))continue;
-    if(title==='Character'){line(name,img,amount(lastBalances[id]?.count));continue}
-    const t=ticket(id),format=id===3?duration:amount;
+    if(title==='Character'){
+     if(checkFigures.has(id))continue;
+     const balance=alt&&id!==quna?personal['currency-'+id]:lastBalances[id];
+     line(name,img,amount(balance?.count));continue
+    }
+    const t=alt?personal[id===3?abyssKey:'ticket-'+id]:ticket(id),format=id===3?duration:amount;
     line(name,img,format(t?.count),t?.extra>0?format(t.extra):'');
    }
-   if(title==='Character'&&!roster.hidden('location'))line('Location','location',data.location||window.XianRoster.mainPlace()?.name||'—');
+   if(title==='Character'&&!roster.hidden('location'))line('Location','location',(alt?member?.location:(data.main&&data.location)||window.XianRoster.mainPlace()?.name)||'—');
   }
   const mainValues={...tasks,cube:num(cubeCount)?{count:cubeCount,at:lastCube?.at}:null};
   for(const [id] of walletRows)mainValues['currency-'+id]=lastBalances[id];
@@ -6284,17 +6419,11 @@ window.XianChecklist = { mount() {
   const place=window.XianRoster.mainPlace();if(place)mainValues.location={text:place.name,at:place.at};
   for(const [id,t] of tiles)t.parentElement.classList.toggle('rr-filtered',roster.hidden(id==='shugo'?'ticket-1':id));
   // A newer server-wide observation on an alt is not a new observation of the main.
-  const mainAt=Math.max(0,...Object.entries(mainValues).map(([id,v])=>(periods.has(id)?ownDaily[id]?.at:v?.at)||0));
+  const mainAt=Math.max(0,...Object.entries(mainValues).filter(([id])=>id!=='currency-'+quna&&id!=='ticket-1').map(([id,v])=>(periods.has(id)?ownDaily[id]?.at:v?.at)||0));
   roster.apply(mainValues,dReset,wReset,mainAt);
  }
  function requestSnapshot(requestId){
-  requested=Date.now();
-  if(bridge){bridge.postMessage({action:'checklist',requestId});return}
-  // Website and phone: a refresh reads the read-only server snapshot again.
-  if(requestId==null)return;
-  fetch('companion-public-state.php',{cache:'no-store',headers:{Accept:'application/json'}}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
-   if(d?.snapshot)window.XianChecklist.acceptSyncedResources(d.snapshot);roster.received(requestId);
-  }).catch(()=>{});
+  requested=Date.now();if(requestId)roster.received(requestId);
  }
  function refresh(){
   if(document.hidden)return;
@@ -6314,8 +6443,14 @@ window.XianChecklist = { mount() {
    }
   }
   if(m?.type==='hidden-cubes'){
-   if(m.main===true)rememberCube(m.keys,m.largeKeys,m.partialKeys,m.inventoryAt);
-   rememberBalances(m.balances,m.balancesAt);data={...data,balances:m.balances,inventoryIncomplete:m.inventoryIncomplete,cubeKeys:m.keys,partial:m.partialKeys,inventoryAt:m.inventoryAt};refresh();return}
+   if(m.main===true){
+    rememberCube(m.keys,m.largeKeys,m.partialKeys,m.inventoryAt);
+    rememberBalances(m.balances,m.balancesAt);
+   }
+   showWallet(m);
+   if(m.main===true)data={...data,balances:m.balances,inventoryIncomplete:m.inventoryIncomplete,cubeKeys:m.keys,partial:m.partialKeys,inventoryAt:m.inventoryAt};
+   refresh();return
+  }
   if(m?.type!=='checklist'&&m?.type!=='checklist-task')return;
   const entries=m.type==='checklist-task'?[m]:(m.dailyTasks||[]);
   let changed=false;for(const entry of entries)if(acceptDaily(entry))changed=true;
@@ -6325,8 +6460,9 @@ window.XianChecklist = { mount() {
    if(m.main===true){
     rememberResources({...m.tickets,[abyssKey]:m.tickets?.[3]?.unit==='seconds'?m.tickets[3]:null,energy:m.energy});
     rememberCube(m.cubeKeys,m.largeKeys,m.partial,m.inventoryAt);
+    rememberBalances(m.balances,m.balancesAt);
    }
-   rememberBalances(m.balances,m.balancesAt);data=m;
+   showWallet(m);data=m;
   }
   if(m.type==='checklist'||m.key==='gathers')sendGather();
   refresh();if(m.type==='checklist')roster.received(m.requestId);
@@ -6421,7 +6557,7 @@ window.addEventListener('pagehide',()=>save());
  setInterval(syncBossFeed,60*1000);
 })();
 </script>
-<link rel="stylesheet" href="mobile.css"><script src="mobile.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-market.js" defer></script><script src="mobile-private.js" defer></script><script src="mobile-layout.js" defer></script><script src="mobile-media.js" defer></script>
+<link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="phone-layout.css"><script src="photo-library.js" defer></script><script src="mobile.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-market.js" defer></script><script src="mobile-private.js" defer></script><script src="mobile-layout.js" defer></script><script src="mobile-media.js" defer></script><script src="mobile-polish.js" defer></script>
 </body>
 </html>
 <style>

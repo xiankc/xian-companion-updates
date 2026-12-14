@@ -253,9 +253,10 @@ function openMenuEditor(){
   items.forEach((p,i)=>{
    const card=el('div','mobile-more-order-row');
    const ic=linkIcon(p.link);let icon;if(ic instanceof Element){icon=el('span','mobile-sheet-svg');icon.append(ic)}else{icon=el('span','mobile-tab-icon');if(ic)icon.style.setProperty('--icon',ic)}
-   const up=el('button','mobile-arrow','↑'),down=el('button','mobile-arrow','↓');up.type=down.type='button';up.disabled=i===0;down.disabled=i===items.length-1;
+   const up=el('button','mobile-arrow','↑'),down=el('button','mobile-arrow','↓');up.type=down.type='button';const target=d=>{let j=i+d;while(items[j]?.hidden&&!p.hidden)j+=d;return j};
+   up.disabled=!items[target(-1)];down.disabled=!items[target(1)];
    const label=linkLabel(p.link);up.setAttribute('aria-label','Move '+label+' up');down.setAttribute('aria-label','Move '+label+' down');
-   const move=d=>{const ids=items.map(x=>x.id);[ids[i],ids[i+d]]=[ids[i+d],ids[i]];localStorage.setItem(MORE_ORDER_KEY,JSON.stringify(ids));drawMore()};
+   const move=d=>{const ids=items.map(x=>x.id),j=target(d);if(!items[j])return;[ids[i],ids[j]]=[ids[j],ids[i]];localStorage.setItem(MORE_ORDER_KEY,JSON.stringify(ids));drawMore()};
    up.onclick=()=>move(-1);down.onclick=()=>move(1);
    // Eye: show or hide this page in More (hidden pages stay here, dimmed, to bring them back).
    const eye=el('button','mobile-arrow mobile-eye');eye.type='button';eye.setAttribute('aria-pressed',String(!p.hidden));eye.setAttribute('aria-label',(p.hidden?'Show ':'Hide ')+label+' in More');

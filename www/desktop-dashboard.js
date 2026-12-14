@@ -417,7 +417,9 @@ window.XianArmory = (() => {
       copy.append(name,node('small','',sub||x.summary||[slot(x),x.grade].filter(Boolean).join(' · ')));b.append(copy);
       if(x.enchantLevel>0&&!x.exceedLevel)art.append(node('b','arm-enh','+'+x.enchantLevel));
       if(x.exceedLevel>0)art.append(node('b','arm-break','+'+x.exceedLevel));
-      bind(b,x,kind);return b;
+      if(kind==='board-link')b.onclick=()=>{boardId=x.id;closeTip();show('Daevanion');root.querySelector('.arm-tabs')?.scrollIntoView({block:'start'})};
+      else bind(b,x,kind);
+      return b;
     }
     function section(name,parent=views){
       const article=node('article','card arm-card');article.id='arm-'+active.toLowerCase()+'-'+(name==='Pet & Wings'?'pets-wings':name.toLowerCase().replace(/[^a-z0-9]+/g,'-'));article.append(node('h2','',name));parent.append(article);return article;
@@ -539,7 +541,7 @@ window.XianArmory = (() => {
       grid(block('Pet & Wings'),Object.entries(current.companions).filter(([,x])=>x?.name).map(([k,x])=>({...x,summary:human(k)+(x.level?' · Lv. '+x.level:'')})));
       const sk=block('Skills');skillRows(sk,current.skills.filter(x=>x.acquired&&x.category!=='Dp'));sk.append(button('All skills  →',()=>show('Skills')));
       grid(block('Equipped Stigmas'),skills(current.skills.filter(x=>x.equip&&x.category==='Dp')));
-      const bd=block('Daevanion');grid(bd,boardRows());bd.append(button('All boards  →',()=>show('Daevanion')));
+      const bd=block('Daevanion');grid(bd,boardRows().map(x=>({...x,summary:x.openNodeCount+' / '+x.totalNodeCount+' Nodes'})),'board-link');bd.append(button('All boards  →',()=>show('Daevanion')));
       const tt=block('Titles');grid(tt,titleRows());tt.append(button('All titles  →',()=>show('Titles')));
     }
     function boards(){

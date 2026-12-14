@@ -420,7 +420,7 @@ function mountGatherPicks(){
  const source=$('#dailyFarmRecommendation .top-three-picks');if(!source)return;
  const grids=$$('#homeGatherRecommendation,#dailyFarmRecommendation').map(card=>{
   const board=el('div','app-gather-board'),grid=el('div','app-gather-board-grid');
-  board.append(el('div','app-gather-board-title',"Today's gathering picks"),grid);
+  board.append(el('div','app-gather-board-title',"Today's Gathering Picks"),grid);
   card.append(board);card.classList.add('app-gather-has-board');
   return grid;
  });
@@ -507,7 +507,7 @@ function mountSteamChart(box){
 function mountServerBoard(){
  const card=$('#overview .server-card');if(!card||$('.app-server-board',card))return;
  const board=el('div','app-server-board'),top=el('div','app-server-top'),ident=el('div','app-server-ident');
- ident.append(el('span','app-server-kicker',$('.world-kicker',card).textContent),el('b','app-server-name',$('h3',card).textContent));
+ ident.append(el('span','app-server-kicker',$('.world-kicker',card).textContent),el('b','app-server-name','Player Count'));
  const badge=$('#bakarmaStatusBadge');badge.classList.replace('status-online','is-online');badge.classList.add('app-server-status');top.append(ident,badge);
  const stats=el('div','app-server-stats'),now=$('#steamCurrentPlayers'),peak=$('#steamPeak24h'),ratio=el('span','app-server-sub');
  for(const [label,counter] of [['Playing now',now],['24h peak',peak]]){
@@ -536,7 +536,7 @@ mountGatherPicks();mountServerBoard();
 /* Home: simple phone editor. All Home cards share one two-column grid on the phone, so any
    card can be shown, hidden or moved up and down. Saved on this phone only. */
 const HOME_KEY=window.XianMobileHome.key,readHome=window.XianMobileHome.read,homeItems=window.XianMobileHome.items,applyHome=window.XianMobileHome.apply,homeKey=window.XianMobileHome.keyOf,homeWide=window.XianMobileHome.isWide;
-const homeLabels={'charged-energy':'Charged Energy','basic-energy':'Odyle Energy','home-cube-keys':'Hidden Cube Keys','home-shugo-keys':'Shugo Festival Keys','arcana-progress':'Arcana Cards owned','gather-pick':'Gathering picks','server-status':'Server status','event-timers':'Event Timers','field-bosses':'Field Bosses','reserve-mode':'Reserve mode','season-countdown':'Season countdown','overview-arcana-0':'Arcana tracker','overview-nightmare-0':'Nightmare tracker','overview-ascension-trial-0':'Ascension Trial tracker','overview-daily-dungeon-0':'Daily Dungeon tracker'};
+const homeLabels={'home-wallet':'Currencies','charged-energy':'Charged Energy','basic-energy':'Odyle Energy','home-cube-keys':'Hidden Cube Keys','home-shugo-keys':'Shugo Festival Keys','arcana-progress':'Arcana Cards owned','gather-pick':'Gathering picks','server-status':'Player Count','event-timers':'Event Timers','field-bosses':'Field Bosses','reserve-mode':'Reserve mode','season-countdown':'Season countdown','overview-arcana-0':'Arcana tracker','overview-nightmare-0':'Nightmare tracker','overview-ascension-trial-0':'Ascension Trial tracker','overview-daily-dungeon-0':'Daily Dungeon tracker'};
 const homeLabel=n=>homeLabels[homeKey(n)]||n.querySelector('.stat-label,.card-title,h3')?.textContent.trim().replace(/\s+/g,' ')||homeKey(n);
 const sizeIcon=wide=>'<svg viewBox="0 0 24 16" aria-hidden="true">'+(wide?'<rect x="2" y="3" width="20" height="10" rx="2"/>':'<rect x="2" y="3" width="9" height="10" rx="2"/><rect x="13" y="3" width="9" height="10" rx="2" class="ghost"/>')+'</svg>';
 function openHomeEditor(){
@@ -560,6 +560,11 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
   const bannerBtn=el('button','mobile-banner-entry');bannerBtn.type='button';bannerBtn.innerHTML='<span class="mobile-banner-entry-icon" aria-hidden="true"></span><span><b>Home banner</b><small>Photo, position, look and animation</small></span><i aria-hidden="true">›</i>';
   bannerBtn.onclick=()=>{close();openBannerEditor()};head.append(bannerBtn);
  }
+ if(home||location.hash==='#checklist'){
+  const order=el('button','mobile-banner-entry');order.type='button';
+  order.innerHTML='<span aria-hidden="true">⇅</span><span><b>Currency order</b><small>Reorder on Home and Checklist</small></span><i aria-hidden="true">›</i>';
+  order.onclick=()=>window.XianWalletOrder();head.append(order);
+ }
  const list=el('div','mobile-home-list'),foot=el('div','mobile-home-foot');
  const resetBtn=el('button','mobile-text-button mobile-home-reset','Reset layout'),done=el('button','mobile-done','Done');
  resetBtn.type=done.type='button';resetBtn.disabled=!custom;foot.append(resetBtn,done);
@@ -576,6 +581,7 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
     size.innerHTML=sizeIcon(wide)+'<b>'+(wide?'Full':'Half')+'</b>';
     size.setAttribute('aria-label',item.label+': '+(wide?'full width, tap for half':'half width, tap for full'));
     size.setAttribute('aria-pressed',String(item.half));
+    if(item.key==='home-wallet'){size.disabled=true;size.setAttribute('aria-label','Currencies use the full row')}
     size.onclick=()=>{item.half=!item.half;changed('size')};
     const up=el('button','mobile-arrow','↑'),down=el('button','mobile-arrow','↓');up.type=down.type='button';
     up.setAttribute('aria-label','Move '+item.label+' up');down.setAttribute('aria-label','Move '+item.label+' down');
@@ -639,12 +645,21 @@ function openBannerEditor(){
   const show=()=>{out.textContent=fmt(Number(r.value))};r.value=get();show();r.oninput=()=>{set(Number(r.value));show()};row.append(top,r);row.sync=()=>{r.value=get();show()};return row};
  const toggle=(label,get,set)=>{const row=el('label','mobile-toggle-row'),cb=el('input');cb.type='checkbox';cb.className='app-switch';cb.checked=get();cb.onchange=()=>set(cb.checked);row.append(el('span','',label),cb);return row};
  // Photo: default art plus the newest PC banner photos.
- const photo=section('Photo',true),strip=el('div','mobile-banner-thumbs');photo.append(strip,el('p','mobile-banner-note','Your newest banner photos from the PC app. Add or change them in the PC app.'));
+ const photo=section('Photo',true),strip=el('div','mobile-banner-thumbs');const tools=el('div');photo.append(tools,strip);
+ const favorites=XianPhotos.tools(tools,'home',async(blob,id)=>{
+  const key='hero-phone-local-'+id;await storeBannerImage(key,blob);theme.heroImageKey=key;await live.branding.reload();apply();
+ },()=>({...val(),effects:fxIds.map(id=>{const i=fxInput(id);return i?.type==='checkbox'?i.checked:i?.value})}),saved=>{
+  Object.assign(theme,{heroZoom:saved.zoom,heroX:saved.x,heroY:saved.y,heroOpacity:saved.opacity,heroFade:saved.fade});
+  saved.effects?.forEach((value,i)=>{if(value!=null)setFx(fxIds[i],value)});
+  for(const slider of $$('.mobile-slider',panel))slider.sync?.();
+  const fade=$('.mobile-toggle-row input',look);if(fade)fade.checked=saved.fade;
+  apply();
+ },theme.heroImageKey?.startsWith('hero-phone-local-')?theme.heroImageKey.slice('hero-phone-local-'.length):null);
  const thumb=(src,label,pick,active)=>{const b=el('button','mobile-banner-thumb');b.type='button';b.setAttribute('aria-label',label);const img=el('img');img.alt='';img.loading='lazy';img.src=src;b.append(img);b.classList.toggle('active',!!active);
   b.onclick=async()=>{if(b.classList.contains('loading'))return;$$('.mobile-banner-thumb',strip).forEach(x=>x.classList.remove('active'));b.classList.add('active','loading');try{await pick()}catch{b.classList.remove('active')}finally{b.classList.remove('loading')}};strip.append(b);return b};
- thumb('assets/xian-character.jpg','Default banner',async()=>{theme.heroImageKey='default';await live.branding.reload();apply()},theme.heroImageKey==='default');
- bannerPhotos().then(list=>{if(!list.length)strip.append(el('span','mobile-banner-empty','No PC photos yet'));
-  for(const ph of list){const url=absUrl(ph.url),key='hero-phone-'+String(ph.id).replace(/[^\w-]/g,'');thumb(url,'Banner photo',async()=>{const blob=await(await fetch(url)).blob();if(!/^image\//.test(blob.type))throw new Error('not an image');await storeBannerImage(key,blob);theme.heroImageKey=key;await live.branding.reload();apply()},theme.heroImageKey===key)}});
+ thumb('assets/xian-character.jpg','Default banner',async()=>{await favorites.select(await(await fetch('assets/xian-character.jpg')).blob(),null,true)},theme.heroImageKey==='default');
+ bannerPhotos().then(list=>{
+  for(const ph of list){const url=absUrl(ph.url),key='hero-phone-'+String(ph.id).replace(/[^\w-]/g,'');thumb(url,'Banner photo',async()=>{const blob=await(await fetch(url)).blob();if(!/^image\//.test(blob.type))throw new Error('not an image');await favorites.select(blob,null,true)},theme.heroImageKey===key)}});
  // Position
  const pos=section('Position');
  const zoom=slider('Zoom',1,3,.05,()=>val().zoom,x=>{theme.heroZoom=x;apply()},x=>Math.round(x*100)+'%');
@@ -669,8 +684,8 @@ function openBannerEditor(){
  hero.addEventListener('pointerdown',down);hero.addEventListener('pointermove',move);hero.addEventListener('pointerup',up);hero.addEventListener('pointercancel',up);
  const close=()=>{hero.removeEventListener('pointerdown',down);hero.removeEventListener('pointermove',move);hero.removeEventListener('pointerup',up);hero.removeEventListener('pointercancel',up);panel.remove();document.documentElement.classList.remove('mobile-banner-editing');document.removeEventListener('keydown',esc)};
  const restore=async()=>{for(const k of Object.keys(theme))delete theme[k];Object.assign(theme,before);fxIds.forEach((id,n)=>{if(fxBefore[n]!=null)setFx(id,fxBefore[n])});await live.branding.reload().catch(()=>{});apply()};
- cancel.onclick=async()=>{await restore();close()};
- save.onclick=()=>{live.save('Phone banner');close()};
+ cancel.onclick=async()=>{favorites.cancel();await restore();close()};
+ save.onclick=()=>{favorites.save();live.save('Phone banner');close()};
  const esc=e=>{if(e.key==='Escape'&&!$('.mobile-confirm'))cancel.onclick()};document.addEventListener('keydown',esc);
  panel.dataset.mobileClosable='';panel.addEventListener('mobile-close',()=>cancel.onclick());window.XianMobile?.swipeToClose?.(panel,()=>cancel.onclick());
 }
@@ -944,7 +959,7 @@ const BOARD_NOTE={Ariel:'Hard mode dungeons',Azphel:'PvP · Abyss shop'};
 const boardTier=name=>BOARD_TIER[name]||'blue';
 function dressBoards(page){
  for(const t of $$('#arm-overview-daevanion .arm-tile',page)){const n=$('.arm-name',t)?.textContent.trim();if(!n||t.dataset.tier)continue;t.dataset.tier=boardTier(n);
-  if(BOARD_NOTE[n]){const sm=$('small',t);if(sm&&!sm.dataset.note){sm.dataset.note='1';sm.textContent=BOARD_NOTE[n]+' · '+sm.textContent}}}
+}
  for(const b of $$('.arm-board-picker button',page)){const n=$('strong',b)?.textContent.trim();if(n&&!b.dataset.tier){b.dataset.tier=boardTier(n);if(BOARD_NOTE[n])b.append(el('em','mobile-board-note',BOARD_NOTE[n]))}}
  const h=$('.arm-board-heading h3',page);if(h&&!h.dataset.tier){const n=h.textContent.replace(/ board$/,'');h.dataset.tier=boardTier(n)}
 }
@@ -967,14 +982,21 @@ function bannerSheetBody(o){
  const box=el('div','mobile-bsheet'),head=el('div','mobile-alt-sheet-head'),done=el('button','mobile-alt-sheet-done','Done');done.type='button';done.onclick=o.done;head.append(el('strong','',o.title),done);
  const strip=el('div','mobile-banner-thumbs'),mark=b=>$$('.mobile-banner-thumb',strip).forEach(x=>x.classList.toggle('active',x===b));
  const tile=(sym,label,run)=>{const b=el('button','mobile-banner-thumb mobile-banner-own');b.type='button';b.append(el('span','',sym),el('small','',label));b.onclick=()=>run(b,mark);strip.append(b)};
- tile('+','Own photo',o.own);if(o.none)tile('\u00d7','No picture',o.none);
+ if(o.none)tile('\u00d7','No picture',(b,mark)=>{favorites.clear();o.none(b,mark)});
  const seen=new Set();
- bannerSources((src,label)=>{if(!src||seen.has(src))return;seen.add(src);const b=el('button','mobile-banner-thumb');b.type='button';b.setAttribute('aria-label',label);const i=el('img');i.alt='';i.loading='lazy';i.onerror=()=>b.remove();i.src=src;b.append(i);b.onclick=()=>o.pick(src,b,mark);strip.append(b)});
+ bannerSources((src,label)=>{if(!src||seen.has(src))return;seen.add(src);const b=el('button','mobile-banner-thumb');b.type='button';b.setAttribute('aria-label',label);const i=el('img');i.alt='';i.loading='lazy';i.onerror=()=>b.remove();i.src=src;b.append(i);b.onclick=async()=>{try{await favorites.select(await(await fetch(src)).blob(),null,true);mark(b)}catch{}};strip.append(b)});
  const rows=el('div','mobile-bsheet-sliders');
  const inputs=o.sliders.map(s=>{const row=el('label','mobile-slider'),top=el('span','mobile-slider-top'),out=el('b'),r=el('input');r.type='range';r.min=s.min;r.max=s.max;r.step=s.step;r.value=s.value;
   const show=()=>{out.textContent=s.fmt(Number(r.value))};show();r.oninput=()=>{show();s.set(Number(r.value))};r.sync=v=>{r.value=v;show()};top.append(el('span','',s.label),out);row.append(top,r);rows.append(row);return r});
- const foot=el('div','mobile-bsheet-foot'),reset=el('button','mobile-bsheet-reset','Reset image');reset.type='button';reset.onclick=()=>o.reset(inputs);foot.append(reset);
- box.append(el('div','mobile-sheet-grip'),head,el('h4','','Choose a picture'),strip,rows,foot);box.inputs=inputs;return box;
+ const foot=el('div','mobile-bsheet-foot'),reset=el('button','mobile-bsheet-reset','Reset image');reset.type='button';reset.onclick=()=>{if(!o.applyBlob)favorites.clear();o.reset(inputs)};foot.append(reset);
+ const photos=el('div');
+ const favorites=XianPhotos.tools(photos,o.title,async blob=>{
+  if(o.applyBlob)await o.applyBlob(blob);
+  else XianPhotos.send(o.input,blob);
+ },()=>inputs.map(r=>Number(r.value)),values=>inputs.forEach((r,i)=>{r.value=values[i];r.dispatchEvent(new Event('input'))}));
+ let saved=false;done.addEventListener('click',()=>{saved=true;favorites.save()});
+ box.cancel=()=>{if(!saved)favorites.cancel()};
+ box.append(el('div','mobile-sheet-grip'),head,photos,strip,rows,foot);box.inputs=inputs;return box;
 }
 const pct=n=>Math.round(n*100)+'%',whole=n=>Math.round(n)+'%';
 // Main: the PC's own banner editor still saves the picture and its crop; on the phone it is shown as
@@ -990,9 +1012,7 @@ function bannerGallery(){
  const watch=stageArt?new MutationObserver(mirror):null;watch?.observe(stageArt,{subtree:true,childList:true,attributes:true});mirror();
  dlg.classList.add('mobile-hero-sheet');scrollTo({top:0});
  const body=bannerSheetBody({title:'Banner \u00b7 '+(window.XianRoster?.names?.()[0]||'XIAN'),done:()=>action('Apply')?.click(),
-  own:()=>file.click(),
-  pick:async(src,b,mark)=>{b.classList.add('loading');try{const blob=await(await fetch(src)).blob();const type=/^image\/(png|jpeg|webp)$/.test(blob.type)?blob.type:'image/png';
-   const dt=new DataTransfer();dt.items.add(new File([blob],'banner.'+type.split('/')[1],{type}));file.files=dt.files;file.dispatchEvent(new Event('change',{bubbles:true}));mark(b)}catch{}finally{b.classList.remove('loading')}},
+  input:file,
   sliders:ranges.map((r,i)=>({label:['Zoom','Horizontal position','Vertical position','Photo opacity'][i],min:r.min,max:r.max,step:r.step,value:r.value,fmt:[pct,whole,whole,pct][i],
    set:v=>{r.value=v;r.dispatchEvent(new Event('input',{bubbles:true}))}})),
   reset:inputs=>{action('Reset image')?.click();ranges.forEach((r,i)=>inputs[i].sync(r.value))}});
@@ -1001,7 +1021,7 @@ function bannerGallery(){
   grabToClose(dlg,()=>{if(dlg.open)dlg.close()});
   dlg.addEventListener('click',e=>{if(e.target===dlg&&dlg.classList.contains('mobile-hero-sheet')){const r=dlg.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)dlg.close()}});
  }
- dlg.addEventListener('close',()=>{watch?.disconnect();dlg.classList.remove('mobile-hero-sheet');body.remove();window.XianBrandingLive?.branding?.apply?.()},{once:true});
+ dlg.addEventListener('close',()=>{watch?.disconnect();body.cancel();dlg.classList.remove('mobile-hero-sheet');body.remove();window.XianBrandingLive?.branding?.apply?.()},{once:true});
 }
 
 let altShown=null;
@@ -1041,21 +1061,18 @@ function altBannerSheet(n,onChange){
  const shade=el('div','mobile-tip-shade mobile-alt-sheet-shade'),sheet=el('div','mobile-alt-sheet');sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Banner for '+n);
  const close=()=>{clearTimeout(timer);store();sheet.remove();shade.remove();document.documentElement.classList.remove('mobile-tip-open');document.removeEventListener('keydown',esc)};
  const esc=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esc);shade.onclick=close;
- const file=el('input');file.type='file';file.accept='image/*';file.hidden=true;
- let look=altLook(null),timer=0,dirty=false,ownTile=null,markTile=null;
+ let look=altLook(null),timer=0,dirty=false;
  const art=()=>$('#character .mobile-alt-art'),live=()=>{const im=art()&&$(':scope>img',art());if(im)styleAltArt(im,look)};
  const store=async()=>{if(!dirty)return;dirty=false;const v=await altBannerGet(n).catch(()=>null);if(v?.blob){await altBannerPut(n,{...v,...look}).catch(()=>{});onChange()}};
  const later=()=>{dirty=true;live();clearTimeout(timer);timer=setTimeout(store,300)};
  const save=async(blob,b,mark)=>{b?.classList.add('loading');try{const small=blob?await shrinkImage(blob):null;await altBannerPut(n,small?{blob:small,...look}:null);mark?.(b);onChange()}catch{}finally{b?.classList.remove('loading')}};
  const body=bannerSheetBody({title:'Banner \u00b7 '+n,done:close,
-  own:(b,mark)=>{ownTile=b;markTile=mark;file.click()},none:(b,mark)=>save(null,b,mark),
-  pick:async(src,b,mark)=>{try{save(await(await fetch(src)).blob(),b,mark)}catch{}},
+  applyBlob:blob=>save(blob),none:(b,mark)=>save(null,b,mark),
   sliders:[['Zoom',1,3,.01,'zoom',pct],['Horizontal position',0,100,1,'x',whole],['Vertical position',0,100,1,'y',whole],['Photo opacity',0,1,.01,'opacity',pct]]
    .map(([label,min,max,step,key,fmt])=>({label,min,max,step,value:look[key],fmt,set:v=>{look[key]=v;later()}})),
   reset:inputs=>{look=altLook(null);inputs.forEach((r,i)=>r.sync([look.zoom,look.x,look.y,look.opacity][i]));later()}});
- file.onchange=()=>{const f=file.files?.[0];if(f)save(f,ownTile,markTile)};
  altBannerGet(n).then(v=>{if(v){look=altLook(v);body.inputs.forEach((r,i)=>r.sync([look.zoom,look.x,look.y,look.opacity][i]))}}).catch(()=>{});
- sheet.append(body,file);grabToClose(sheet,close);
+ sheet.append(body);grabToClose(sheet,close);
  document.body.append(shade,sheet);document.documentElement.classList.add('mobile-tip-open');
 }
 

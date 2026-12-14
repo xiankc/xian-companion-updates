@@ -27,8 +27,7 @@ function groupsFor(page){
    ['picks','Gathering picks','#dailyFarmRecommendation'],
    ['map','Gathering map','#gatherMapCard'],
    ['routes','Best gathering routes','.overview-route-board'],
-   ['feed','Market feed','.market-toolbar'],
-   ['info','Price information','.market-source-note'],
+
    ['prices','Unit prices','.grade-market-card']
   ]);break;
  case 'progress':{
@@ -41,7 +40,7 @@ function groupsFor(page){
   }));break;
  }
  case 'checklist':{
-  const alt=page.dataset.rosterView==='other';
+  const alt=page.dataset.rosterView==='overview';
   if(alt){
    const panels=find('.rr-checklist-panels');
    add(panels,'alt',all(panels,'.rr-table-section').map(n=>block(n,text(n,'h2'),text(n,'h2'))));
@@ -85,7 +84,7 @@ function groupsFor(page){
  }
  case 'pets':fixed(find('.at-columns'),'pets',[['filters','Filters','.at-filters'],['pets','Pet collection','.at-content']]);break;
  case 'map':fixed(find('.at-map-layout'),'map',[['map','World map','.at-map-stage'],['tracker','Tracker','#at-map-tracker']]);break;
- case 'news':fixed(page,'news',[['filters','Categories','.news-filter-row'],['news','News feed','#newsFeed'],['links','News links','.news-footer-links'],['status','News sources',':scope > .card']]);break;
+ case 'news':fixed(page,'news',[['filters','Categories','.news-filter-row'],['news','News feed','#newsFeed']]);break;
  case 'notes':fixed(page,'notes',[['write','New note',':scope > .card'],['notes','Saved notes','.note-cards']]);break;
  case 'extras':fixed(page,'extras',[
   ['character','Character sync','#xianCharacterCard'],['sync','Companion sync','#xianCompanionCard'],['energy','Energy calendar','#energy'],
