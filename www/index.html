@@ -4896,7 +4896,7 @@ const noteImages=(()=>{
     delete snapshot.noteImages;
   }
   async function discard(removed,snapshot){
-    const keep=ids(snapshot);
+    const keep=ids(snapshot);for(const ref of ids({noteCards:[window.XianContent?.images()]}))keep.add(ref);
     for(const id of ids({noteCards:[removed]})){
       if(keep.has(id))continue;
       const url=objectUrls.get(id);if(url){URL.revokeObjectURL(url);objectUrls.delete(id)}
@@ -4904,7 +4904,79 @@ const noteImages=(()=>{
     }
   }
   window.XianNoteBackup={pack,unpack};
-  return {put,hydrate,discard,imageId};
+  return {put,show,hydrate,discard,imageId};
+})();
+
+// Separate private records keep ordering and guide changes independent from note revisions.
+// The existing paired transport accepts note-shaped records and uploads referenced images.
+window.XianContent=(()=>{
+ const key='xian.private.content.v1',orderId='xian_order_v1',guideId='xian_guides_v1';
+ const records=new Map();
+ function decode(item){
+  try{
+   const value=JSON.parse(item.data.body);
+   if(item.id===orderId&&Array.isArray(value))return [...new Set(value.filter(id=>typeof id==='string'&&/^[\w-]{1,80}$/.test(id)))];
+   if(item.id===guideId&&value&&typeof value==='object'&&!Array.isArray(value)){
+    const entries={};
+    for(const [id,v] of Object.entries(value)){
+     if(!/^g[\da-z]+_[\da-z]+$/.test(id)||!v)continue;
+     const item={};
+     if(typeof v.text==='string'&&v.text.length<=8000)item.text=v.text;
+     if(/^[a-f0-9]{64}$/.test(v.image))item.image=v.image;
+     if(/^[a-zA-Z0-9_-]{11}$/.test(v.video)&&Number.isInteger(v.start)&&v.start>=0&&v.start<=86400)Object.assign(item,{video:v.video,start:v.start});
+     entries[id]=item;
+    }
+    return entries;
+   }
+  }catch{}
+ }
+ function make(id,value,updatedAt){
+  const html=id===guideId?Object.values(value).filter(v=>v.image).map(v=>'<img data-note-image="'+v.image+'">').join(''):'';
+  return {id,updatedAt,data:{title:id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
+ }
+ function receive(items,removed){
+  const next=new Map(records);
+  for(const id of removed)next.delete(id);
+  for(const row of items){
+   const value=decode(row);
+   if(value&&Number.isSafeInteger(row.updatedAt))next.set(row.id,make(row.id,value,row.updatedAt));
+  }
+  localStorage.setItem(key,JSON.stringify([...next.values()]));
+  const changed=records.get(guideId)!==next.get(guideId);
+  records.clear();for(const [id,item] of next)records.set(id,item);
+  if(changed)window.dispatchEvent(new Event('xian-guide-content'));
+ }
+ try{const saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved)&&saved.length)receive(saved,[])}catch{}
+ const read=id=>records.has(id)?JSON.parse(records.get(id).data.body):null;
+ function write(id,value){
+  const row=make(id,value,Math.max(Date.now(),(records.get(id)?.updatedAt||0)+1));
+  if(new Blob([JSON.stringify(row)]).size>500000)throw Error('Too much text to sync. Shorten it or reset an older change.');
+  receive([row],[]);window.XianPrivate?.changed('notes',200);
+ }
+ return {
+  hydrate(img){noteImages.show(img)},
+  storePhoto:blob=>noteImages.put(blob),
+  release(id){noteImages.discard({html:'<img data-note-image="'+id+'">'},state).catch(()=>{})},
+  items:()=>[...records.values()],images:()=>records.get(guideId)?.data||{},
+  accept(items,removed){
+   const meta=id=>id===orderId||id===guideId;
+   const incoming=items.filter(r=>meta(r.id)),deleted=removed.filter(meta);
+   if(incoming.length||deleted.length)receive(incoming,deleted);
+   return items.filter(r=>!meta(r.id));
+  },
+  ordered(notes){
+   const order=read(orderId);if(!order)return notes;
+   const rank=new Map(order.map((id,i)=>[id,i]));
+   return notes.slice().sort((a,b)=>(rank.get(a.id)??-1)-(rank.get(b.id)??-1));
+  },
+  reorder(ids){write(orderId,ids)},
+  changes:()=>read(guideId)||{},
+  change(id,patch){
+   const changes=read(guideId)||{};
+   if(patch&&Object.keys(patch).length)changes[id]=patch;else delete changes[id];
+   write(guideId,changes);
+  }
+ };
 })();
 
 // Shares the dashboard state so existing notes, drafts and backups remain usable.
@@ -5111,7 +5183,7 @@ const noteImages=(()=>{
     cards.replaceChildren();const p=prefs();
     page.style.setProperty('--note-columns',[1,2,3,4].includes(p.columns)?p.columns:3);
     for(const host of [page,dialog])host.style.setProperty('--note-title-size',({small:'16px',medium:'20px',large:'24px',largest:'30px'})[p.titleSize]||'20px');
-    for(const note of notes()){
+    for(const note of XianContent.ordered(notes())){
       const inline=p.opening==='inline'&&expanded===note.id;
       const card=el('article','','note-tile'+(inline?' is-expanded':'')),open=el('button','','note-open');
       open.type='button';open.setAttribute('aria-label','Open '+(note.title||'Untitled note'));
@@ -5161,12 +5233,12 @@ const noteImages=(()=>{
   // Screenshots stay on the device where they were pasted.
   const time=n=>Date.parse(n.updatedAt||n.createdAt)||0;
   window.XianPrivate?.register('notes',{
-    items:()=>notes().map(n=>({id:n.id,updatedAt:time(n),data:{title:n.title||'',body:n.body,html:n.html||'',createdAt:n.createdAt||''}})),
+    items:()=>XianContent.items().concat(notes().map(n=>({id:n.id,updatedAt:time(n),data:{title:n.title||'',body:n.body,html:n.html||'',createdAt:n.createdAt||''}}))),
     busy:()=>!!editId||confirmBox.open,
     apply(upserts,removals){
       const byId=new Map(notes().map(n=>[n.id,n]));const replaced=[...removals,...upserts.map(u=>u.id)].map(id=>byId.get(id)).filter(Boolean);
       for(const id of removals)byId.delete(id);
-      for(const u of upserts)byId.set(u.id,{...u.data,id:u.id,updatedAt:new Date(u.updatedAt).toISOString()});
+      for(const u of XianContent.accept(upserts,removals))byId.set(u.id,{...u.data,id:u.id,updatedAt:new Date(u.updatedAt).toISOString()});
       const created=n=>Date.parse(n.createdAt)||time(n);
       applyingSync=true;
       try{if(!persist({noteCards:[...byId.values()].sort((a,b)=>created(b)-created(a))}))return}finally{applyingSync=false}

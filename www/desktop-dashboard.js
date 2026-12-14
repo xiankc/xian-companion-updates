@@ -3314,6 +3314,108 @@ guides:[
 ]};
 })();
 
+// Attach corrections to the original paragraph or encounter on both clients.
+// Never write user markup into a guide. Only validated video IDs reach the player.
+window.XianGuideChanges=(()=>{
+ let repaint=()=>{};
+ window.addEventListener('xian-guide-content',()=>repaint());
+ function hash(s){
+  let h=2166136261;
+  for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);
+  return (h>>>0).toString(36);
+ }
+ function mount(view,scope,openVideo,stamp){
+  const desk=window.XianGuideTools===true;
+  const tasks=[],seen=new Map();
+  function track(label,node,draw,edit){
+   const count=seen.get(label)||0;seen.set(label,count+1);
+   const id='g'+hash(scope)+'_'+hash(label+'#'+count);
+   tasks.push(changes=>draw(changes[id]||{}));
+   if(!desk)return;
+   node.classList.add('gc-edit');
+   node.type='button';node.dataset.editorUi='true';
+   node.onclick=e=>{
+    e.stopPropagation();
+    window.XianGuideEditor?.(id,edit,XianContent.changes()[id]||{});
+   };
+  }
+  function control(label){
+   const btn=document.createElement('button');
+   btn.textContent=label;btn.title='Edit guide content · also shared with your paired phone';
+   return btn;
+  }
+  const texts=view.querySelectorAll('.gd-intro p,.gd-prep li,.gd-boss-summary,.gd-mech-body p,.gd-book-intro,.rg-content :is(p,li,blockquote,td,.rg-rank small),.gd-figure figcaption');
+  for(const node of texts){
+   if(node.querySelector('button,a,input,video,p,ul,ol,table,small')||node.closest('button,a'))continue;
+   if([...node.querySelectorAll('img')].some(img=>!img.matches('.rg-ic,.rg-si,.rg-skill')))continue;
+   const tip=node.querySelector(':scope>.gd-tag');
+   const original=[...node.childNodes].filter(n=>n!==tip&&n.nodeName!=='IMG');
+   const text=original.map(n=>n.textContent).join('').trim();
+   if(!text)continue;
+   const edit=control('Edit text'),custom=document.createElement('span');
+   edit.classList.add('gc-pencil');edit.setAttribute('aria-label','Edit text');
+   edit.innerHTML='<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12-5 1zM14 6l4 4"/></svg>';
+   custom.style.whiteSpace='pre-line';custom.style.overflowWrap='anywhere';
+   if(desk)node.append(edit);
+   track('text:'+text,edit,v=>{
+    if(v.text!=null){
+     original.forEach(n=>n.remove());custom.textContent=v.text;
+     if(!custom.parentElement)node.insertBefore(custom,edit.parentNode?edit:null);
+    }else if(custom.parentElement)custom.replaceWith(...original);
+   },{text});
+  }
+  function videoTarget(node,anchor,name){
+   const button=node||document.createElement('button'),edit=control(node?'Edit video':'Add video');
+   if(!node){button.type='button';button.className='gd-time';anchor.append(button)}
+   if(desk)button.after(edit);
+   const click=button.onclick,title=button.title,original=[...button.childNodes];
+   const video=button.dataset.video,start=Number(button.dataset.start||0);
+   track('video:'+name+':'+(video||''),edit,v=>{
+    button.hidden=!v.video&&!node;if(!node)button.style.display=v.video?'':'none';
+    if(!node&&!v.video){edit.textContent='Add video';return}
+    if(v.video){
+     button.textContent='▶ '+stamp(v.start);
+     button.title='Watch from '+stamp(v.start);
+     button.onclick=()=>openVideo({id:v.video},v.start,name);
+    }else if(button.onclick!==click){button.replaceChildren(...original);button.title=title;button.onclick=click}
+    if(!node)edit.textContent=v.video?'Edit video':'Add video';
+   },{video:video||'',start});
+  }
+  for(const btn of view.querySelectorAll('.gd-time,[data-video]')){
+   const name=btn.closest('.gd-mech-head,.gd-boss-head')?.querySelector('h3,h4')?.textContent||view.querySelector('.gd-title')?.textContent;
+   videoTarget(btn,null,name);
+  }
+  for(const group of view.querySelectorAll('.gd-guide-head,.gd-boss-head,.gd-mech-head,.rg-content h3')){
+   const name=group.querySelector('h2,h3,h4')?.textContent||group.textContent.trim();
+   const anchor=group.querySelector('.gd-boss-role,.gd-meta')||group;
+   if(!group.querySelector('.gd-time'))videoTarget(null,anchor,name);
+   const edit=control('Add photo');
+   if(desk)anchor.append(edit);
+   let img;
+   track('image:'+name,edit,v=>{
+    edit.textContent=v.image?'Edit photo':'Add photo';
+    if(img&&img.dataset.noteImage===v.image)return;
+    img?.remove();img=null;
+    if(!v.image)return;
+    img=document.createElement('img');img.className='gc-photo';img.alt='Screenshot · '+name;
+    img.dataset.noteImage=v.image;img.loading='lazy';
+    img.style.cssText='display:block;max-width:100%;max-height:420px;object-fit:contain;cursor:zoom-in;margin:12px auto;border-radius:8px';
+    group.after(img);XianContent.hydrate(img);
+    img.onclick=()=>{
+     if(!img.src)return;
+     const dlg=document.createElement('dialog'),full=document.createElement('img');
+     dlg.style.cssText='padding:4px;background:#101215;border:1px solid #444;border-radius:10px';
+     full.src=img.src;full.alt=img.alt;full.style.cssText='display:block;max-width:90vw;max-height:85vh;cursor:zoom-out';
+     dlg.append(full);document.body.append(dlg);dlg.onclick=()=>dlg.close();dlg.onclose=()=>dlg.remove();dlg.showModal();
+    };
+   },{image:true});
+  }
+  repaint=()=>{const edits=XianContent.changes();for(const task of tasks)task(edits)};
+  repaint();
+ }
+ return {mount};
+})();
+
 /* Guides · instance and boss guides with own mechanic diagrams and in-app video at the right moment.
    Text and diagrams are XIAN's own write-up of facts cross-checked on several guide sites (credited per guide). */
 window.XianGuides = { mount(main,sections,nav,before) {
@@ -3472,6 +3574,7 @@ window.XianGuides = { mount(main,sections,nav,before) {
     body.prepend(shortcuts);
    }
    wireChapter(body,g);
+   XianGuideChanges.mount(view,g.id+'/'+chapter,openVideo,stamp);
    const next=g.chapters[index+1];
    if(next){
     const jump=step(1,'Next');jump.classList.add('gd-forward');jump.textContent='Next · '+next[1];body.append(jump);
@@ -3588,6 +3691,7 @@ window.XianGuides = { mount(main,sections,nav,before) {
  window.addEventListener('hashchange',closeVideo);
  function chip(video,at,label){
   const b=el('button','gd-time','▶ '+stamp(at));b.type='button';
+  if(video?.id){b.dataset.video=video.id;b.dataset.start=String(secs(at))}
   if(!video?.id){b.disabled=true;b.title='No video for this moment yet';return b}
   if(video.lang&&video.lang!=='en')b.append(el('span','gd-time-lang',video.lang.toUpperCase()));
   b.title='Watch from '+stamp(at)+(video.lang&&video.lang!=='en'?' · '+langName[video.lang]:'');b.onclick=()=>openVideo(video,at,label);return b;
@@ -3655,6 +3759,7 @@ window.XianGuides = { mount(main,sections,nav,before) {
   if(g.checked)foot.append(el('p','gd-checked','Last checked '+g.checked));
   out.push(foot);
   view.replaceChildren(...out);
+  XianGuideChanges.mount(view,g.id+'/'+mode,openVideo,stamp);
  }
  function renderRoadmap(g){
   const top=el('header','gd-guide-head'),meta=el('div','gd-meta');top.append(el('h2','gd-title',g.name),meta);
@@ -3674,6 +3779,7 @@ window.XianGuides = { mount(main,sections,nav,before) {
   const foot=el('footer','gd-sources'),p=el('p'),a=el('a','',g.source.name);a.href=g.source.url;a.target='_blank';a.rel='noopener noreferrer';
   p.append('Summarised by XIAN from ',a,' (published 11 December 2026).');foot.append(p);out.push(foot);
   view.replaceChildren(...out);
+  XianGuideChanges.mount(view,g.id,openVideo,stamp);
  }
  setSeason(season,false);
  if(items.get(current.id)?.hidden){const f=data.guides.find(g=>!items.get(g.id).hidden);if(f)current=f}
