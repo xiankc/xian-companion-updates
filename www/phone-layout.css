@@ -92,3 +92,28 @@ html[data-mobile-app] .mobile-bsheet .xp-recents{max-width:calc(100vw - 42px)}
 html[data-mobile-app] .xp-action[aria-pressed]{font-size:19px!important;padding:3px 8px!important}
 html[data-mobile-app] .mobile-bsheet .xp-action{flex:none}
 html[data-mobile-app] #desktop-events .mobile-segment.phone-slide>button.active::after{border-radius:8px;box-shadow:inset 0 0 0 1px #385167;background:#202020}
+
+/* Keep the swipe inside the WebView, with a second target at the end of long pages. */
+html[data-mobile-app]{overscroll-behavior-y:none}
+html[data-mobile-app] .app>.phone-sync-handle:not([hidden]),.phone-sync-status:not([hidden]){
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ border:1px solid #383e45;border-radius:22px;background:#1a1e22;color:#e5f2ff;
+ font-size:13px;font-weight:600;line-height:18px;padding:0 16px;
+}
+html[data-mobile-app] .app>.phone-sync-handle:not([hidden]){
+ width:fit-content;min-width:100px;height:44px;margin:18px auto 0;touch-action:none
+}
+.phone-sync-status{
+ position:fixed;z-index:1100;top:calc(var(--mobile-status,0px) + 10px);left:50%;
+ transform:translateX(-50%);width:max-content;max-width:94vw;min-height:40px;
+ pointer-events:none;box-shadow:0 5px 16px #0006
+}
+.phone-sync-status.at-bottom{top:auto;bottom:calc(var(--mobile-bar) + 20px + env(safe-area-inset-bottom))}
+:is(.phone-sync-handle,.phone-sync-status) svg{color:var(--mobile-link)}
+.phone-sync-status[data-phase=pull]{opacity:calc(.55 + .45 * var(--pull))}
+.phone-sync-status[data-phase=pull] svg{transform:rotate(calc(var(--pull) * 295deg))}
+.phone-sync-status[data-phase=busy] svg{animation:phone-sync-spin .85s linear infinite}
+.phone-sync-status[data-phase=done] svg{color:#46d4a0}
+.phone-sync-status[data-phase=warning] svg{color:#eebb69}
+@keyframes phone-sync-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.phone-sync-status svg{animation:none!important;transform:none!important}}

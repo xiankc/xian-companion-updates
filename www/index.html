@@ -4075,10 +4075,17 @@ function renderCompanionSnapshot(snap){
 }
 
 async function refreshCompanionSnapshot(){
- if(refreshCompanionSnapshot.busy)return;refreshCompanionSnapshot.busy=true;
+ // Polling and a manual refresh share the same reading.
+ if(!refreshCompanionSnapshot.pending){
+  refreshCompanionSnapshot.pending=readCompanionSnapshot().finally(()=>{refreshCompanionSnapshot.pending=null});
+ }
+ return refreshCompanionSnapshot.pending;
+}
+async function readCompanionSnapshot(){
  try{
+  const signal=globalThis.AbortSignal?.timeout?.(15000);
   // New read-only projection: the website does not need the Companion's private write token.
-  let response=await fetch('companion-public-state.php',{cache:'no-store',headers:{Accept:'application/json'}});
+  let response=await fetch('companion-public-state.php',{signal,cache:'no-store',headers:{Accept:'application/json'}});
   let data;
   if(response.ok){
    data=await response.json();
@@ -4088,12 +4095,12 @@ async function refreshCompanionSnapshot(){
    // Compatibility for an older deployment that has not yet published the public projection.
    const legacyToken=localStorage.getItem(COMPANION_TOKEN_KEY)||'';
    if(!legacyToken)throw new Error('Companion status endpoint unavailable · '+response.status);
-   response=await fetch('companion-state.php',{cache:'no-store',headers:{Accept:'application/json',Authorization:'Bearer '+legacyToken}});
+   response=await fetch('companion-state.php',{signal,cache:'no-store',headers:{Accept:'application/json',Authorization:'Bearer '+legacyToken}});
    data=await response.json();
   }
   if(!response.ok||!data.ok)throw new Error(data.error||('HTTP '+response.status));
   const snap=data.snapshot;
-  if(!snap){renderCompanionSnapshot(null);return;}
+  if(!snap){renderCompanionSnapshot(null);return false;}
   renderCompanionSnapshot(snap);
   window.XianChecklist?.acceptSyncedResources?.(snap);
   window.XianHomeKeys?.acceptSynced?.(snap);
@@ -4118,7 +4125,7 @@ async function refreshCompanionSnapshot(){
   if(bossMap&&bossMap.at>Number(state.companionBossReadings?.at||0)){state.companionBossReadings=bossMap;lastBossSpawnSignature='';updateEventTimers();gameChanged=true;}
   if(gameChanged)save();
   const observedAt=new Date(snap.observedAt||snap.receivedAt||0).getTime();
-  if(!Number.isFinite(observedAt)||observedAt<=Number(state.companionObservedAt||0))return;
+  if(!Number.isFinite(observedAt)||observedAt<=Number(state.companionObservedAt||0))return true;
   const e=snap.energy||{},sectionAt=snap.sectionObservedAt||{};
   const energyAt=new Date(sectionAt.energy||snap.observedAt||0).getTime();
   if(Number.isFinite(energyAt)&&energyAt>Number(state.companionSectionObservedAt.energy||0)){
@@ -4130,12 +4137,12 @@ async function refreshCompanionSnapshot(){
    state.companionSource=snap.source||'companion';
    if(changed){syncFields();save();renderAll();tickAndRender();}
   }
+  return true;
  }catch(error){
   const status=$('companionConnectionStatus');
   if(status){status.textContent='Sync unavailable';status.className='xian-sync-state error';}
   $('companionSyncMeta').textContent=error.message;
- }finally{
-  refreshCompanionSnapshot.busy=false;
+  return false;
  }
 }
 window.XianGameState?.renderAbyss(state.companionAbyss);
@@ -4146,6 +4153,7 @@ window.chrome?.webview?.addEventListener('message',({data:m})=>{
  state.companionAbyss=rank;
  window.XianGameState.renderAbyss(rank);save();
 });
+window.XianRefreshSnapshot=refreshCompanionSnapshot;
 refreshCompanionSnapshot();
 let companionPoll;
 function scheduleCompanionPoll(){clearTimeout(companionPoll);companionPoll=setTimeout(async()=>{await refreshCompanionSnapshot();scheduleCompanionPoll();},document.hidden?30000:document.getElementById("merchantPopup")?.hidden===false?1500:5000);}
@@ -4709,7 +4717,7 @@ window.XianPrivate=window.XianPrivate||(()=>{
  }
  async function run(store){
   const s=stores[store];
-  if(s.busy()){schedule(store,5000);return}
+  if(s.busy()){schedule(store,5000);return 'deferred'}
   let meta=loadMeta(store),full=!meta.epoch;
   for(let round=0;round<2;round++){
    const rows=new Map();let reply,conflicts=[];
@@ -4719,7 +4727,7 @@ window.XianPrivate=window.XianPrivate||(()=>{
    }
    // A fresh server (new epoch) lost what this device had uploaded before: send everything.
    if(!full&&meta.epoch&&reply.epoch!==meta.epoch){meta.epoch=null;meta.since=0;full=true;continue}
-   if(s.busy()){schedule(store,5000);return}
+   if(s.busy()){schedule(store,5000);return 'deferred'}
    meta=Object.assign(loadMeta(store),{epoch:reply.epoch,since:reply.rev});
    const changed=apply(store,meta,[...rows.values()]);saveMeta(store,meta);
    s.synced?.({changed,conflicts:conflicts.length,at:Date.now()});
@@ -4808,15 +4816,28 @@ window.XianPrivate=window.XianPrivate||(()=>{
   window.addEventListener('hashchange',()=>{if(location.hash==='#app-sync')refreshDevices()});
  }
  const timers={};
+ function execute(store){
+  const s=stores[store];
+  if(s.running)return s.running;
+  clearTimeout(timers[store]);
+  s.running=run(store).then(result=>{
+   if(result==='deferred')return result;
+   online=true;lastError='';return 'ok';
+  }).catch(e=>{
+   online=false;lastError=e.message||'Sync failed.';
+   if(e.code!=='not-connected'&&e.code!=='device-unknown')schedule(store,60000);
+   return 'failed';
+  }).finally(()=>{
+   s.running=false;emit();if(s.again){s.again=false;schedule(store,500)}
+  });
+  return s.running;
+ }
  function schedule(store,delay=1200){
   const s=stores[store];if(!s||!transport)return;
   clearTimeout(timers[store]);
-  timers[store]=setTimeout(async()=>{
+  timers[store]=setTimeout(()=>{
    if(s.running){s.again=true;return}
-   s.running=true;
-   try{await run(store);online=true;lastError=''}
-   catch(e){online=false;lastError=e.message||'Sync failed.';if(e.code!=='not-connected'&&e.code!=='device-unknown')schedule(store,60000)}
-   finally{s.running=false;emit();if(s.again){s.again=false;schedule(store,500)}}
+   execute(store);
   },delay);
  }
  function syncAll(delay){for(const store of Object.keys(stores))schedule(store,delay)}
@@ -4833,6 +4854,7 @@ window.XianPrivate=window.XianPrivate||(()=>{
   changed(store,delay){schedule(store,delay)},
   deleted(store,id,at=Date.now()){const m=loadMeta(store);m.deleted[id]=at;saveMeta(store,m);schedule(store)},
   syncAll,
+  syncNow(){return transport?Promise.all(Object.keys(stores).map(execute)):Promise.resolve([])},
   mountPhoneCard,
   reset(){for(const store of Object.keys(stores))try{localStorage.removeItem(META+store)}catch{}syncAll(200)},
  };
@@ -5905,7 +5927,7 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
    }
    for(const r of entries){
     const observations=r.account?[values[r.id]]:sharedOnly?[shared(r)]:cols.map(n=>current(reading(n,r),r));const finished=!!r.period&&observations.every(v=>done(v,r));
-    if(finished&&mode==='hide')continue;const tr=el('tr'),th=el('th'),label=el('span');label.append(icon(r.image),document.createTextNode(r.label));th.scope='row';th.append(label);
+    if(finished&&mode==='hide')continue;const tr=el('tr'),th=el('th'),label=el('span');label.append(icon(r.image),document.createTextNode(r.label));th.scope='row';if(r.fullName){label.title=r.fullName;label.setAttribute('aria-label',r.fullName);label.setAttribute('role','img')}th.append(label);
     if(!r.account&&r.id.startsWith('currency-')){const known=observations.filter(v=>Number.isFinite(v?.count));if(known.length){const sum=el('small','Total '+R.format(known.reduce((a,v)=>a+v.count,0))+(known.length<cols.length?' · '+known.length+'/'+cols.length+' read':''),'rr-total');sum.title='Total of visible characters with a confirmed balance';th.append(sum)}}
     const cells=observations.map(v=>cell(v,r));
     if(sharedOnly){cells[0].colSpan=cols.length;cells[0].classList.add('rr-shared-value')}
@@ -6239,7 +6261,7 @@ window.XianChecklist = { mount() {
  const entryRows=[[4,'Nightmare','nightmare'],[101,'Daily Dungeon · Unknown Fissure','fissure'],[80000001,'Ascension Trial','ascension'],[8,'Dimensional Invasion','invasion'],[3,'Lower Abyss · time remaining','abyss']];
  // These are spendable balances. Weekly AP, rank points and entry tickets are separate readings.
  const quna=930200001;
- const currencies=[[930100011,'Centuryroot Token','centuryroot'],[930100017,'Phantasmal Fragment','phantasmal'],[quna,'Quna','quna'],[930100003,'Abyss Points','points']];
+ const currencies=[[930100011,'Centuryroot Token','centuryroot'],[930100017,'Fragments','phantasmal','Phantasmal Fragment'],[quna,'Quna','quna'],[930100003,'Abyss Points','points']];
  const walletRows=[[930100031,'Unbound Kinah','kina'],[930100001,'Bound Kinah','bound'],...currencies];
  const walletStrip=node('div',null,'home-wallet'),figures=new Map();
  const checkWallet=node('div',null,'home-wallet cl-wallet');
@@ -6247,10 +6269,11 @@ window.XianChecklist = { mount() {
  const checkFigures=new Map();
  walletStrip.dataset.layoutItem='home-wallet';walletStrip.dataset.layoutManual='true';walletStrip.dataset.editorRowTitle='Currencies';
  walletStrip.setAttribute('role','group');walletStrip.setAttribute('aria-label','XIAN currencies');
- for(const [id,name,img] of currencies){
+ for(const [id,name,img,fullName=name] of currencies){
   const link=node('a',null,'wallet-link app-home-action'),label=node('span',name),value=node('strong','—');
   link.href='#checklist';link.dataset.currency=id;
-  link.title=name+' · Open XIAN checklist';
+  link.title=fullName+' · Open XIAN checklist';
+  if(fullName!==name){label.setAttribute('role','img');label.setAttribute('aria-label',fullName);label.title=fullName}
   label.className='stat-label';value.className='stat-value';label.prepend(icon(img));link.classList.add('stat-card','card');
   link.append(label,value);walletStrip.append(link);figures.set(id,value);
   const check=node('article',null,'stat-card card');check.dataset.currency=id;
@@ -6277,7 +6300,7 @@ window.XianChecklist = { mount() {
  showWallet({homeWallet:window.XianContent?.profile()?.wallets.XIAN});
 
  const rows=[
-  ...walletRows.map(([id,label,image])=>({id:'currency-'+id,label,image,group:'Character',account:id===quna})),{id:'location',label:'Location',image:'location',group:'Character'},
+  ...walletRows.map(([id,label,image,fullName])=>({id:'currency-'+id,label,image,fullName,group:'Character',account:id===quna})),{id:'location',label:'Location',image:'location',group:'Character'},
   ...[['basic','Basic Energy','energy'],['charged','Charged Energy','energy'],['cube','Hidden Cube Keys','cube'],['ticket-1','Shugo Keys','shugo']].map(([id,label,image])=>({id,label,image,cap:id==='basic'?840:id==='charged'?2000:null,group:'Resources'})),
   ...entryRows.map(([id,label,image])=>({id:'ticket-'+id,label,image,group:'Entries & keys'})),
   ...[...daily,...weekly].map(([id,label,cap,scope,image])=>({id,label,cap,image,shared:scope==='Bakarma',group:periods.get(id)==='daily'?'Daily':'Weekly',period:periods.get(id)}))];
@@ -6557,7 +6580,7 @@ window.addEventListener('pagehide',()=>save());
  setInterval(syncBossFeed,60*1000);
 })();
 </script>
-<link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="phone-layout.css"><script src="photo-library.js" defer></script><script src="mobile.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-market.js" defer></script><script src="mobile-private.js" defer></script><script src="mobile-layout.js" defer></script><script src="mobile-media.js" defer></script><script src="mobile-polish.js" defer></script>
+<link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="phone-layout.css"><script src="photo-library.js" defer></script><script src="mobile.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-market.js" defer></script><script src="mobile-private.js" defer></script><script src="mobile-layout.js" defer></script><script src="mobile-media.js" defer></script><script src="mobile-polish.js" defer></script><script src="pull-refresh.js" defer></script>
 </body>
 </html>
 <style>

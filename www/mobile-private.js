@@ -389,18 +389,27 @@ window.XianAtlasRemote={
    "character" of the private channel). While the Checklist is open this phone reads it about every
    20 seconds and hands it to checklist.js. */
 const CHARACTER_EVERY=20000;
-let characterAskAt=0,characterBusy=false;
-async function askCharacter(force){
- if(!state.paired||!plugin||characterBusy||document.hidden||!['','#overview','#character','#checklist'].includes(location.hash))return;
+let characterAskAt=0,characterRequest=null;
+function askCharacter(force,manual=false){
+ if(!state.paired||!plugin||document.hidden||(!manual&&!['','#overview','#character','#checklist'].includes(location.hash)))return;
+ if(characterRequest)return characterRequest;
  if(force!==true&&Date.now()-characterAskAt<CHARACTER_EVERY)return;
- characterBusy=true;characterAskAt=Date.now();
- try{
-  const c=(await transport({action:'sync',store:'character'})).character;
-  if(c)window.XianChecklist?.acceptPrivateCharacter?.({balances:c.balances,balancesAt:c.balancesAt,roster:c.roster,location:c.location,locationAt:Date.now()-(Number(c.locationAge??c.age)||0)});
- }catch{}finally{characterBusy=false}
+ characterAskAt=Date.now();
+ characterRequest=transport({action:'sync',store:'character'}).then(({character:c})=>{
+  if(!state.paired||!c)return 'failed';
+  window.XianChecklist?.acceptPrivateCharacter?.({balances:c.balances,balancesAt:c.balancesAt,roster:c.roster,location:c.location,locationAt:Date.now()-(Number(c.locationAge??c.age)||0)});
+  return 'ok';
+ }).catch(()=>'failed').finally(()=>{characterRequest=null});
+ return characterRequest;
 }
 setInterval(askCharacter,1000);
-window.addEventListener('xian-phone-refresh',()=>{askCharacter(true);sync?.syncAll(0)});
+async function refreshPrivate(){
+ await ready;
+ if(!state.paired)return null;
+ const [character,stores]=await Promise.all([askCharacter(true,true),sync.syncNow()]);
+ return [character,...stores];
+}
+window.XianRefreshPrivate=refreshPrivate;
 window.addEventListener('hashchange',()=>askCharacter(true));
 document.addEventListener('visibilitychange',()=>askCharacter(true));
 ready.then(()=>askCharacter(true));
