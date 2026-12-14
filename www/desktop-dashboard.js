@@ -3163,11 +3163,29 @@ window.XianGuides = { mount(main,sections,nav,before) {
  const head=el('header','gd-head'),title=el('h1','desktop-page-title','Guides');
  head.append(title);
  const layout=el('div','gd-layout'),side=el('nav','gd-nav'),view=el('article','gd-view');
- side.setAttribute('aria-label','Instances');layout.append(side,view);page.append(head,layout);
+// Inside XianGuides.mount. Keep the desktop 1.48 library and chapters alongside the phone's existing video player.
+ data.groups.splice(data.groups.findIndex(group=>group.id==='nightmare'),0,{id:'characters',label:'Characters',single:'Class guide'});
+ // Adapted from Allyria’s supplied Global PvE guide. Load the chapters only when requested.
+ data.guides.push({
+  id:'ranger',name:'Ranger',cat:'characters',icon:'assets/armory/combat-ranger.webp',
+  source:'assets/armory/ranger-guide.json',author:'Allyria',updated:'13 Dec 2026',
+  chapters:[
+   ['overview','Overview'],['skills','Skills & Traits'],['stigmas','Stigmas'],
+   ['boards','Daevanion Boards'],['rotation','Rotation & Macros'],['gear','Gear & Stats'],
+   ['account','Progression Systems'],['damage','Damage Formula'],['showcase','Showcase'],['changelog','Changelog']
+  ]
+ });
+ side.setAttribute('aria-label','Guide library');layout.append(side,view);page.append(head,layout);
 
  const guides=new Map(data.guides.map(g=>[g.id,g]));
  let current=guides.get(store.get('instance',''))||data.guides[0];
  const items=new Map(),groupBoxes=[];
+ const chapters=new Map(),books=new Map();
+ let priorGroups=null;
+ // Show the class emblem in the picker and in the chapter header.
+ function classIcon(g){
+  const icon=el('span','gd-class-icon');icon.style.maskImage='url("'+g.icon+'")';icon.setAttribute('aria-hidden','true');return icon;
+ }
  // Season filter: All / S1 / S2 (the Season 2 overview counts as S2)
  const seasonOf=g=>g.season||2;
  const filter=el('div','gd-filter');filter.setAttribute('role','tablist');filter.setAttribute('aria-label','Season');
@@ -3177,32 +3195,161 @@ window.XianGuides = { mount(main,sections,nav,before) {
  for(const [id,label] of [['all','All'],['1','S1'],['2','S2']]){const b=el('button','gd-filter-btn',label);b.type='button';b.setAttribute('role','tab');b.onclick=()=>setSeason(id,true);fbtn.set(id,b);filter.append(b)}
  for(const group of data.groups){
   const list=data.guides.filter(g=>g.cat===group.id);if(!list.length)continue;
-  const box=el('div','gd-group');box.append(el('h2','gd-group-title',group.label));
+  const box=el('details','gd-group');box.open=true;box.append(el('summary','gd-group-title',group.label));
   for(const g of list){
    const b=el('button','gd-item');b.type='button';b.append(el('span','gd-item-name',g.name));
    if(g.season===2){const s=el('span','gd-s2','S2');s.title=seasonText(g);b.append(s)}
    b.onclick=()=>select(g.id,true);items.set(g.id,b);box.append(b);
+   if(g.chapters){
+    b.prepend(classIcon(g));b.append(el('span','gd-s2','PvE'));
+    const sub=el('div','gd-chapters');sub.hidden=true;chapters.set(g.id,sub);box.append(sub);
+    g.chapters.forEach(([key,name],i)=>{
+     const entry=el('button','gd-chapter');entry.type='button';
+     entry.append(el('span','',String(i+1).padStart(2,'0')),name);
+     entry.onclick=()=>select(g.id,true,key);sub.append(entry);
+    });
+   }
   }
   navList.append(box);groupBoxes.push([box,list]);
  }
+ // Class guides remain available in either season.
  function setSeason(id,user){
   season=id;store.set('season',id);
   for(const [k,b]of fbtn){b.classList.toggle('active',k===id);b.setAttribute('aria-selected',String(k===id))}
-  const vis=g=>id==='all'||String(seasonOf(g))===id;
+  const vis=g=>!!g.chapters||id==='all'||String(seasonOf(g))===id;
   for(const [box,list]of groupBoxes){let any=false;for(const g of list){const v=vis(g);items.get(g.id).hidden=!v;any||=v}box.hidden=!any}
   if(user&&!vis(current)){const first=data.guides.find(vis);if(first)select(first.id,false)}
  }
 
  // Dungeons open on Hard, raids on Normal; tabs still switch within a guide.
  const defaultMode=g=>{const ids=(g.modes||[]).map(m=>m.id);if(g.cat==='expedition'&&ids.includes('hard'))return 'hard';if(g.cat==='sanctuary'&&ids.includes('normal'))return 'normal';return ids[0]||''};
- function select(id,scroll){
+ // Remember the previous instance groups while a class guide is open.
+ function select(id,scroll,chapter,anchor){
   const g=guides.get(id);if(!g)return;current=g;store.set('instance',id);
+  if(g.chapters&&!priorGroups){
+   priorGroups=groupBoxes.map(([box])=>box.open);
+   for(const [box,list] of groupBoxes)box.open=list.includes(g);
+   navList.scrollTop=0;
+  }else if(!g.chapters&&priorGroups){
+   groupBoxes.forEach(([box],i)=>box.open=priorGroups[i]);
+   priorGroups=null;
+  }
+  items.get(id).closest('details').open=true;
+  for(const [k,sub] of chapters)sub.hidden=k!==id;
   if(scroll&&g.modes)store.set('mode.'+id,defaultMode(g));
   for(const [k,b]of items){const on=k===id;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')}
-  render();
-  if(!scroll)return;const top=page.getBoundingClientRect().top+window.scrollY-16;if(window.scrollY>top)window.scrollTo({top,behavior:'instant'});
+  if(g.chapters)renderChapter(g,chapter,anchor);else render();
+  if(scroll)window.scrollTo({top:0,behavior:'instant'});
  }
 
+ // Class guides use local, preprocessed chapter data. Only mount the selected chapter.
+ function renderChapter(g,key,anchor){
+  key=key||store.get('chapter.'+g.id,'');
+  const index=Math.max(0,g.chapters.findIndex(([id])=>id===key));
+  const [chapter,name]=g.chapters[index];
+  store.set('chapter.'+g.id,chapter);
+  const sub=chapters.get(g.id);
+  Array.from(sub.children).forEach((btn,i)=>{
+   if(i===index)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
+  });
+  const active=sub.children[index];
+  requestAnimationFrame(()=>{
+   if(sub.hidden||!active.offsetWidth)return;
+   const bounds=navList.getBoundingClientRect(),pos=active.getBoundingClientRect();
+   if(pos.bottom>bounds.bottom)navList.scrollTop+=pos.bottom-bounds.bottom+6;
+   if(pos.top<bounds.top)navList.scrollTop-=bounds.top-pos.top+6;
+  });
+  const top=el('header','gd-guide-head gd-book-head'),heading=el('div','gd-book-name');
+  heading.append(classIcon(g),g.name,el('span','','Global PvE'));
+  const pager=el('div','gd-pager');
+  // Navigate without running past either end of the guide.
+  function step(delta,label){
+   const next=g.chapters[index+delta],button=el('button','gd-step',label);
+   button.type='button';button.disabled=!next;
+   button.title=next?next[1]:label;
+   button.setAttribute('aria-label',label+' chapter'+(next?' · '+next[1]:''));
+   button.onclick=()=>select(g.id,true,next[0]);return button;
+  }
+  pager.append(step(-1,'Previous'),el('span','',String(index+1).padStart(2,'0')+' / '+g.chapters.length),step(1,'Next'));
+  top.append(heading,pager,el('h2','gd-title',name));
+  const body=el('div','rg-content'),foot=el('footer','gd-sources gd-credit');
+  foot.append(el('span','',g.name+' PvE guide by '+g.author+' · '+g.updated),el('span','','Game images © NCSOFT'));
+  view.replaceChildren(top,body,foot);
+  // Render the chosen chapter only if the reader is still on it.
+  function show(book){
+   if(!view.contains(body))return;
+   const part=book[chapter];
+   if(part.intro)top.append(el('p','gd-book-intro',part.intro));
+   // Trusted package assets only. No user-authored markup or remote resources.
+   body.innerHTML=part.blocks.join('\n');
+   const headings=body.querySelectorAll(':scope>h3');
+   if(part.shortcuts||headings.length>2){
+    const shortcuts=el('div',part.shortcuts?'rg-start':'rg-jumps');
+    shortcuts.setAttribute('role','group');shortcuts.setAttribute('aria-label',part.shortcuts?'Quick start':'On this page');
+    if(part.shortcuts){
+     for(const item of part.shortcuts){
+      const b=el('button','gd-step'),icon=el('img');
+      icon.src=item.icon;icon.alt='';b.type='button';
+      b.append(icon,item.label);b.onclick=()=>select(g.id,true,item.key);shortcuts.append(b);
+     }
+    }else for(const h of headings){
+     const b=el('button','gd-step',h.textContent);b.type='button';
+     b.onclick=()=>h.scrollIntoView({block:'start'});shortcuts.append(b);
+    }
+    body.prepend(shortcuts);
+   }
+   wireChapter(body,g);
+   const next=g.chapters[index+1];
+   if(next){
+    const jump=step(1,'Next');jump.classList.add('gd-forward');jump.textContent='Next · '+next[1];body.append(jump);
+   }
+   if(anchor)requestAnimationFrame(()=>{
+    if(view.contains(body))body.querySelector(anchor)?.scrollIntoView({block:'start'});
+   });
+  }
+  if(books.has(g.id)){show(books.get(g.id));return}
+  body.textContent='Opening guide…';
+  fetch(g.source).then(r=>{if(!r.ok)throw Error('Missing guide');return r.json()}).then(book=>{
+   books.set(g.id,book);show(book);
+  }).catch(()=>{
+   if(!view.contains(body))return;
+   const retry=el('button','gd-step','Try again');retry.type='button';retry.onclick=()=>renderChapter(g,chapter,anchor);
+   body.replaceChildren(el('p','','This chapter could not be opened.'),retry);
+  });
+ }
+ // Activate the board tabs, references, video buttons and accessible image controls.
+ function wireChapter(body,g){
+  for(const list of body.querySelectorAll('[role=tablist]')){
+   const tabs=Array.from(list.querySelectorAll('[role=tab]'));
+   for(const [i,t] of tabs.entries()){
+    t.onclick=()=>{
+     for(const tab of tabs){
+      tab.tabIndex=tab===t?0:-1;tab.setAttribute('aria-selected',String(tab===t));
+      body.querySelector('#'+tab.getAttribute('aria-controls')).hidden=tab!==t;
+     }
+    };
+    t.onkeydown=e=>{
+     const k={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:tabs.length-1}[e.key];if(k==null)return;
+     e.preventDefault();const next=tabs[(k+tabs.length)%tabs.length];next.focus();next.click();
+    };
+   }
+  }
+  for(const a of body.querySelectorAll('[data-chapter]'))a.onclick=e=>{
+   e.preventDefault();
+   const dest=body.querySelector(a.hash);
+   if(dest)dest.scrollIntoView({block:'start'});else select(g.id,true,a.dataset.chapter,a.hash);
+  };
+  for(const b of body.querySelectorAll('[data-video]'))b.onclick=()=>{
+   const label=[b.querySelector('b')?.textContent,b.querySelector('.rg-mode')?.textContent].filter(Boolean).join(' · ');
+   openVideo({id:b.dataset.video,channel:g.author},0,label||g.name);
+  };
+  for(const img of body.querySelectorAll('img.rg-z')){
+   img.tabIndex=0;img.setAttribute('role','button');img.title='Enlarge image';
+   img.setAttribute('aria-label','Enlarge '+(img.alt||'guide image'));
+   // The phone handles taps with the same zoom and rotation controls as Notes.
+   img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click()}};
+  }
+ }
  // ---------- Portraits: own stylised crest tiles, no third-party artwork ----------
  function portrait(boss,final){
   const hue=boss.hue??[...boss.name].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);

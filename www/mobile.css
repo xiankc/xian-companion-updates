@@ -111,6 +111,24 @@ html[data-mobile-app] #guides .gd-layout{display:block!important}
 html[data-mobile-app] #guides.mobile-guides-closed .gd-nav{display:none!important}
 html[data-mobile-app] #guides .gd-nav{position:fixed!important;top:var(--mobile-guide-menu-top,64px)!important;left:12px!important;right:12px!important;bottom:auto!important;width:auto!important;max-height:calc(100dvh - var(--mobile-guide-menu-top,64px) - 96px)!important;overflow:auto!important;z-index:45;margin:0!important;padding:8px!important;border:1px solid var(--mobile-line);border-radius:12px;background:#1a1a1a!important;box-shadow:0 18px 40px rgba(0,0,0,.55);overscroll-behavior:contain}
 html[data-mobile-app] #guides .gd-head{display:none!important}
+/* The class library shares the normal Guides menu. Leave room for fingers and the sticky header. */
+html[data-mobile-app][data-desktop-app] body .app main>section#guides{padding-top:calc(var(--mobile-status) - env(safe-area-inset-top,0px))!important}
+html[data-mobile-app] #guides :is(.gd-group>summary,.gd-chapter,.gd-item,.gd-step,.rg-tab){min-height:42px}
+html[data-mobile-app] #guides .gd-filter-btn{height:36px}
+html[data-mobile-app] #guides .gd-chapter{align-items:center;font-size:14px;padding-inline:10px}
+html[data-mobile-app] #guides .gd-chapter[aria-current]{color:var(--mobile-link)}
+html[data-mobile-app] #guides .gd-book-head{gap:12px 6px;padding:0}
+html[data-mobile-app] #guides .gd-pager{gap:7px}
+html[data-mobile-app] #guides .gd-pager .gd-step{width:42px;color:var(--mobile-link)}
+html[data-mobile-app] #guides .gd-book-name{gap:7px;flex-wrap:wrap}
+html[data-mobile-app] #guides .rg-content *{scroll-margin-top:calc(var(--mobile-status) + 82px)}
+html[data-mobile-app] #guides .rg-start{grid-template-columns:1fr}
+html[data-mobile-app] #guides .rg-content .rg-num.rg-two{columns:1}
+html[data-mobile-app] #guides .rg-content .rg-z{touch-action:manipulation}
+html[data-mobile-app] #guides .gd-credit{gap:4px 12px}
+@media(max-width:370px){
+ html[data-mobile-app] #guides .gd-book-name>span:last-child{display:none}
+}
 
 /* Map: bigger map, fewer tools, touch gestures handled by mobile-pages.js */
 html[data-mobile-app] #map .at-map-stage{height:min(68dvh,560px)!important;min-height:360px!important}
@@ -290,7 +308,7 @@ html[data-mobile-app] .hero .hero-clock-strip .clock-value{margin:4px 0 0!import
 html[data-mobile-app] .hero .hero-copy{min-height:360px!important}
 
 /* Guides menu: scrolls inside its rounded box and stops above the bottom menu */
-html[data-mobile-app] #guides .gd-nav{display:flex!important;flex-direction:column;overflow:hidden!important;padding:8px 4px 8px 8px!important;max-height:calc(100dvh - var(--mobile-guide-menu-top,64px) - var(--mobile-bar) - env(safe-area-inset-bottom,0px) - 16px)!important}
+html[data-mobile-app] #guides .gd-nav{display:flex!important;flex-direction:column;overflow:hidden!important;padding:8px 4px 8px 8px!important;max-height:calc(100dvh - var(--mobile-guide-menu-top,64px) - var(--mobile-bar) - max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)) - 16px)!important}
 html[data-mobile-app] #guides.mobile-guides-closed .gd-nav{display:none!important}
 html[data-mobile-app] #guides .gd-nav>*{flex:none}
 html[data-mobile-app] #guides .gd-nav>.gd-nav-list{flex:1 1 auto;min-height:0;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;padding:0 4px 8px 0!important;margin:0!important;scrollbar-width:thin;scrollbar-color:#373737 transparent}
@@ -414,6 +432,14 @@ html[data-mobile-app] .news-reader-dialog .news-reader-image img{max-width:100%;
 html[data-mobile-app] #notes>.section-head{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important}
 html[data-mobile-app] #notes>.section-head>p{display:none!important}
 html[data-mobile-app] #notes>.section-head>.note-icon{grid-column:auto!important;margin:0!important;flex:none}
+/* Reserve title, date and three preview lines only on collapsed cards, as on Windows. */
+html[data-mobile-app] #notes .note-tile:not(.is-expanded){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1lh auto}
+html[data-mobile-app] #notes .note-tile:not(.is-expanded) .note-open strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile-app] #notes .note-tile .note-preview{grid-row:3;block-size:3lh}
+html[data-mobile-app] #notes .note-preview.note-thumbs{display:flex;align-items:center;gap:7px;min-width:0}
+html[data-mobile-app] #notes .note-thumbs img{box-sizing:border-box;height:100%;width:auto;min-width:0;max-width:100%;object-fit:contain;border:1px solid var(--mobile-line);border-radius:6px;background:#0d0d0d}
+html[data-mobile-app] #notes .note-thumbs img[hidden]{display:none!important}
+html[data-mobile-app] #notes .note-more-images{flex:none;color:var(--mobile-link);font-weight:600;font-variant-numeric:tabular-nums}
 
 /* Media rotate inside the safe area of the portrait app, above the bottom menu. */
 html[data-mobile-app].mobile-media-open,html[data-mobile-app].mobile-media-open body{overflow:hidden!important;overscroll-behavior:none}
@@ -580,6 +606,13 @@ html[data-mobile-app] #overview :is([data-layout-item="charged-energy"],[data-la
 html[data-mobile-app] #overview .stat-card .stat-label{flex-wrap:nowrap!important;min-width:0}
 html[data-mobile-app] #overview .stat-card .stat-label>span{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;min-width:0}
 html[data-mobile-app] #overview .stat-card .stat-value{white-space:nowrap}
+/* Match the desktop Home cards. Only a full Charged Energy reading turns entirely blue. */
+html[data-mobile-app] #overview :is([data-layout-item="charged-energy"],[data-layout-item="basic-energy"],[data-layout-item="home-cube-keys"],[data-layout-item="home-shugo-keys"],[data-layout-item="arcana-progress"]) :is(.stat-label,.stat-label>span),
+html[data-mobile-app] #overview #overviewCharged{color:#f0f0f0!important}
+html[data-mobile-app] #overview #overviewCharged.app-energy-full,html[data-mobile-app] #overview #overviewCharged .app-energy-max{color:#4aa8ff!important}
+html[data-mobile-app] #overview :is(#chargedMeter,#basicMeter,#arcanaHomeMeter){background:#4aa8ff!important;box-shadow:0 0 8px #4aa8ff40}
+html[data-mobile-app] #overview [data-layout-item="arcana-progress"] .stat-foot{display:none!important}
+html[data-mobile-app] #overview [data-layout-item="arcana-progress"] .stat-label>span{white-space:normal!important;line-height:1.25}
 
 /* Home: desktop gathering picks stacked in the phone's existing, movable cards. */
 html[data-mobile-app] #overview :is(.app-gather-has-board,.app-server-has-board){container-type:inline-size;padding:16px!important;min-width:0}

@@ -1,4 +1,4 @@
-/* Full-screen Notes photos and the Guides player share one rotatable surface.
+/* Full-screen Notes photos, guide illustrations and the Guides player share one rotatable surface.
    The Android activity and the dashboard underneath stay in portrait. */
 (()=>{'use strict';
 const root=document.documentElement;
@@ -77,23 +77,24 @@ function rotation(space,panel,turn,resize){
 // The PC sync placeholders are images too. Only browse actual decoded screenshots.
 const readyPhoto=img=>img.src.startsWith('blob:')&&img.complete&&img.naturalWidth>0;
 
-// Show the original cached images above a single note, leaving its scroll position intact.
+// View one guide illustration or the screenshots in a single note, preserving the scroll position.
 function openPhoto(source){
  if(document.querySelector('.mobile-photo-viewer'))return;
  const note=source.closest('.note-rich');
  const dialog=make('dialog','mobile-photo-viewer'),space=make('div','mobile-photo-space'),panel=make('div','mobile-photo-panel');
  const surface=make('div','mobile-photo-surface'),strip=make('div','mobile-photo-strip');
  const photo=make('img','mobile-photo-image'),preview=make('img','mobile-photo-preview');
- photo.src=source.src;photo.alt='Screenshot';photo.draggable=false;preview.alt='';
+ photo.src=source.src;photo.alt=source.alt||'Screenshot';photo.draggable=false;preview.alt='';
  strip.append(photo);surface.append(strip);
  const header=make('div','mobile-photo-header'),name=make('strong','mobile-photo-title');
- name.textContent=source.closest('.note-detail,.xian-note-dialog')?.querySelector('header h2')?.textContent||'Screenshot';
+ name.textContent=note?(source.closest('.note-detail,.xian-note-dialog')?.querySelector('header h2')?.textContent||'Screenshot'):(source.alt||'Guide image');
  const turn=button('rotate','Rotate to landscape'),close=button('close','Close screenshot');
  const count=make('span','mobile-photo-count');count.setAttribute('aria-live','polite');
  header.append(name,count,turn,close);
  const toolbar=make('div','mobile-photo-zoom'),minus=button('minus','Zoom out'),plus=button('plus','Zoom in');
  const previous=button('previous','Previous screenshot'),next=button('next','Next screenshot');
  const fit=make('button','mobile-media-button media-fit');fit.type='button';fit.setAttribute('aria-label','Fit screenshot to screen');
+ if(!note){close.setAttribute('aria-label','Close image');fit.setAttribute('aria-label','Fit image to screen')}
  toolbar.append(previous,minus,fit,plus,next);
  panel.append(surface,header,toolbar);space.append(panel);dialog.append(space);
  dialog.id='mobilePhotoViewer';dialog.setAttribute('aria-label',name.textContent);dialog.dataset.mobileClosable='';
@@ -104,14 +105,14 @@ function openPhoto(source){
  const points=new Map(),clamp=(n,limit)=>Math.max(-limit,Math.min(limit,n));
  // Include screenshots that finish syncing while the viewer is open.
  function refreshGallery(){
-  const loaded=[...note.querySelectorAll('img[data-note-image]')].filter(readyPhoto);
+  const loaded=note?[...note.querySelectorAll('img[data-note-image]')].filter(readyPhoto):[source];
   if(!loaded.includes(source))return;
   photos=loaded;index=photos.indexOf(source);
   previous.disabled=index===0;next.disabled=index===photos.length-1;
   previous.hidden=next.hidden=count.hidden=photos.length===1;
   count.textContent=(index+1)+' / '+photos.length;
  }
- refreshGallery();note.addEventListener('load',refreshGallery,true);
+ refreshGallery();note?.addEventListener('load',refreshGallery,true);
  // Only allow panning over actual image pixels. A zoomed-out picture stays centred.
  function draw(){
   x=clamp(x,Math.max(0,(iw*z-w)/2));y=clamp(y,Math.max(0,(ih*z-h)/2));
@@ -220,7 +221,7 @@ function openPhoto(source){
  surface.oncontextmenu=e=>e.preventDefault();
  const dismiss=()=>{
   if(!dialog.isConnected)return;
-  stop();resetSlide();note.removeEventListener('load',refreshGallery,true);
+  stop();resetSlide();note?.removeEventListener('load',refreshGallery,true);
   clearTimeout(tapTimer);points.clear();removeEventListener('hashchange',dismiss);
   if(dialog.open)dialog.close();dialog.remove();
  };
@@ -229,8 +230,9 @@ function openPhoto(source){
  addEventListener('hashchange',dismiss);
 }
 document.addEventListener('click',e=>{
- const img=e.target.closest?.('.note-rich img[data-note-image]');
- if(!img||!readyPhoto(img))return;
+ const img=e.target.closest?.('.note-rich img[data-note-image],#guides .rg-content img.rg-z');
+ if(!img||!img.complete||!img.naturalWidth)return;
+ if(img.hasAttribute('data-note-image')&&!readyPhoto(img))return;
  e.preventDefault();e.stopPropagation();openPhoto(img);
 },true);
 

@@ -367,18 +367,43 @@ function setupGuides(){
  const label=el('span','mobile-guide-label'),hint=el('small','','Guide'),title=el('b','');label.append(hint,title);
  const chev=el('span','mobile-chevron');bar.append(label,chev);
  layout.before(bar);page.classList.add('mobile-guides-closed');
- const sync=()=>{title.textContent=$('#guides .gd-title')?.textContent.trim()||'Choose a guide'};
- const setOpen=open=>{bar.classList.remove('mobile-bar-away');if(open)page.style.setProperty('--mobile-guide-menu-top',Math.round(bar.getBoundingClientRect().bottom+6)+'px');page.classList.toggle('mobile-guides-closed',!open);bar.setAttribute('aria-expanded',String(open))};
- document.addEventListener('pointerdown',e=>{if(!page.classList.contains('mobile-guides-closed')&&!nav.contains(e.target)&&!bar.contains(e.target))setOpen(false)},true);
+ const sync=()=>{
+  hint.textContent=$('.gd-book-head',page)?($('.gd-item.active .gd-item-name',nav)?.textContent||'Guide')+' · Chapters':'Guide';
+  title.textContent=$('.gd-title',page)?.textContent.trim()||'Choose a guide';
+ };
+ // Keep the remembered chapter visible when the guide menu is reopened on a small screen.
+ const setOpen=open=>{
+  bar.classList.remove('mobile-bar-away');
+  if(open){
+   page.style.setProperty('--mobile-guide-menu-top',Math.round(bar.getBoundingClientRect().bottom+6)+'px');
+   nav.dataset.mobileClosable='';
+  }else delete nav.dataset.mobileClosable;
+  page.classList.toggle('mobile-guides-closed',!open);bar.setAttribute('aria-expanded',String(open));
+  if(open){
+   const list=$('.gd-nav-list',nav),chapter=$('.gd-chapter[aria-current]',nav);
+   if(chapter?.offsetWidth){
+    const r=chapter.getBoundingClientRect(),box=list.getBoundingClientRect();
+    if(r.top<box.top||r.bottom>box.bottom)list.scrollTop+=r.top-box.top-(list.clientHeight-r.height)/2;
+   }
+  }
+ };
+ nav.addEventListener('mobile-close',()=>setOpen(false));
+ addEventListener('hashchange',()=>{if(location.hash!=='#guides')setOpen(false)});
+ // WebView can target the menu on a tap just outside its edge. Check the original touch point.
+ document.addEventListener('pointerdown',e=>{
+  if(page.classList.contains('mobile-guides-closed')||bar.contains(e.target))return;
+  const r=nav.getBoundingClientRect();
+  if(!nav.contains(e.target)||e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)setOpen(false);
+ },true);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.classList.contains('mobile-guides-closed'))setOpen(false)});
  bar.onclick=()=>setOpen(page.classList.contains('mobile-guides-closed'));
  nav.addEventListener('click',e=>{
   if(!e.target.closest('.gd-nav-list button,.gd-nav-list a,.gd-nav-list [role="button"]'))return;
-  setTimeout(()=>{sync();setOpen(false);const view=$('#guides .gd-view');if(view)window.scrollTo({top:view.getBoundingClientRect().top+scrollY-64,behavior:'smooth'})},40);
+  setTimeout(()=>{sync();setOpen(false)},40);
  });
  new MutationObserver(sync).observe($('#guides .gd-view')||page,{childList:true,subtree:true,characterData:true});sync();
  let lastY=scrollY;
- addEventListener('scroll',()=>{if(!page.classList.contains('mobile-guides-closed'))return;const y=scrollY,down=y>lastY+4,up=y<lastY-4;if(down)bar.classList.add('mobile-bar-away');else if(up)bar.classList.remove('mobile-bar-away');if(down||up)lastY=y},{passive:true});
+ addEventListener('scroll',()=>{if(!page.classList.contains('mobile-guides-closed'))return;const y=scrollY,down=y>lastY+4,up=y<lastY-4;if(up||y<bar.offsetHeight)bar.classList.remove('mobile-bar-away');else if(down)bar.classList.add('mobile-bar-away');if(down||up)lastY=y},{passive:true});
 }
 
 /* Checklist settings: the daily/weekly reset countdowns sit quietly at the top. */
