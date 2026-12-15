@@ -2289,8 +2289,8 @@ html[data-desktop-app] body .app main>section#guides{margin-top:0!important;padd
 /* Guide library and class chapter navigation */
 .gd-group>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;padding:10px;letter-spacing:.085em}
 .gd-group>summary:hover,.gd-group:has(.gd-item.active)>summary{color:var(--text)}
-.gd-group>summary::after,.rg-content summary::after{content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin-right:3px}
-.gd-group[open]>summary::after,.rg-content details[open]>summary::after{transform:rotate(45deg) translate(-1px,-1px)}
+.gd-item[aria-expanded]::after,.gd-group>summary::after,.rg-content summary::after{content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin-right:3px}
+.gd-item[aria-expanded=true]::after,.gd-group[open]>summary::after,.rg-content details[open]>summary::after{transform:rotate(45deg) translate(-1px,-1px)}
 .gd-class-icon,[data-dashboard-theme] .gd-class-icon{display:inline-block;width:20px;height:20px;background:#51c6a4;mask:center/contain no-repeat;flex:none}
 .gd-class-icon[data-guide-class=chanter]{background-color:#eea638}
 .gd-class-icon[data-guide-class=cleric]{background-color:#e9d165}

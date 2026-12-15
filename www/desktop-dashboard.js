@@ -3599,18 +3599,35 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   for(const g of list){
    const b=el('button','gd-item');b.type='button';b.append(el('span','gd-item-name',g.name));
    if(g.season===2){const s=el('span','gd-s2','S2');s.title=seasonText(g);b.append(s)}
-   b.onclick=()=>select(g.id,true);items.set(g.id,b);box.append(b);
+   items.set(g.id,b);box.append(b);
    if(g.chapters){
     b.prepend(classIcon(g));b.append(el('span','gd-s2','PvE'));
-    const sub=el('div','gd-chapters');sub.hidden=true;chapters.set(g.id,sub);box.append(sub);
+    const sub=el('div','gd-chapters');sub.hidden=true;sub.id='gd-chapters-'+g.id;
+    b.setAttribute('aria-controls',sub.id);b.setAttribute('aria-expanded','false');
+    chapters.set(g.id,sub);box.append(sub);
+    // Browsing a class only changes the chapter list. Selecting a chapter opens the guide.
+    b.onclick=()=>showChapters(sub.hidden?g.id:null);
     g.chapters.forEach(([key,name],i)=>{
      const entry=el('button','gd-chapter');entry.type='button';
      entry.append(el('span','',String(i+1).padStart(2,'0')),name);
      entry.onclick=()=>select(g.id,true,key);sub.append(entry);
     });
-   }
+   }else b.onclick=()=>select(g.id,true);
   }
   navList.append(box);groupBoxes.push([box,list]);
+ }
+ function showChapters(id){
+  for(const [key,sub] of chapters){
+   const open=key===id;
+   sub.hidden=!open;
+   items.get(key).setAttribute('aria-expanded',String(open));
+  }
+  // Keep the new heading and first choices in view when a longer list above it folds.
+  const sub=chapters.get(id);
+  if(!sub||!navList.clientHeight)return;
+  const list=navList.getBoundingClientRect(),button=items.get(id).getBoundingClientRect();
+  if(button.top<list.top||button.bottom+Math.min(sub.offsetHeight,120)>list.bottom)
+   navList.scrollTop+=button.top-list.top-4;
  }
  // Class guides remain available in either season.
  function setSeason(id,user){
@@ -3640,7 +3657,11 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    priorGroups=null;
   }
   items.get(id).closest('details').open=true;
-  for(const [k,sub] of chapters)sub.hidden=k!==id;
+  // Page controls should leave the menu alone while reading the same guide.
+  if(!items.get(id).classList.contains('active')){
+   navList.querySelector('.gd-chapter[aria-current]')?.removeAttribute('aria-current');
+   showChapters(id);
+  }
   if(scroll&&g.modes)store.set('mode.'+id,defaultMode(g));
   for(const [k,b]of items){const on=k===id;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')}
   if(g.chapters)renderChapter(g,chapter,anchor);else render();

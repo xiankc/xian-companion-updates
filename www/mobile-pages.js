@@ -398,7 +398,7 @@ function setupGuides(){
   }else delete nav.dataset.mobileClosable;
   page.classList.toggle('mobile-guides-closed',!open);bar.setAttribute('aria-expanded',String(open));
   if(open){
-   const list=$('.gd-nav-list',nav),chapter=$('.gd-chapter[aria-current]',nav);
+   const list=$('.gd-nav-list',nav),chapter=$('.gd-item.active + .gd-chapters:not([hidden]) .gd-chapter[aria-current]',nav);
    if(chapter?.offsetWidth){
     const r=chapter.getBoundingClientRect(),box=list.getBoundingClientRect();
     if(r.top<box.top||r.bottom>box.bottom)list.scrollTop+=r.top-box.top-(list.clientHeight-r.height)/2;
@@ -416,6 +416,7 @@ function setupGuides(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.classList.contains('mobile-guides-closed'))setOpen(false)});
  bar.onclick=()=>setOpen(page.classList.contains('mobile-guides-closed'));
  nav.addEventListener('click',e=>{
+  if(e.target.closest('.gd-item[aria-expanded]'))return;
   if(!e.target.closest('.gd-nav-list button,.gd-nav-list a,.gd-nav-list [role="button"]'))return;
   setTimeout(()=>{sync();setOpen(false)},40);
  });
