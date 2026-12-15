@@ -198,6 +198,20 @@ html[data-mobile-app] body .app main>section#progress>:is(.goal-grid,#season-pre
 #progress .odyle-name{gap:8px;font-size:14px}
 #progress .odyle-name img{width:26px;height:26px}
 #progress .odyle-stock-count{display:none}
+#progress #odyleStockMode:not([hidden]){grid-column:1/-1;grid-row:2}
+#progress .has-pc-stock .odyle-name{grid-column:1/-1}
+#progress .has-pc-stock .odyle-need{grid-column:1/-1;text-align:left}
+#progress .has-pc-stock .odyle-stock-count{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#progress .has-pc-stock .odyle-stock-count :is(.odyle-bound,.odyle-total){font-size:13px;font-weight:600;line-height:1.35;color:var(--text);font-variant-numeric:tabular-nums}
+#progress .has-pc-stock .odyle-stock-count .odyle-bound{color:var(--mobile-link)}
+@media(max-width:390px){
+ html[data-mobile-app] body :is(#overview,#checklist) .home-wallet>[data-currency]:not([hidden]){padding-inline:clamp(9px,calc(10vw - 23px),16px)!important}
+ html[data-mobile-app] body :is(#overview,#checklist) .home-wallet .stat-label{letter-spacing:0!important;gap:5px!important}
+}
+@media(max-width:349px){
+ html[data-mobile-app] body :is(#overview,#checklist) .home-wallet .stat-label{font-size:9.5px!important;grid-template-columns:18px minmax(0,1fr)!important}
+ html[data-mobile-app] .home-wallet .cl-icon{width:18px!important;height:18px!important}
+}
 #progress .odyle-need{font-size:11px;text-align:right}
 #progress .odyle-inputs{grid-column:1/-1}
 #progress .odyle-inputs input{margin-top:5px}

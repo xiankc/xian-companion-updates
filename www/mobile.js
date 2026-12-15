@@ -343,7 +343,7 @@ function updateNewsBadges(){
 }
 async function notifyNews(added,title,delay=0){
  if(!native||!LN||!await ensureNotifications())return false;
- await LN.schedule({notifications:[{id:9100+Math.floor(Math.random()*800),channelId:'aion-news',title:title||(added===1?'New AION 2 post':added+' new AION 2 posts'),body:'Tap to open News & Patchnotes.',smallIcon:'ic_stat_xian',extra:{page:'news'},schedule:{at:new Date(Date.now()+delay),allowWhileIdle:true}}]});
+ await LN.schedule({notifications:[{id:9100+Math.floor(Math.random()*800),channelId:'aion-news',title:title||(added===1?'New AION 2 post':added+' new AION 2 posts'),body:'Tap to open News.',smallIcon:'ic_stat_xian',extra:{page:'news'},schedule:{at:new Date(Date.now()+delay),allowWhileIdle:true}}]});
  return true;
 }
 const newsBadgeSource=new MutationObserver(updateNewsBadges);

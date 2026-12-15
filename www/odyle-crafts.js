@@ -47,8 +47,15 @@
     for (let i=0;i<=12;i++) alt.add(new Option(i===1?'1 alt':i+' alts',String(i)));
     alt.value=String(validCount(prefs.alts) && prefs.alts<=12 ? prefs.alts : 1);
     reserve.value=String(validReserve(prefs.reserveWeeks) ? prefs.reserveWeeks : 1);
-    source.value=bridge ? (['bag','shared','manual'].includes(prefs.mode) ? prefs.mode : 'combined') : 'manual';
-    for (const option of source.options) option.disabled=!bridge && option.value!=='manual';
+    const phone=document.documentElement.hasAttribute('data-mobile-app');
+    const linked=()=>document.documentElement.classList.contains('mobile-pc-linked');
+    function configureStock(){
+      const automatic=!!bridge||phone&&(linked()||!!prefs.bag);
+      source.value=automatic ? (['bag','shared','manual'].includes(prefs.mode) ? prefs.mode : 'combined') : 'manual';
+      for(const option of source.options) option.disabled=!automatic && option.value!=='manual';
+      if(phone)source.hidden=!automatic;
+    }
+    configureStock();
     const fields = materials.map((m,i) => {
       const card=document.createElement('div');
       card.className='odyle-material odyle-material-'+m.grade;
@@ -98,6 +105,11 @@
           : fmt(row.need)+' needed / week';
         card.querySelector('.odyle-need').textContent=split;
         card.querySelector('.odyle-inputs').hidden=!manual();
+        if(phone){
+          card.classList.toggle('has-pc-stock',!manual());
+          card.querySelector('.odyle-total').textContent=stockText(stock[i].trade)+' tradeable';
+          if(!manual()){boundLabel.hidden=false;boundLabel.textContent=stockText(bound)+' bound'}
+        }
         cells[0].textContent=validCount(stock[i].trade) ? stockText(stock[i].trade) : '—';
         cells[1].textContent=partial && row.tradeNeeded>0 ? '≤ '+fmt(row.tradeNeeded) : fmt(row.tradeNeeded);
         cells[2].textContent=fmt(partial && row.short>0 ? null : row.short);
@@ -133,6 +145,7 @@
       el('odyleStockStatus').textContent=manual() ? 'Manual stock · enter the combined inventory of your planned characters.' :
         partial ? 'Partial inventory · ≥ shows the amount seen so far · '+new Date(reading.at).toLocaleString() :
         p.weeks!=null ? source.selectedOptions[0].text+' · last read '+new Date(reading.at).toLocaleString() :
+        phone ? 'Open XIAN on your PC, then pull down to sync your stock.' :
         source.value==='bag' ? 'Waiting for XIAN’s inventory.' : 'Waiting for XIAN’s shared storage reading. Open shared storage in game.';
     }
     alt.onchange=()=>{prefs.alts=Number(alt.value);persist();render();};
@@ -145,6 +158,25 @@
       if(!bag || !Number.isSafeInteger(bag.At) || bag.At<=(prefs.bag?.at??0) || !validCounts(bag.Counts) || !validCounts(bag.SharedCounts))return;
       prefs.bag={at:bag.At,counts:bag.Counts,shared:bag.SharedCounts,storageSchema:2,complete:bag.Complete!==false};persist();render();
     });
+    if(phone){
+      function receiveStock(){
+        const profile=window.XianContent?.profile(),bag=profile?.odyle;
+        if(profile&&(profile.epoch||null)!==(prefs.stockEpoch||null)){
+          delete prefs.bag;prefs.stockEpoch=profile.epoch||null;persist();
+        }
+        if(bag&&bag.at>(prefs.bag?.at||0)&&!(prefs.bag?.complete&&!bag.complete)){
+          prefs.bag=bag;persist();
+        }
+        configureStock();render();
+      }
+      window.addEventListener('xian-private-roster',receiveStock);
+      window.addEventListener('DOMContentLoaded',receiveStock,{once:true});
+      let paired=linked();
+      new MutationObserver(()=>{
+        if(paired!==linked()){paired=linked();receiveStock()}
+      }).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+      receiveStock();
+    }
     window.addEventListener('xian-market-prices',render);
     render();
   }

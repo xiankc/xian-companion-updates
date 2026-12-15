@@ -1168,7 +1168,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
       <a href="#market"><span class="nav-ico"><img class="nav-menu-icon nav-gathering-icon" src="assets/icons/menu-gathering.svg" alt="" aria-hidden="true"></span>Gathering & Market</a>
       <a href="#progress"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.1a6.9 6.9 0 1 1 0 13.8 6.9 6.9 0 0 1 0-13.8zm0 2.5a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8zm0 2.3a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2z"/></svg></span>Progress Tracker</a>
       <a href="#checklist"><span class="nav-ico"><img class="nav-menu-icon nav-checklist-icon" src="assets/icons/menu-checklist.svg" alt="" aria-hidden="true"></span>Checklist</a>
-      <a href="#news"><span class="nav-ico"><img class="nav-menu-icon nav-news-icon" src="assets/icons/menu-news.svg" alt="" aria-hidden="true"></span>News & Patchnotes<span class="nav-news-badge" id="newsNavBadge" hidden aria-live="polite"></span></a>
+      <a href="#news"><span class="nav-ico"><img class="nav-menu-icon nav-news-icon" src="assets/icons/menu-news.svg" alt="" aria-hidden="true"></span>News<span class="nav-news-badge" id="newsNavBadge" hidden aria-live="polite"></span></a>
       <a href="#extras"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1.8 2 6.2 6.2 2-6.2 2-2 6.2-2-6.2-6.2-2 6.2-2zm7.3 13.1 1.1 3.2 3.2 1.1-3.2 1.1-1.1 3.2-1.1-3.2-3.2-1.1 3.2-1.1z"/></svg></span>Extras</a>
       <a href="#notes"><span class="nav-ico"><img class="nav-menu-icon nav-notes-icon" src="assets/icons/menu-notes.svg" alt="" aria-hidden="true"></span>Notes</a>
       <button class="nav-settings-button" id="openSettings" type="button" aria-label="Open settings" title="Hub settings"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.89 9.78h-.65a1.16 1.16 0 0 1-1-.74V9a1.13 1.13 0 0 1 .22-1.26l.46-.46a1.13 1.13 0 0 0 0-1.58l-1.57-1.57a1.13 1.13 0 0 0-1.58 0l-.46.46A1.13 1.13 0 0 1 15 4.82h0a1.16 1.16 0 0 1-.74-1v-.65A1.11 1.11 0 0 0 13.11 2h-2.22a1.11 1.11 0 0 0-1.11 1.11v.65a1.16 1.16 0 0 1-.74 1H9a1.13 1.13 0 0 1-1.26-.22l-.46-.46a1.13 1.13 0 0 0-1.58 0L4.14 5.71a1.13 1.13 0 0 0 0 1.58l.46.46A1.13 1.13 0 0 1 4.82 9v0a1.16 1.16 0 0 1-1 .74h-.65A1.11 1.11 0 0 0 2 10.89v2.22a1.11 1.11 0 0 0 1.11 1.11h.65a1.16 1.16 0 0 1 1 .74v0a1.13 1.13 0 0 1-.22 1.26l-.46.46a1.13 1.13 0 0 0 0 1.58l1.57 1.57a1.13 1.13 0 0 0 1.58 0l.46-.46A1.13 1.13 0 0 1 9 19.18h0a1.16 1.16 0 0 1 .74 1v.65A1.11 1.11 0 0 0 10.89 22h2.22a1.11 1.11 0 0 0 1.11-1.11v-.65a1.16 1.16 0 0 1 .74-1h0a1.13 1.13 0 0 1 1.26.22l.46.46a1.13 1.13 0 0 0 1.58 0l1.57-1.57a1.13 1.13 0 0 0 0-1.58l-.46-.46A1.13 1.13 0 0 1 19.18 15v0a1.16 1.16 0 0 1 1-.74h.65A1.11 1.11 0 0 0 22 13.11v-2.22a1.11 1.11 0 0 0-1.11-1.11ZM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4Z"/></svg></span><span>Settings</span></button>
@@ -1520,7 +1520,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
 
 
     <section class="section" id="news">
-      <div class="section-head"><div><span class="kicker">GLOBAL SERVICE UPDATES</span><h2>News & Patchnotes</h2></div><p>Official Global announcements · refreshed every 15 minutes.</p></div>
+      <div class="section-head"><div><span class="kicker">GLOBAL SERVICE UPDATES</span><h2>News</h2></div><p>Official Global announcements · refreshed every 15 minutes.</p></div>
       <article class="card news-toolbar">
         <div class="news-toolbar-title"><span class="news-icon">📰</span><div><b>AION 2 Global feed</b><small>Official announcements · patch notes · maintenance · events</small></div></div>
         <div class="news-toolbar-actions"><span id="newsUpdatedAt" class="small">Checking latest posts…</span><button class="btn" id="refreshNews" type="button">Refresh feed</button></div>
@@ -4953,6 +4953,35 @@ window.XianContent=(()=>{
   }
   return {at:value.at,entries};
  }
+ // Only sync the six Odyle material totals. Never send the inventory itself.
+ function odyleSnapshot(bag){
+  if(bag?.storageSchema!==2||typeof bag.complete!=='boolean'||!Number.isSafeInteger(bag.at)||bag.at<=0||bag.at>8640000000000000)return;
+  const out={at:bag.at,storageSchema:2,complete:bag.complete};
+  for(const area of ['counts','shared']){
+   const counts=bag[area];
+   if(!counts||typeof counts!=='object'||Array.isArray(counts))return;
+   out[area]={};
+   for(const id of [610610013,610610014,610610015,630610001,630610002,630610003]){
+    if(!Object.hasOwn(counts,id))continue;
+    const n=counts[id];
+    if(!Number.isSafeInteger(n)||n<0||n>2147483647)return;
+    out[area][id]=n;
+   }
+  }
+  return out;
+ }
+ function keepReadings(next,old){
+  if(!old||old.epoch!==next.epoch)return next;
+  for(const [name,wallet] of Object.entries(next.wallets)){
+   for(const [id,v] of Object.entries(old.wallets[name]||{})){
+    if(!wallet[id]||wallet[id].at<v.at)wallet[id]=v;
+   }
+  }
+  const bag=old.odyle;
+  if(bag&&(!next.odyle||bag.at>next.odyle.at||bag.complete&&!next.odyle.complete))next.odyle=bag;
+  if(old.pets&&(!next.pets||old.pets.at>next.pets.at))next.pets=old.pets;
+  return next;
+ }
  let localPets;
  // Only whitelisted balances, without account IDs, raw game messages or presentation settings.
  function rosterSnapshot(value){
@@ -4966,7 +4995,9 @@ window.XianContent=(()=>{
    }
   }
   const pets=petSnapshot(value.pets);
-  return pets?{order,wallets,pets}:{order,wallets};
+  const odyle=odyleSnapshot(value.odyle);
+  const epoch=typeof value.epoch==='string'&&/^[a-f0-9-]{36}$/.test(value.epoch)?value.epoch:undefined;
+  return {order,wallets,pets,odyle,epoch};
  }
  function decode(item){
   try{
@@ -4997,7 +5028,12 @@ window.XianContent=(()=>{
   for(const id of removed)next.delete(id);
   for(const row of items){
    const value=decode(row);
-   if(value&&Number.isSafeInteger(row.updatedAt))next.set(row.id,make(row.id,value,row.updatedAt));
+   if(!value||!Number.isSafeInteger(row.updatedAt))continue;
+   if(row.id===profileId&&next.has(profileId)){
+    if(next.get(profileId).updatedAt>row.updatedAt)continue;
+    keepReadings(value,decode(next.get(profileId)));
+   }
+   next.set(row.id,make(row.id,value,row.updatedAt));
   }
   localStorage.setItem(key,JSON.stringify([...next.values()]));
   const profile=records.get(profileId)!==next.get(profileId),library=records.get(libraryId)!==next.get(libraryId);
@@ -5046,13 +5082,13 @@ window.XianContent=(()=>{
    receive([make(profileId,value,old?.updatedAt??row.updatedAt)],[]);
    return true;
   },
-  publishProfile(order,account,member){
+  publishProfile(order,account,member,bag,epoch){
    if(window.XianPrivate?.status().role!=='pc'||!account)return;
    const wallets={XIAN:account};
    for(const name of order)wallets[name]=Object.fromEntries([930100011,930100017,930100003].map(id=>[id,member(name)?.values?.['currency-'+id]]));
    const old=read(profileId);
    const pets=localPets&&localPets.at>(old?.pets?.at||0)?localPets:old?.pets;
-   const next=rosterSnapshot({order,wallets,pets});
+   const next=keepReadings(rosterSnapshot({order,wallets,pets,odyle:bag,epoch}),old);
    // Ignore repeated identical readings. A clock refresh must never create a new sync entry.
    const signature=data=>JSON.stringify(data,(k,v)=>k==='at'?undefined:v);
    if(signature(next)!==signature(old))write(profileId,next);
@@ -5388,14 +5424,23 @@ window.XianRoster = (() => {
  }
  function member(name){
   const base=members[name],wallet=window.XianContent?.profile()?.wallets?.[name];
-  if(!wallet||!base)return base;
-  const values={...base.values};
+  if(!wallet)return base;
+  const values={...base?.values};
   for(const [id,v] of Object.entries(wallet)){
    const k='currency-'+id;if(!values[k]||v.at>=values[k].at)values[k]=v;
   }
-  return {...base,values};
+  return {name,...base,values};
  }
- window.addEventListener('xian-private-roster',()=>window.dispatchEvent(new Event('xian-roster')));
+ function checkWalletScope(){
+  const profile=window.XianContent?.profile();
+  if(!profile)return;
+  const epoch=profile.epoch||'';
+  if(read('epoch','')!==epoch){
+   members={};mainPlace=null;save('members',members);save('location',null);save('epoch',epoch);
+  }
+ }
+ checkWalletScope();
+ window.addEventListener('xian-private-roster',()=>{checkWalletScope();window.dispatchEvent(new Event('xian-roster'))});
  function profile(name){
   if(!profiles.has(name))profiles.set(name,read('profile/'+name,null));
   return profiles.get(name);
@@ -5429,7 +5474,24 @@ window.XianRoster = (() => {
   return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m';
  }
  function ingest(message){
-  if(message.roster && JSON.stringify(message.roster)!==JSON.stringify(members)){members=message.roster;save('members',members);window.dispatchEvent(new Event('xian-roster'))}
+  if(message.roster&&typeof message.roster==='object'&&!Array.isArray(message.roster)){
+   const next={...members};
+   for(const [name,incoming] of Object.entries(message.roster)){
+    if(!incoming||incoming.name!==name||name===main||['__proto__','constructor','prototype'].includes(name))continue;
+    const prev=members[name],values={...prev?.values};
+    for(const [k,v] of Object.entries(incoming.values||{})){
+     if(Number.isSafeInteger(v?.at)&&v.at>0&&Number.isSafeInteger(v.count)&&v.count>=0&&!(values[k]?.at>v.at))values[k]=v;
+    }
+    const newer=!prev||incoming.seenAt>=prev.seenAt;
+    const n={...(newer?incoming:prev),values};
+    if(prev){
+     n.job||=prev.job;n.level??=prev.level;
+     if(!n.location||prev.locationAt>n.locationAt){n.location=prev.location;n.locationAt=prev.locationAt}
+    }
+    next[name]=n;
+   }
+   if(JSON.stringify(next)!==JSON.stringify(members)){members=next;save('members',members);window.dispatchEvent(new Event('xian-roster'))}
+  }
   if(message.main&&message.location){
    // locationAt: when the PC saw it (the phone's copy); otherwise now. An older copy never wins.
    const given=Number.isSafeInteger(message.locationAt),at=given?message.locationAt:Date.now();
@@ -6016,7 +6078,7 @@ window.XianChecklist = { mount() {
   ['supplyRequests','Supply Requests',10,'XIAN','supply'],['battleKina','Bound Kinah · daily gain',1000000,'XIAN','bound']
  ];
  const weekly=[
-  ['abyssGain','Abyss Points · weekly gain',null,'XIAN','abyss'],['supplyRequestsWeekly','Weekly Supply Requests',10,'XIAN','supply'],['buyOdyle','Buy Odyle Energy',4,'XIAN','shop'],
+  ['abyssGain','Abyss Points',null,'XIAN','abyss'],['supplyRequestsWeekly','Weekly Supply Requests',10,'XIAN','supply'],['buyOdyle','Buy Odyle Energy',4,'XIAN','shop'],
   ['buyOdyleServer','Buy Odyle Energy',16,'Bakarma','shop'],['morphOdyle','Morph Odyle Energy',4,'XIAN','energy'],
   ['morphOdyleServer','Morph Odyle Energy',16,'Bakarma','energy'],['arenaSoloJoin','Solo arena entries',10,'XIAN','arena'],
   ['arenaSoloWin','Solo arena wins',30,'XIAN','arena'],['arenaTacticsJoin','Battlefield · Arena of Tactics entries',3,'XIAN','arena'],
@@ -6299,7 +6361,7 @@ window.XianChecklist = { mount() {
  const entryRows=[[4,'Nightmare','nightmare'],[101,'Daily Dungeon · Unknown Fissure','fissure'],[80000001,'Ascension Trial','ascension'],[8,'Dimensional Invasion','invasion'],[3,'Lower Abyss · time remaining','abyss']];
  // These are spendable balances. Weekly AP, rank points and entry tickets are separate readings.
  const quna=930200001;
- const currencies=[[930100011,'Centuryroot Token','centuryroot'],[930100017,'Fragments','phantasmal','Phantasmal Fragment'],[quna,'Quna','quna'],[930100003,'Abyss Points','points']];
+ const currencies=[[930100011,'Centuryroot Token','centuryroot'],[930100017,'Nightmare Coins','phantasmal','Phantasmal Fragment'],[quna,'Quna','quna'],[930100003,'Abyss Points','points']];
  const walletRows=[[930100031,'Unbound Kinah','kina'],[930100001,'Bound Kinah','bound'],...currencies];
  const walletStrip=node('div',null,'home-wallet'),figures=new Map();
  const checkWallet=node('div',null,'home-wallet cl-wallet');
@@ -6352,7 +6414,7 @@ window.XianChecklist = { mount() {
   if(energy)result.energy={basic:energy.count,charged:energy.extra,at:energy.at};
   for(const [id,label,cap,scope] of [...daily,...weekly]){
    const entry=isMain||scope==='Bakarma'?shared[id]:alt[id];
-   if(entry?.reset===(periods.get(id)==='daily'?dr:wr))result[label+' ('+(scope==='Bakarma'?'server':name)+')']={count:entry.count,cap:entry.cap??cap,at:entry.at,period:periods.get(id),kind:['gathers','battleKina','abyssGain'].includes(id)?'limit':'task'};
+   if(entry?.reset===(periods.get(id)==='daily'?dr:wr))result[(id==='abyssGain'?'Abyss Points · weekly gain':label)+' ('+(scope==='Bakarma'?'server':name)+')']={count:entry.count,cap:entry.cap??cap,at:entry.at,period:periods.get(id),kind:['gathers','battleKina','abyssGain'].includes(id)?'limit':'task'};
   }
   for(const [id,label] of [[1,'Shugo Festival keys'],...entryRows]){
    const t=isMain||id===1?ticket(id):alt[id===3?'lower-abyss-seconds':'ticket-'+id];
@@ -6418,7 +6480,7 @@ window.XianChecklist = { mount() {
     if(done){complete++;if(box.checked&&!editing)continue}
     const row=node('div',null,'cl-task');row.dataset.status=done?'done':known?'progress':'unknown';
     const info=node('div',null,'cl-task-info');info.append(node('b',name));
-    info.title=scope==='Bakarma'?'Shared on Bakarma':alt||scope;
+    info.title=id==='abyssGain'?'Weekly gain':scope==='Bakarma'?'Shared on Bakarma':alt||scope;
     const counts=node('div',null,'cl-count');
     counts.append(node('b',(known?pretty(entry.count):'—')+' / '+(num(target)?pretty(target):'—')));
     if(done){

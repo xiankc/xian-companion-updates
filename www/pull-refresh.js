@@ -15,14 +15,14 @@
    case '':case '#overview':case '#checklist':return 'companion';
    case '#character':return 'profile';
    case '#event-timers':case '#desktop-events':case '#desktop-bosses':case '#field-bosses':return 'timers';
-   case '#pets':case '#notes':case '#guides':return document.documentElement.classList.contains('mobile-pc-linked')?'content':null;
+   case '#progress':case '#pets':case '#notes':case '#guides':return document.documentElement.classList.contains('mobile-pc-linked')?'content':null;
    default:return null;
   }
  }
  const space=document.createElement('div');space.className='phone-pull-space';
  app.append(handle);app.before(space);space.append(notice);
  function fit(){
-  handle.hidden=['','#overview','#checklist','#guides'].includes(location.hash)||!mode()||main.getBoundingClientRect().height<innerHeight;
+  handle.hidden=['','#overview','#checklist','#guides','#progress'].includes(location.hash)||!mode()||main.getBoundingClientRect().height<innerHeight;
  }
  new ResizeObserver(fit).observe(main);
  new MutationObserver(fit).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
@@ -67,7 +67,8 @@
    const results=[...(personal||[])];
    if(snapshot!==null)results.push(snapshot?'ok':'failed');
    if(profile||kind==='timers')results.push(extra?'ok':'failed');
-   if(results.includes('no-pets'))message='No collection received · Open Pets on your PC';
+   if(page==='#progress'&&results.every(s=>s==='ok')&&!window.XianContent?.profile()?.odyle)message='No stock received · Open XIAN on your PC';
+   else if(results.includes('no-pets'))message='No collection received · Open Pets on your PC';
    else if(profile&&!extra)message='NCSOFT unavailable · Saved profile kept';
    else if(results.length&&results.every(s=>s==='ok')){
     phase='done';message=profile?character+' · Profile refreshed':!personal&&kind==='companion'?'Game data refreshed · PC not linked':'Synced';

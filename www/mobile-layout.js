@@ -7,7 +7,7 @@ const text=(n,s)=>n.querySelector(s)?.textContent.trim()||'';
 const current=()=>{const id=location.hash.slice(1)||'overview';return id==='event-timers'?'desktop-events':id};
 const titles={'desktop-events':'Timers',market:'Gathering & Market',progress:'Calculator',character:'Character',
  checklist:'Checklist',guides:'Guides','event-alerts':'Event Alerts','desktop-bosses':'Field Bosses',map:'Map',
- news:'News & Patchnotes',pets:'Pets',extras:'Extras',notes:'Notes','ask-xian':'Daeva Assistant'};
+ news:'News',pets:'Pets',extras:'Extras',notes:'Notes','ask-xian':'Daeva Assistant'};
 const prefix='xian.mobile.blocks.v1.';
 const block=(node,key,label,half=false)=>({node,key,label,half});
 
