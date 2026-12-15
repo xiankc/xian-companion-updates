@@ -12,7 +12,11 @@ html[data-mobile-app] .card,html[data-mobile-app] .section{max-width:100%}
 
 /* Home header: photo fills the card, rank on top, title and clocks at the bottom. */
 html[data-mobile-app] .hero{min-height:0!important;height:auto!important}
-html[data-mobile-app] body .app main .hero > .hero-art{left:0!important;right:0!important;width:auto!important;-webkit-mask:linear-gradient(to bottom,#000 30%,rgba(0,0,0,.35) 62%,transparent 92%)!important;mask:linear-gradient(to bottom,#000 30%,rgba(0,0,0,.35) 62%,transparent 92%)!important}
+html[data-mobile-app] body .app main .hero > .hero-art{
+ left:0!important;right:0!important;width:auto!important;
+ -webkit-mask:var(--phone-banner-mask,linear-gradient(to bottom,#000 30%,rgba(0,0,0,.35) 62%,transparent 92%))!important;
+ mask:var(--phone-banner-mask,linear-gradient(to bottom,#000 30%,rgba(0,0,0,.35) 62%,transparent 92%))!important
+}
 html[data-mobile-app] .hero-art img{object-position:62% 18%!important}
 html[data-mobile-app] .hero-profile{display:none!important}
 html[data-mobile-app] .hero-rank-data{transform:none!important;height:auto!important;top:14px!important;left:14px!important;right:14px!important;bottom:auto!important;width:auto!important;display:flex!important;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(14,14,14,.62);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(6px)}

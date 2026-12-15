@@ -12,6 +12,26 @@ window.XianBannerSlides=(()=>{
  }
  const hero=document.querySelector('#overview .hero')||document.querySelector('.hero');
  const original=hero?.querySelector('.hero-art');
+ // The clock text needs a fade even at full photo opacity. Vary alpha slightly
+ // across each scanline so rounding doesn't leave solid horizontal bands.
+ // Generate once for the still and the entire slideshow, never per frame.
+ function prepareFade(){
+  const strip=document.createElement('canvas'),w=strip.width=64,h=strip.height=512;
+  const ctx=strip.getContext('2d');if(!ctx)return;
+  const pixels=ctx.createImageData(w,h);
+  let seed=12345;
+  for(let y=0;y<h;y++){
+   const t=y/(h-1);
+   const alpha=255*(t<=.3?1:t<.62?1-.65*(t-.3)/.32:t<.92?.35*(.92-t)/.3:0);
+   const amount=Math.min(4,alpha,255-alpha);
+   for(let x=0;x<w;x++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    pixels.data[(y*w+x)*4+3]=alpha+amount*(seed/2147483648-1);
+   }
+  }
+  ctx.putImageData(pixels,0,0);
+  hero.style.setProperty('--phone-banner-mask','url("'+strip.toDataURL()+'") 0 0 / 64px 100% repeat-x');
+ }
  let generation=0,timer,stage,pending,playing=false,visible=false;
  function remove(frame){
   if(!frame)return;
@@ -84,6 +104,7 @@ window.XianBannerSlides=(()=>{
   prepare(0);
  }
  if(original){
+  prepareFade();
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;reconcile()}).observe(hero);
   document.addEventListener('visibilitychange',reconcile);
   window.addEventListener('pagehide',stop);
