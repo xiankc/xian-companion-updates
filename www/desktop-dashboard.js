@@ -3500,6 +3500,20 @@ window.XianGuides = { mount(main,sections,nav,before) {
    ['account','Progression Systems'],['damage','Damage Formula'],['showcase','Showcase'],['changelog','Changelog']
   ]
  });
+// Global class guides use the same local chapter reader as Ranger.
+for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
+ data.guides.push({
+  id,name,cat:'characters',icon:'assets/armory/combat-'+id+'.webp',
+  source:'assets/armory/'+id+'-guide.json',author:'XIAN',updated:'15 Dec 2026',
+  chapters:[
+   ['overview', 'First Steps'], ['macro', 'Hotbar & Macro'],
+   ['play', 'Solo & Party'], ['skills', 'Skills & Priorities'],
+   ['stigmas', 'Five Stigmas'], ['gear', 'Gear & Stats'],
+   ['boards', 'Daevanion Boards'], ['arcana', 'Arcana'],
+   ['account', 'Titles & Pantheon'], ['sources', 'Sources']
+  ]
+ });
+}
  side.setAttribute('aria-label','Guide library');layout.append(side,view);page.append(head,layout);
 
  const guides=new Map(data.guides.map(g=>[g.id,g]));
