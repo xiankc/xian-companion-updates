@@ -34,7 +34,7 @@ window.XianQuestlogTheme=(()=>{
       if(rule.cssRules?.length)visit(rule.cssRules);
       if(!rule.selectorText||!rule.style)continue;
       // Category, game rarity, chart series and author-selected colours carry meaning.
-      if(/data-(?:grade|tier|quality|genus|rarity)|tracker-palette|dashboard-theme|arm-(?:grade|break|enh|arc-|arcana|marks|quality|score|gain|stigma|metric:nth)|grade-(?:common|rare|unique|legend)|at-(?:player-dot|uncertainty|chips)|rarity-|questlog-theme/i.test(rule.selectorText))continue;
+      if(/data-(?:grade|tier|quality|genus|rarity)|tracker-palette|dashboard-theme|arm-(?:grade|break|enh|arc-|arcana|marks|quality|score|gain|stigma|metric:nth|combat-power)|grade-(?:common|rare|unique|legend)|at-(?:player-dot|uncertainty|chips)|rarity-|questlog-theme/i.test(rule.selectorText))continue;
       const style=rule.style,old=style.cssText;
       const next=old.replace(tokens,chromeColour);
       if(next!==old){originals.set(style,[old,next]);style.cssText=next}
@@ -61,6 +61,7 @@ window.XianQuestlogTheme=(()=>{
     if(on)collect();
   }};
 })();
+
 (()=>{
   'use strict';
   const root=document.documentElement,key='xian.dashboardTheme.v1';

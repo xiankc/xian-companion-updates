@@ -1270,7 +1270,9 @@ html[data-mobile-app] #character .arm-identity .arm-meta{font-size:13px!importan
 html[data-mobile-app] #character .arm-identity .arm-region{font-size:13px!important;margin:0!important}
 html[data-mobile-app] #character .arm-hero .arm-metric{margin:0!important;min-height:0!important;height:auto!important;padding:12px 14px!important;border-radius:14px!important;gap:4px!important;align-content:start!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
 html[data-mobile-app] #character .arm-hero .arm-metric small{font-size:11px!important;letter-spacing:.06em}
-html[data-mobile-app] #character .arm-hero .arm-metric strong{display:flex!important;align-items:center;gap:8px;font-size:24px!important;line-height:30px!important;height:30px}
+/* Alternate portraits add a sibling after the metrics, so ignore desktop's positional colours. */
+html[data-mobile-app] #character .arm-hero .arm-metric strong{color:#fff;display:flex!important;align-items:center;gap:8px;font-size:24px!important;line-height:30px!important;height:30px}
+html[data-mobile-app] #character .arm-hero .arm-combat-power strong{color:#23dfe6}
 html[data-mobile-app] #character .arm-hero .arm-metric strong img{width:26px!important;height:26px!important;object-fit:contain;display:block;margin:0!important;vertical-align:middle;align-self:center;flex:none}
 html[data-mobile-app] #character .arm-hero .arm-metric strong .mobile-il-icon{width:15px!important;height:22px!important;opacity:.85}
 html[data-mobile-app] #character .arm-hero .arm-rank{display:none!important;font-size:12px!important;line-height:1.35!important}

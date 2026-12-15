@@ -286,7 +286,9 @@ window.XianArmory = (() => {
       const meta=node('div','arm-meta');const cls=node('img');cls.src=who?base+'combat-'+(CLASS_ICON[p.className]||'ranger')+'.webp':base+'ranger.webp';cls.alt='';
       meta.append(cls,node('strong','',p.className),node('span','','Lv. '+(p.characterLevel??'—')),node('b','arm-faction',p.raceName));identity.append(meta,node('div','arm-region',[p.serverName,'Europe',p.legionName].filter(Boolean).join(' · ')));
       function metric(label,value,rank,icon){
-        const block=node('div','arm-metric'),v=node('strong');if(icon){const i=node('img');i.src=base+icon+'.webp';i.alt='';v.append(i)}
+        const block=node('div','arm-metric'),v=node('strong');
+        if(label==='Combat Power')block.classList.add('arm-combat-power');
+        if(icon){const i=node('img');i.src=base+icon+'.webp';i.alt='';v.append(i)}
         v.append(document.createTextNode(label==='Combat Power'?short(value):fmt(value)));if(label==='Combat Power'&&Number(value)>=10000)v.title=fmt(value);block.append(node('small','',label),v);
         if(!rank)return block;
         const foot=node('span','arm-rank',rank);const trophy=node('img');trophy.alt='';trophy.src=base+'rank.webp';foot.prepend(trophy);foot.title=stamp;foot.tabIndex=0;bind(foot,{name:'Community ranking',summary:rank,notes:[stamp]});block.append(foot);return block;

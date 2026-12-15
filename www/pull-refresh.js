@@ -1,12 +1,10 @@
-// Share one refresh between the pull gesture, the end-of-page button and Checklist.
+// Share one refresh between the pull gesture and Checklist.
 (()=>{
  'use strict';
  const app=document.querySelector('.app'),main=app?.querySelector('main');
  if(!main)return;
  const symbol='<svg class="phone-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6 M20 11a8 8 0 1 0-2 6"/></svg>';
- const handle=document.createElement('button'),notice=document.createElement('div');
- handle.type='button';handle.className='phone-sync-handle';handle.hidden=true;
- handle.innerHTML=symbol+'Sync';handle.setAttribute('aria-label','Sync now');
+ const notice=document.createElement('div');
  notice.className='phone-sync-status';notice.setAttribute('role','status');notice.hidden=true;
  notice.innerHTML=symbol+'<span></span>';
  // Only pages that actually consume a reading or a paired content store.
@@ -20,26 +18,19 @@
   }
  }
  const space=document.createElement('div');space.className='phone-pull-space';
- app.append(handle);app.before(space);space.append(notice);
- function fit(){
-  handle.hidden=['','#overview','#character','#checklist','#guides','#progress','#pets'].includes(location.hash)||!mode()||main.getBoundingClientRect().height<innerHeight;
- }
- new ResizeObserver(fit).observe(main);
- new MutationObserver(fit).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
- window.addEventListener('resize',fit);fit();
+ app.before(space);space.append(notice);
 
  let drag=null,running=false,hide,lastScroll=-Infinity;
  window.addEventListener('scroll',()=>{lastScroll=performance.now()},{passive:true});
  function dismiss(){
   clearTimeout(hide);
-  notice.hidden=true;handle.classList.remove('showing-status');space.classList.remove('dragging');
+  notice.hidden=true;space.classList.remove('dragging');
   space.style.height='0px';
   document.documentElement.classList.remove('phone-pulling');
  }
  function show(phase,text,bottom,progress=1){
   clearTimeout(hide);
   notice.dataset.phase=phase;
-  handle.classList.toggle('showing-status',bottom);
   notice.classList.toggle('at-bottom',bottom);
   notice.style.setProperty('--pull',progress);
   space.classList.toggle('dragging',phase==='pull');
@@ -53,7 +44,7 @@
  async function refresh(bottom=false){
   const kind=mode(),page=location.hash;
   if(running||!kind)return;
-  drag=null;running=true;handle.disabled=true;
+  drag=null;running=true;
   const profile=kind==='profile',character=profile?(window.XianArmoryPage?.character()||'XIAN'):null;
   show('busy',profile?'Syncing '+character+' · NCSOFT…':'Syncing…',bottom);
   let message='Sync unavailable',phase='warning';
@@ -77,7 +68,7 @@
    }else if(results.includes('ok'))message='Partially synced · Try again';
   }catch{ /* Keep the last readings available offline. */ }
   finally{
-   running=false;handle.disabled=false;
+   running=false;
    if(page!==location.hash||document.hidden||notice.hidden) dismiss();
    else{
     show(phase,message,bottom);
@@ -85,7 +76,6 @@
    }
   }
  }
- handle.addEventListener('click',()=>refresh(true));
  window.addEventListener('xian-phone-refresh',()=>refresh(scrollY>1));
  function cancel(){
   if(drag?.active)dismiss();
@@ -103,11 +93,10 @@
  document.addEventListener('touchstart',e=>{
   cancel();
   if(!mode()||running||e.touches.length!==1||!app.contains(e.target))return;
-  const bottom=handle.contains(e.target);
   if(blocked(e.target))return;
-  if(!bottom&&(scrollY>0||performance.now()-lastScroll<320||space.offsetHeight>0))return;
+  if(scrollY>0||performance.now()-lastScroll<320||space.offsetHeight>0)return;
   const t=e.touches[0];
-  drag={x:t.clientX,y:t.clientY,bottom,threshold:bottom?50:132};
+  drag={x:t.clientX,y:t.clientY,threshold:132};
  },{passive:true});
  document.addEventListener('touchmove',e=>{
   if(!drag)return;
@@ -115,19 +104,19 @@
   const t=e.touches[0],dy=t.clientY-drag.y,dx=Math.abs(t.clientX-drag.x);
   if(!drag.active){
    if(Math.max(dx,Math.abs(dy))<5)return;
-   if(dy<=dx*1.65||(!drag.bottom&&scrollY>1)||blocked(e.target))return cancel();
+   if(dy<=dx*1.65||scrollY>1||blocked(e.target))return cancel();
    drag.active=true;
   }
   e.preventDefault();
-  if(!drag.bottom&&dy<18){drag.ready=false;dismiss();return}
+  if(dy<18){drag.ready=false;dismiss();return}
   drag.ready=dy>=drag.threshold;
-  show('pull',drag.ready?'Release to sync':'Pull to sync',drag.bottom,Math.max(0,Math.min(1.2,dy/drag.threshold)));
+  show('pull',drag.ready?'Release to sync':'Pull to sync',false,Math.max(0,Math.min(1.2,dy/drag.threshold)));
  },{passive:false});
  document.addEventListener('touchend',e=>{
   if(!drag?.ready||e.touches.length)return cancel();
-  refresh(drag.bottom);
+  refresh();
  });
  document.addEventListener('touchcancel',cancel);
  document.addEventListener('visibilitychange',()=>{cancel();dismiss()});
- window.addEventListener('hashchange',()=>{cancel();dismiss();fit()});
+ window.addEventListener('hashchange',()=>{cancel();dismiss()});
 })();
