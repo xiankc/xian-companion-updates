@@ -1814,6 +1814,15 @@ html[data-dashboard-theme=questlog] :is(#checklist,.rr-armory,.rr-tabs){--rr-lin
 .farm-card{container-type:inline-size}
 .app-pin-content.farm-card{margin:0;max-height:none;overflow:visible}
 .farm-card header{flex-wrap:wrap}
+.farm-card .farm-actions button.farm-settings{display:grid;place-items:center;min-width:36px;width:36px;height:36px;padding:0!important}
+.farm-card .farm-settings[aria-expanded=true]{color:var(--blue,#49a7ef)!important;border-color:currentColor!important}
+.farm-card .farm-settings-panel{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;background:#ffffff03;font-size:13px}
+.farm-card .farm-settings-panel small{display:block;color:var(--muted);margin-top:4px;line-height:1.55}
+html[data-desktop-app] .farm-card button.farm-auto{display:flex;align-items:center;flex:none;width:36px!important;min-width:0!important;padding:3px!important;height:20px!important;min-height:0!important;border:none!important;border-radius:20px!important;background:#555!important;cursor:pointer;justify-content:start!important}
+html[data-desktop-app] .farm-card button.farm-auto[aria-checked=true]{background:#2584d5!important}
+.farm-auto::before{content:"";width:14px;height:14px;border-radius:50%;background:white;transition:transform .16s ease}
+.farm-auto[aria-checked=true]::before{transform:translateX(16px)}
+@container(max-width:680px){html[data-desktop-app] :is(#market,#progress) .farm-card .farm-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .farm-card header small:empty{display:none}
 .farm-card header small,.farm-table td small,.farm-caption,.farm-picker,.farm-price-note,.farm-compare summary{color:var(--muted)}
 .farm-actions,.farm-caption,.farm-picker{display:flex;align-items:center;gap:8px}

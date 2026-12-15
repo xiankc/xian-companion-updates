@@ -11,6 +11,7 @@ async function refresh(){
  try{state=await plugin.status()}catch{}
  sync?.setTransport(state.paired?transport:null);
  document.documentElement.classList.toggle('mobile-pc-linked',!!state.paired);
+ window.dispatchEvent?.(new Event('xian-calculator'));
  changed();
 }
 async function transport(payload){
@@ -315,12 +316,15 @@ function placeAskRow(){
 // with a fresh private journal, and freeze its controls until the PC responds.
 function setupPhoneFarm(){
  const bridge=window.XianFarmBridge,card=window.XianFarmHome?.source;if(!bridge||!card)return;
+ const cards=[card,window.XianFarmHome.mirror].filter(Boolean).map(card=>{
  const actions=card.querySelector('.farm-actions'),message=el('small','mobile-farm-state');
  message.setAttribute('role','status');card.querySelector('header>div').append(message);
  const pair=el('button','btn mobile-farm-pair','PC link');pair.type='button';card.querySelector('header').append(pair);
  pair.onclick=()=>{document.getElementById('openSettings')?.click();requestAnimationFrame(()=>document.getElementById('mobilePcLink')?.scrollIntoView({block:'start'}))};
+ return {card,actions,message,pair};
+ });
  let version=null,model=null,receivedAt=0,pending=null,busy=false,timer,expiry,epoch=0;
- const visible=()=>!document.hidden&&location.hash==='#market';
+ const visible=()=>!document.hidden&&['#market','#progress'].includes(location.hash);
  const publish=data=>bridge.dispatchEvent(new MessageEvent('message',{data:{...data,type:'farm-session'}}));
  // Clear private values immediately on unpair, timeout, or leaving the page.
  function clear(){
@@ -330,10 +334,12 @@ function setupPhoneFarm(){
  }
  // Keep the pairing shortcut and the PC connection state in the session header.
  function status(text=''){
+  for(const {card,actions,message,pair} of cards){
   pair.hidden=state.paired||!plugin;
   card.classList.toggle('mobile-farm-offline',!model);
   actions.inert=!!pending||!model;actions.setAttribute('aria-busy',String(!!pending));
   message.textContent=!state.paired?'Pair your PC to view and manage rounds.':pending?'Waiting for the PC…':text;
+  }
  }
  // Only send a control request against the character and round we just saw.
  async function poll(op){
@@ -382,7 +388,7 @@ function setupPhoneFarm(){
  // Resume watching only when this phone is paired and the page is in the foreground.
  function restart(){
   epoch++;clearTimeout(timer);clear();paired=state.paired;status('Connecting to PC…');
-  if(visible()&&paired)poll();
+  if(visible()&&paired){sync?.changed?.('notes',100);poll()}
  }
  listeners.add(()=>{if(paired!==state.paired)restart()});
  addEventListener('hashchange',restart);document.addEventListener('visibilitychange',restart);

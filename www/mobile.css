@@ -720,22 +720,22 @@ html[data-mobile-app] #market .market-scope>.odyle-options:not(form)>.btn{height
 html[data-mobile-app] #market .market-scope>.odyle-options:not(form)>.btn:active{color:#f0f0f0!important}
 html[data-mobile-app] #market .market-scope>.odyle-options:not(form)>.btn[aria-pressed=true]{background:#232323!important;color:#fff!important;box-shadow:inset 0 0 0 1px #343434!important}
 /* Farm sessions */
-html[data-mobile-app] #market .farm-card{padding:16px!important}
-html[data-mobile-app] #market .farm-card>header{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px;margin:0!important}
-html[data-mobile-app] #market .farm-card>header h3{font-size:17px!important;margin:0 0 2px!important}
-html[data-mobile-app] #market .farm-card>header small{color:#8f8f8f!important;font-size:12px!important}
-html[data-mobile-app][data-dashboard-theme=questlog] #market .farm-card .farm-play{height:36px!important;padding:0 16px!important;border-radius:9px!important;background:#2f8f62!important;border:1px solid #2f8f62!important;color:#fff!important;font-weight:600!important}
-html[data-mobile-app][data-dashboard-theme=questlog] #market .farm-card .farm-play:active{background:#36a06e!important}
-html[data-mobile-app][data-dashboard-theme=questlog] #market .farm-card .farm-play:disabled{background:#1f1f1f!important;border-color:#2e2e2e!important;color:#8a8a8a!important}
-html[data-mobile-app] #market .farm-card .farm-view{margin:0!important}
-html[data-mobile-app] #market .farm-card .farm-stats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:0!important;padding:0!important;border:0!important}
-html[data-mobile-app] #market .farm-card .farm-stats>div{min-width:0;padding:10px 11px!important;border:1px solid #262626!important;border-radius:10px!important;background:#1b1b1b!important;box-shadow:none!important}
-html[data-mobile-app] #market .farm-card .farm-stats>div::before,html[data-mobile-app] #market .farm-card .farm-stats>div::after{display:none!important}
-html[data-mobile-app] #market .farm-card .farm-caption{display:flex!important;align-items:center;justify-content:space-between;gap:4px;min-height:26px!important;margin:0 0 4px!important;color:#9a9a9a!important;font-size:10px!important;font-weight:700!important;letter-spacing:.04em;text-transform:uppercase}
-html[data-mobile-app] #market .farm-card .farm-stats strong{display:block;font-size:clamp(16px,4.7vw,21px)!important;line-height:1.15!important;overflow-wrap:anywhere;color:#f0f0f0!important;font-weight:750!important}
-html[data-mobile-app] #market .farm-card .farm-stats>div:first-child strong{color:var(--mobile-link)!important}
-html[data-mobile-app] #market .farm-card .farm-table>p{margin:0!important;padding:10px 11px!important;border:1px dashed #2c2c2c;border-radius:10px;color:#8f8f8f!important;font-size:13px!important}
-html[data-mobile-app] #market .farm-card .farm-price-note{display:block;margin-top:10px!important;color:#939393!important;font-size:11px!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card{padding:16px!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card>header{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px;margin:0!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card>header h3{font-size:17px!important;margin:0 0 2px!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card>header small{color:#8f8f8f!important;font-size:12px!important}
+html[data-mobile-app][data-dashboard-theme=questlog] :is(#market,#progress) .farm-card .farm-play{height:36px!important;padding:0 16px!important;border-radius:9px!important;background:#2f8f62!important;border:1px solid #2f8f62!important;color:#fff!important;font-weight:600!important}
+html[data-mobile-app][data-dashboard-theme=questlog] :is(#market,#progress) .farm-card .farm-play:active{background:#36a06e!important}
+html[data-mobile-app][data-dashboard-theme=questlog] :is(#market,#progress) .farm-card .farm-play:disabled{background:#1f1f1f!important;border-color:#2e2e2e!important;color:#8a8a8a!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-view{margin:0!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-stats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:0!important;padding:0!important;border:0!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-stats>div{min-width:0;padding:10px 11px!important;border:1px solid #262626!important;border-radius:10px!important;background:#1b1b1b!important;box-shadow:none!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-stats>div::before,html[data-mobile-app] :is(#market,#progress) .farm-card .farm-stats>div::after{display:none!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-caption{display:flex!important;align-items:center;justify-content:space-between;gap:4px;min-height:26px!important;margin:0 0 4px!important;color:#9a9a9a!important;font-size:10px!important;font-weight:700!important;letter-spacing:.04em;text-transform:uppercase}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-stats strong{display:block;font-size:clamp(16px,4.7vw,21px)!important;line-height:1.15!important;overflow-wrap:anywhere;color:#f0f0f0!important;font-weight:750!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-stats>div:first-child strong{color:var(--mobile-link)!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-table>p{margin:0!important;padding:10px 11px!important;border:1px dashed #2c2c2c;border-radius:10px;color:#8f8f8f!important;font-size:13px!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-price-note{display:block;margin-top:10px!important;color:#939393!important;font-size:11px!important}
 /* Top picks + map stack in one column */
 html[data-mobile-app] #market .market-hero-grid{display:flex!important;flex-direction:column!important;gap:12px!important;margin:12px 0!important}
 html[data-mobile-app] #market .market-hero-grid>.card{width:auto!important;min-height:0!important;height:auto!important;margin:0!important}
@@ -849,22 +849,22 @@ html[data-mobile-app] #market #worldQuoteEditor:not([hidden]){display:grid!impor
 html[data-mobile-app] #market #worldQuoteEditor[hidden]{display:none!important}
 html[data-mobile-app] #market #worldQuoteEditor label{display:grid!important;grid-column:1/-1;gap:6px;min-width:0}
 html[data-mobile-app] #market #worldQuoteEditor :is(select,input,button){min-width:0!important;width:100%!important;height:40px!important}
-html[data-mobile-app] #market .farm-card{gap:12px!important;margin:12px 0!important}
-html[data-mobile-app] #market .farm-card .farm-picker{width:100%;min-width:0}
-html[data-mobile-app] #market .farm-card .farm-picker select{flex:1;min-width:0;max-width:100%}
-html[data-mobile-app] #market .farm-card :is(header,.farm-view,.farm-stats,.farm-actions,.farm-table,details,header>div){min-width:0;max-width:100%}
-html[data-mobile-app] #market .farm-card .farm-actions[aria-busy=true]{opacity:.5}
-html[data-mobile-app] #market .farm-card.mobile-farm-offline>:not(header),html[data-mobile-app] #market .mobile-farm-offline .farm-actions,html[data-mobile-app] #market .mobile-farm-offline header small:not(.mobile-farm-state),html[data-mobile-app] #market .farm-card .mobile-farm-state:empty{display:none!important}
-html[data-mobile-app] #market .farm-card>header>div:first-child{flex:1 1 155px}
-html[data-mobile-app] #market .farm-card :is(td,th){font-size:12px;padding:8px 4px;overflow-wrap:anywhere;white-space:normal}
-html[data-mobile-app] #market .farm-card :is(.farm-table,.farm-compare) table{min-width:0;width:100%;table-layout:fixed}
-html[data-mobile-app] #market .farm-card th:first-child{width:40%}
-html[data-mobile-app] #market .farm-card table thead th{font-size:10px!important;letter-spacing:.04em!important;line-height:1.4}
-html[data-mobile-app] #market .farm-card .farm-table th:nth-child(2){width:24%}
-html[data-mobile-app] #market .farm-card .farm-compare thead th:first-child{width:36%}
-html[data-mobile-app] #market .farm-card .farm-actions button:not([hidden]){min-height:40px!important}
-html[data-mobile-app] #market .farm-card .farm-refresh{flex:none}
-html[data-mobile-app] #market .farm-card summary{padding:7px 0}
+html[data-mobile-app] :is(#market,#progress) .farm-card{gap:12px!important;margin:12px 0!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-picker{width:100%;min-width:0}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-picker select{flex:1;min-width:0;max-width:100%}
+html[data-mobile-app] :is(#market,#progress) .farm-card :is(header,.farm-view,.farm-stats,.farm-actions,.farm-table,details,header>div){min-width:0;max-width:100%}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-actions[aria-busy=true]{opacity:.5}
+html[data-mobile-app] :is(#market,#progress) .farm-card.mobile-farm-offline>:not(header),html[data-mobile-app] :is(#market,#progress) .mobile-farm-offline .farm-actions,html[data-mobile-app] :is(#market,#progress) .mobile-farm-offline header small:not(.mobile-farm-state),html[data-mobile-app] :is(#market,#progress) .farm-card .mobile-farm-state:empty{display:none!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card>header>div:first-child{flex:1 1 155px}
+html[data-mobile-app] :is(#market,#progress) .farm-card :is(td,th){font-size:12px;padding:8px 4px;overflow-wrap:anywhere;white-space:normal}
+html[data-mobile-app] :is(#market,#progress) .farm-card :is(.farm-table,.farm-compare) table{min-width:0;width:100%;table-layout:fixed}
+html[data-mobile-app] :is(#market,#progress) .farm-card th:first-child{width:40%}
+html[data-mobile-app] :is(#market,#progress) .farm-card table thead th{font-size:10px!important;letter-spacing:.04em!important;line-height:1.4}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-table th:nth-child(2){width:24%}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-compare thead th:first-child{width:36%}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-actions button:not([hidden]){min-height:40px!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-refresh{flex:none}
+html[data-mobile-app] :is(#market,#progress) .farm-card summary{padding:7px 0}
 html[data-mobile-app] #market #gatherMapCard .gather-map-head{display:grid!important;grid-template-columns:minmax(0,1fr);gap:10px!important}
 html[data-mobile-app] #market #gatherMapCard .gather-map-heading{text-align:left!important}
 html[data-mobile-app] #market #gatherMapCard .gather-map-heading h3{justify-content:flex-start!important}
@@ -1212,21 +1212,21 @@ html[data-mobile-app] #market #gatherMapCard.app-gmap-ready[data-phone-width=hal
 html[data-mobile-app] #market .card[data-phone-width=half]{padding:10px!important}
 html[data-mobile-app] #market .market-scope[data-phone-width=half] .odyle-options,
 html[data-mobile-app] #market .market-toolbar[data-phone-width=half] .market-toolbar-actions,
-html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-stats,
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] .farm-stats,
 html[data-mobile-app] #market .grade-market-card[data-phone-width=half] .grade-tables-grid{grid-template-columns:minmax(0,1fr)!important;width:100%!important}
 html[data-mobile-app] #market [data-phone-width=half] #worldQuoteEditor:not([hidden]){grid-template-columns:minmax(0,1fr)!important;padding:6px}
-html[data-mobile-app] #market .farm-card[data-phone-width=half] :is(header,.farm-actions,.farm-picker){flex-wrap:wrap!important}
-html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-picker{display:grid!important;grid-template-columns:minmax(0,1fr);gap:4px}
-html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-picker select{width:100%}
-html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-compare{overflow-x:auto}
-html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-compare table{min-width:295px}
-html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table :is(table,thead,tbody,tfoot){display:block;width:100%}
-html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table tr{display:grid;grid-template-columns:42% 58%;border-bottom:1px solid var(--mobile-line)}
-html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table :is(th,td){width:auto;border:none;padding:5px 0}
-html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table th:first-child{grid-column:1/-1}
-html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table thead th:first-child{display:none}
-html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table :nth-child(2){text-align:left}
-html[data-mobile-app] #market .farm-card[data-phone-width=half] .farm-table thead th{font-size:9px!important;letter-spacing:0!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] :is(header,.farm-actions,.farm-picker){flex-wrap:wrap!important}
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] .farm-picker{display:grid!important;grid-template-columns:minmax(0,1fr);gap:4px}
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] .farm-picker select{width:100%}
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] .farm-compare{overflow-x:auto}
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] .farm-compare table{min-width:295px}
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] .farm-table :is(table,thead,tbody,tfoot){display:block;width:100%}
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] .farm-table tr{display:grid;grid-template-columns:42% 58%;border-bottom:1px solid var(--mobile-line)}
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] .farm-table :is(th,td){width:auto;border:none;padding:5px 0}
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] .farm-table th:first-child{grid-column:1/-1}
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] .farm-table thead th:first-child{display:none}
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] .farm-table :nth-child(2){text-align:left}
+html[data-mobile-app] :is(#market,#progress) .farm-card[data-phone-width=half] .farm-table thead th{font-size:9px!important;letter-spacing:0!important}
 html[data-mobile-app] #market [data-phone-width=half] .app-gather-pick{padding:10px;gap:8px}
 html[data-mobile-app] #market [data-phone-width=half] .app-gather-ident{gap:5px}
 html[data-mobile-app] #market [data-phone-width=half] .app-gather-ident img{width:25px!important;height:25px!important;flex-basis:25px!important}

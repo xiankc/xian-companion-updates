@@ -63,28 +63,28 @@ html[data-mobile-app] body #market .farm-rank-row .farm-rank-metric+.farm-rank-m
 html[data-mobile-app] body #market .farm-rank-row .farm-rank-listings{padding-top:10px!important;border-top:1px solid #343434!important}
 html[data-mobile-app] body #market .farm-rank-row .farm-rank-metric small{letter-spacing:.45px;font-size:10.5px!important}
 /* Farm journal. Keep the lists flat and reserve the right edge for the chevron. */
-html[data-mobile-app] body #market .farm-card :is(.farm-history,.farm-compare){
+html[data-mobile-app] body :is(#market,#progress) .farm-card :is(.farm-history,.farm-compare){
  padding:0!important;border:0!important;border-top:1px solid var(--mobile-line)!important;border-radius:0!important;
  background:none!important;box-shadow:none!important;min-width:0
 }
-html[data-mobile-app] body #market .farm-card details>summary{
+html[data-mobile-app] body :is(#market,#progress) .farm-card details>summary{
  display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;gap:12px;
  list-style:none;background:none!important;color:var(--text);font-size:13px;font-weight:600;-webkit-tap-highlight-color:transparent
 }
-#market .farm-card summary::-webkit-details-marker{display:none}
-#market .farm-card summary::after,#market .farm-view-trigger::after{
+:is(#market,#progress) .farm-card summary::-webkit-details-marker{display:none}
+:is(#market,#progress) .farm-card summary::after,:is(#market,#progress) .farm-view-trigger::after{
  content:'';flex:none;width:7px;height:7px;border:solid #aab0b6;border-width:0 1.5px 1.5px 0;
  transform:rotate(45deg);margin:0 4px 3px 0
 }
-#market .farm-card details[open]>summary::after,#market .farm-view-trigger[aria-expanded=true]::after{transform:rotate(225deg);margin-block:4px 0}
-html[data-mobile-app] #market .farm-card details[open] .farm-picker{margin:0;justify-items:stretch}
-html[data-mobile-app] #market .farm-card .farm-view-trigger{
+:is(#market,#progress) .farm-card details[open]>summary::after,:is(#market,#progress) .farm-view-trigger[aria-expanded=true]::after{transform:rotate(225deg);margin-block:4px 0}
+html[data-mobile-app] :is(#market,#progress) .farm-card details[open] .farm-picker{margin:0;justify-items:stretch}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-view-trigger{
  display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;flex:1;min-height:42px;
  padding:8px 10px;color:var(--text);background:#202020;border:1px solid var(--mobile-line);border-radius:8px;
  font-size:13px;font-weight:500;text-align:left
 }
-#market .farm-card .farm-view-trigger span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html[data-mobile-app] #market .farm-card .farm-view-trigger[aria-expanded=true]{border-color:var(--mobile-link)}
+:is(#market,#progress) .farm-card .farm-view-trigger span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile-app] :is(#market,#progress) .farm-card .farm-view-trigger[aria-expanded=true]{border-color:var(--mobile-link)}
 html[data-mobile-app] body .farm-view-options{
  position:fixed;z-index:10000;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;
  padding:5px;border:1px solid #393939;border-radius:12px;background:#191919;box-shadow:0 8px 26px #0008

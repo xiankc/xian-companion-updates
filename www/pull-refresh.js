@@ -58,7 +58,7 @@
    const results=[...(personal||[])];
    if(snapshot!==null)results.push(snapshot?'ok':'failed');
    if(profile||kind==='timers')results.push(extra?'ok':'failed');
-   if(page==='#progress'&&results.every(s=>s==='ok')&&!window.XianContent?.profile()?.odyle)message='No stock received · Open XIAN on your PC';
+   if(page==='#progress'&&results.every(s=>s==='ok')&&!window.XianContent?.profile()?.odyle&&!window.XianContent?.calculator?.().stock)message='No stock received · Open XIAN on your PC';
    else if(results.includes('no-pets'))message='No collection received · Open Pets on your PC';
    else if(profile&&!extra)message='NCSOFT unavailable · Saved profile kept';
    else if(results.length&&results.every(s=>s==='ok')){

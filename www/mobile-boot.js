@@ -51,6 +51,8 @@ function marketFeed(url){
  if(typeof url!=='string'||!url.startsWith('market-api.php?worldFeed='))return null;
  const query=new URLSearchParams(url.slice(url.indexOf('?')+1)),part=query.get('worldFeed');
  const api='https://aion2.exchange/api/',server=Number(query.get('server'));
+ if(part==='storage'&&/^(?:0|[1-9]000)$/.test(query.get('offset')))
+  return external(api+'items?limit=1000&server=11316&offset='+query.get('offset'));
  if(part==='servers')return external(api+'servers');
  if(part==='items'&&Number.isInteger(server)&&server>0&&server<=2147483647)
   return external(api+'items?section=materials&category=53&limit=1000&server='+server);

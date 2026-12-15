@@ -37,7 +37,7 @@
     list.querySelector('[aria-checked=true]')?.focus({preventScroll:true});
    }
    if(dropdown){
-    list.id='farm-view-options';trigger.type='button';trigger.append(caption);
+    list.id=card.closest('#progress')?'calculator-farm-options':'farm-view-options';trigger.type='button';trigger.append(caption);
     trigger.setAttribute('aria-haspopup','menu');trigger.setAttribute('aria-controls',list.id);
     wrap.append(trigger);document.body.append(list);close();
     trigger.onclick=open;
@@ -80,6 +80,7 @@
   }
  }
  setupRoundPickers(window.XianFarmHome?.source);
+ setupRoundPickers(window.XianFarmHome?.mirror);
  const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
  let closeSheet=null;
  // Temporarily move the existing picker or list into a phone sheet, preserving its bindings.

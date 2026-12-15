@@ -4956,6 +4956,61 @@ window.XianContent=(()=>{
   return out;
  }
  const records=new Map();
+ // Keep the PC snapshot independent from the two editable preferences.
+ const calcIds={stock:'xian_storage_v1',excluded:'xian_exclusions_v1',automatic:'xian_farm_auto_v1'};
+ const calcKeys=[...Object.values(calcIds),calcIds.excluded+'_phone',calcIds.automatic+'_phone'];
+ const calcRecord=id=>calcKeys.includes(id);
+ function preference(id){
+  const phone=id+'_phone';
+  return read((records.get(phone)?.updatedAt||0)>(records.get(id)?.updatedAt||0)?phone:id);
+ }
+ const itemId=n=>Number.isSafeInteger(n)&&n>0&&n<=2147483647;
+ function calcValue(id,v){
+  if(id===calcIds.automatic||id===calcIds.automatic+'_phone')return typeof v?.enabled==='boolean'?{enabled:v.enabled}:null;
+  if(id===calcIds.excluded||id===calcIds.excluded+'_phone')return Array.isArray(v)&&v.length<=4096&&v.every(itemId)?[...new Set(v)].sort((a,b)=>a-b):null;
+  if(!Number.isSafeInteger(v?.at)||v.at<=0||v.at>8640000000000000||!Number.isFinite(v.fee)||v.fee<0||v.fee>100||
+     !Array.isArray(v.rows)||v.rows.length>3000||!v.rows.every(r=>Array.isArray(r)&&r.length===3&&itemId(r[0])&&
+       Number.isSafeInteger(r[1])&&r[1]>0&&[0,1,2,3].includes(r[2])))return null;
+  return {at:v.at,fee:v.fee,rows:v.rows};
+ }
+ function saveCalc(id,raw){
+  const v=calcValue(id,raw);
+  if(!v||JSON.stringify(v).length>60000)return false;
+  if(records.get(id)?.data.body!==JSON.stringify(v))write(id,v);
+  return true;
+ }
+ function publishStorage(stock,fee){
+  if(window.XianPrivate?.status().role!=='pc'||!stock)return;
+  // Combine identical stacks. No slot numbers, serials, character IDs or raw game data.
+  const groups=new Map();
+  for(const {Container,Item,Amount,Blocked} of stock.Rows){
+   const flags=(Container===2?1:0)|(Blocked?2:0),key=Item*4+flags;
+   const row=groups.get(key)||[Item,0,flags];
+   row[1]+=Amount;groups.set(key,row);
+  }
+  const rows=[...groups.values()].sort((a,b)=>a[0]-b[0]||a[2]-b[2]);
+  const prev=read(calcIds.stock);
+  if(prev&&prev.fee===fee&&JSON.stringify(prev.rows)===JSON.stringify(rows))return true;
+  return saveCalc(calcIds.stock,{at:stock.At,fee,rows});
+ }
+ function calculator(){
+  const s=read(calcIds.stock);
+  return {fee:s?.fee,excluded:preference(calcIds.excluded),automatic:preference(calcIds.automatic)?.enabled,
+   stock:s?{At:s.at,Rows:s.rows.map(([Item,Amount,flags])=>({Container:flags&1?2:15,Item,Amount,Blocked:!!(flags&2)}))}:null};
+ }
+ function changeCalculator(name,value){
+  const status=window.XianPrivate?.status();
+  if(status?.role!=='pc'&&!(status?.role==='phone'&&status.available&&records.has(calcIds[name])))return false;
+  if(!['automatic','excluded'].includes(name))return false;
+  const id=calcIds[name],mine=status.role==='pc'?id:id+'_phone';
+  const next=calcValue(mine,name==='automatic'?{enabled:value}:value);
+  if(!next)return false;
+  if(JSON.stringify(next)!==JSON.stringify(preference(id))){
+   const other=records.get(mine===id?id+'_phone':id);
+   write(mine,next,other?.updatedAt||0);
+  }
+  return true;
+ }
  // Only the main account's validated collection reaches the private roster.
  function petSnapshot(value){
   if(!Number.isSafeInteger(value?.at)||value.at<=0||value.at>8640000000000000||!Array.isArray(value.entries)||!value.entries.length||value.entries.length>1024)return;
@@ -5016,6 +5071,7 @@ window.XianContent=(()=>{
  function decode(item){
   try{
    const value=JSON.parse(item.data.body);
+   if(calcRecord(item.id))return calcValue(item.id,value);
    if(item.id===profileId&&Array.isArray(value?.order))return rosterSnapshot(value);
    if(item.id===ticketsId&&value&&typeof value==='object'&&!Array.isArray(value))return ticketPhotos(value);
    if(item.id===libraryId&&Array.isArray(value))return [...new Set(value.filter(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)))].slice(0,120);
@@ -5036,7 +5092,7 @@ window.XianContent=(()=>{
  }
  function make(id,value,updatedAt){
   const html=id===libraryId?value.map(image=>'<img data-note-image="'+image+'">').join(''):(id===guideId||id===ticketsId)?Object.values(value).filter(v=>v.image).map(v=>'<img data-note-image="'+v.image+'">').join(''):'';
-  return {id,updatedAt,data:{title:id===ticketsId?'Home card pictures':id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
+  return {id,updatedAt,data:{title:calcRecord(id)?'Calculator':id===ticketsId?'Home card pictures':id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
  }
  function receive(items,removed){
   const next=new Map(records);
@@ -5044,6 +5100,7 @@ window.XianContent=(()=>{
   for(const row of items){
    const value=decode(row);
    if(!value||!Number.isSafeInteger(row.updatedAt))continue;
+   if(calcRecord(row.id)&&next.get(row.id)?.updatedAt>=row.updatedAt)continue;
    if(row.id===ticketsId&&next.get(ticketsId)?.updatedAt>=row.updatedAt)continue;
    if(row.id===profileId&&next.has(profileId)){
     if(next.get(profileId).updatedAt>row.updatedAt)continue;
@@ -5055,7 +5112,9 @@ window.XianContent=(()=>{
   const profile=records.get(profileId)!==next.get(profileId),library=records.get(libraryId)!==next.get(libraryId);
   const oldTickets=records.get(ticketsId),ticketsChanged=oldTickets!==next.get(ticketsId);
   const changed=records.get(guideId)!==next.get(guideId);
+  const calcChanged=calcKeys.some(id=>records.get(id)!==next.get(id));
   records.clear();for(const [id,item] of next)records.set(id,item);
+  if(calcChanged)window.dispatchEvent(new Event('xian-calculator'));
   if(profile)window.dispatchEvent(new Event('xian-private-roster'));
   if(ticketsChanged){
    window.dispatchEvent(new Event('xian-ticket-photos'));
@@ -5066,8 +5125,8 @@ window.XianContent=(()=>{
  }
  try{const saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved)&&saved.length)receive(saved,[])}catch{}
  const read=id=>records.has(id)?JSON.parse(records.get(id).data.body):null;
- function write(id,value){
-  const row=make(id,value,Math.max(Date.now(),(records.get(id)?.updatedAt||0)+1));
+ function write(id,value,after=0){
+  const row=make(id,value,Math.max(Date.now(),after+1,(records.get(id)?.updatedAt||0)+1));
   if(new Blob([JSON.stringify(row)]).size>500000)throw Error('Too much text to sync. Shorten it or reset an older change.');
   receive([row],[]);window.XianPrivate?.changed('notes',200);
  }
@@ -5083,6 +5142,7 @@ window.XianContent=(()=>{
   if(data?.type==='phone-pets')publishPets(data);
  });
  return {
+  calculator,publishStorage,changeCalculator,
   hydrate(img){return noteImages.show(img)},
   storePhoto:blob=>noteImages.put(blob),
   release(id){noteImages.discard({html:'<img data-note-image="'+id+'">'},state).catch(()=>{})},
@@ -5121,7 +5181,7 @@ window.XianContent=(()=>{
    if(signature(next)!==signature(old))write(profileId,next);
   },
   accept(items,removed){
-   const meta=id=>id===orderId||id===guideId||id===profileId||id===libraryId||id===ticketsId;
+   const meta=id=>calcRecord(id)||id===orderId||id===guideId||id===profileId||id===libraryId||id===ticketsId;
    const incoming=items.filter(r=>meta(r.id)),deleted=removed.filter(meta);
    if(incoming.length||deleted.length)receive(incoming,deleted);
    return items.filter(r=>!meta(r.id));
@@ -5646,6 +5706,10 @@ window.XianFarmCatalog = (() => {
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
  let model={history:[],days:[]},catalog=null,refreshError=false,refreshing=false;
  const widgets=new Map();
+ const phone=bridge===window.XianFarmBridge,content=window.XianContent;
+ let selection='current',seenActive,seenAutomatic=false,initialized=false,settingError=false;
+ let preferences=content?.calculator?.()||{};
+ function selectRound(key){selection=key;renderAll()}
  function renderAll(){
   for(const [node,render] of widgets)if(node.isConnected)render();else widgets.delete(node);
  }
@@ -5658,7 +5722,23 @@ window.XianFarmCatalog = (() => {
  const playText=el('span','Start round');
  play.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path/></svg>';
  play.append(playText);
- heading.append(el('h3','Farm sessions'),status);buttons.append(play,finish,reopen);header.append(heading,buttons);
+ const settings=action('','btn farm-settings'),panel=el('div',null,'farm-settings-panel');
+ settings.setAttribute('aria-label','Farm settings');settings.title='Farm settings';settings.setAttribute('aria-expanded','false');
+ settings.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>';
+ panel.hidden=true;
+ const copy=el('div'),automatic=action('','farm-auto');
+ automatic.setAttribute('role','switch');automatic.setAttribute('aria-label','Automatic detection');
+ copy.append(el('strong','Automatic detection'),el('small','Count successful gathers per character until daily reset, even outside a round. Companion must be running.'));
+ panel.append(copy,automatic);
+ settings.onclick=()=>{panel.hidden=!panel.hidden;settings.setAttribute('aria-expanded',String(!panel.hidden))};
+ const hint=copy.querySelector('small'),description=hint.textContent;
+ automatic.onclick=()=>{
+  const enabled=!(preferences.automatic??model.automatic);
+  try{settingError=!content?.changeCalculator('automatic',enabled)}catch{settingError=true}
+  if(settingError&&!phone)bridge.postMessage({action:'farm-session',command:'automatic',enabled});
+  renderAll();
+ };
+ heading.append(el('h3','Farm sessions'),status);buttons.append(play,finish,reopen,settings);header.append(heading,buttons);
  const view=el('select'),compared=el('select'),historyList=el('select');
  function picker(label,select){
   select.addEventListener('pointerdown',()=>select.dataset.pointerFocus='true');
@@ -5681,8 +5761,8 @@ window.XianFarmCatalog = (() => {
  compare.append(el('summary','Compare rounds'),picker('Compare with',compared),compareBody);
  const history=el('details',null,'farm-history'),historyTitle=el('summary','Round history');
  history.append(historyTitle,picker('Saved rounds',historyList));
- card.append(header,bar,stats,table,note,history,compare);
- let selection='current',optionKey='',seenActive=model.active?.id;
+ card.append(header,panel,bar,stats,table,note,history,compare);
+ let optionKey='';
  const fmt=n=>Math.floor(n).toLocaleString('en-US');
  const stamp=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
  function duration(ms){
@@ -5691,7 +5771,7 @@ window.XianFarmCatalog = (() => {
  }
  function label(r){
   const date=new Date(r.start),today=new Date();
-  const day=date.toDateString()===today.toDateString()?'Today':date.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  const day=serverDayKey(date)===serverDayKey(today)?'Today':date.toLocaleDateString(undefined,{month:'short',day:'numeric'});
   const time=date.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   return day+' '+time+' · '+r.character+(model.worlds?.[r.world]?' · '+model.worlds[r.world]:'');
  }
@@ -5707,11 +5787,10 @@ window.XianFarmCatalog = (() => {
   finally{refreshing=false;renderAll()}
  };
  function getToday(owner,now){
-  const local=new Date(now),start=local.setHours(0,0,0,0);
-  const key=[local.getFullYear(),String(local.getMonth()+1).padStart(2,'0'),String(local.getDate()).padStart(2,'0')].join('-');
+  const start=nextDailyReset(now)-86400000,key=serverDayKey(new Date(now));
   const d=model.days?.find(d=>d.date===key&&d.character===owner),a=model.active;
   const running=a?.character===owner&&!a.paused?Math.max(0,now-Math.max(start,a.end)):0;
-  return {ms:(d?.timeMs||0)+running,gathers:d?.gathers||0,items:d?.items||{}};
+  return {ms:(d?.timeMs||0)+running,gathers:d?.gathers||0,items:d?.items||{},untimed:!!d?.automaticGathers};
  }
  function roundTotals(r,now){return {items:r.items,gathers:r.gathers,ms:Math.max(0,(r===model.active&&!r.paused?now:r.end)-r.start-(r.pausedMs||0))}}
  function valueStock(stock,quotes,fee){
@@ -5760,7 +5839,7 @@ window.XianFarmCatalog = (() => {
   const t=makeTable(['Material',view.value==='today'?'Today':'Selected','Comparison']),b=t.createTBody();
   function line(label,a,c){const r=b.insertRow();r.append(el('th',label),el('td',a),el('td',c))}
   line('Net Kinah',amount(base,base.net),amount(other,other.net));
-  line('Active time',duration(base.ms),duration(other.ms));line('Successful gathers',fmt(base.gathers),fmt(other.gathers));
+  line('Active time',base.untimed?'—':duration(base.ms),duration(other.ms));line('Successful gathers',fmt(base.gathers),fmt(other.gathers));
   for(const name of [...new Set([...base.rows.keys(),...other.rows.keys()])].sort())
    line(name,fmt(base.rows.get(name)?.count||0),fmt(other.rows.get(name)?.count||0));
   compareBody.replaceChildren(t);
@@ -5768,12 +5847,16 @@ window.XianFarmCatalog = (() => {
  function render(){
   const active=model.active,rounds=active?[active,...model.history]:model.history;
   const owner=model.character||active?.character||rounds[0]?.character||'XIAN';
-  if(seenActive!==active?.id){selection='current';seenActive=active?.id}
+  const pending=phone&&typeof preferences.automatic==='boolean'&&preferences.automatic!==model.automatic;
+  automatic.disabled=phone&&(!model.guard||preferences.automatic===undefined);
+  automatic.setAttribute('aria-checked',String(!!(preferences.automatic??model.automatic)));
+  hint.textContent=settingError?'Could not sync this setting.':phone&&preferences.automatic===undefined?'Update XIAN Companion on your PC to use detection.':pending?'Waiting for the PC to apply your change…':description;
   playText.textContent=!active?'Start round':active.paused?'Resume':'Pause';
   play.querySelector('path').setAttribute('d',active&&!active.paused?'M4 3.5h2.75v9H4zm5.25 0H12v9H9.25z':'M4.5 2.8a.6.6 0 0 1 .91-.51l7.5 4.7a.62.62 0 0 1 0 1.04l-7.5 4.7a.6.6 0 0 1-.91-.51z');
   play.disabled=active?(active.paused&&active.character!==model.character):!model.character;
   play.dataset.recording=String(!!active&&!active.paused);finish.hidden=!active;
   status.textContent=active?(active.paused?'Paused':'Recording')+' · '+label(active):model.character?'Ready to start · '+owner:'Waiting for character';
+  if(model.automatic)status.textContent=(active?status.textContent+' · ':model.character?owner+' · ':'Waiting for character · ')+'Auto on';
   refresh.disabled=refreshing;refresh.setAttribute('aria-busy',String(refreshing));
   const selectedHistory=model.history.find(r=>r.id===selection);
   if(selection!=='current'&&selection!=='today'&&!selectedHistory)selection='current';
@@ -5783,7 +5866,7 @@ window.XianFarmCatalog = (() => {
   reopen.dataset.round=restorable?.id||'';
   reopen.textContent=selectedHistory?'Resume this round':'Resume last round';
   reopen.title=restorable?'Resume '+label(restorable):'';
-  const key=JSON.stringify([owner,active?.id,selection,new Date().toDateString(),rounds.map(r=>r.id)]);
+  const key=JSON.stringify([owner,active?.id,selection,serverDayKey(),rounds.map(r=>r.id)]);
   if(key!==optionKey){
    optionKey=key;const other=compared.value;
    view.replaceChildren(new Option(active?'Current · '+label(active):'New round','current'),new Option('Day total · '+owner,'today'));
@@ -5802,11 +5885,15 @@ window.XianFarmCatalog = (() => {
    compare.hidden=!alternatives.length || selection==='current'&&!active;
   }
   if(!catalog)return;
-  const now=Date.now(),fee=Math.min(100,Math.max(0,Number(state.marketFee??10)));
+  const now=Date.now(),fee=Math.min(100,Math.max(0,Number((phone?preferences.fee:null)??state.marketFee??10)));
   const quotes=new Map((state.bakarmaQuotes?.items||[]).map(q=>[q.name.toLowerCase(),q.price]));
   const selected=selection==='current'?active:selectedHistory;
   const data=valueStock(selected?roundTotals(selected,now):selection==='today'?getToday(owner,now):{ms:0,gathers:0,items:{}},quotes,fee);
-  const values=[amount(data,data.net),duration(data.ms),fmt(data.gathers),data.ms?amount(data,data.net*3600000/data.ms):'—'];
+  const daily=selection==='today'&&(model.automatic||data.untimed);
+  metrics[1].caption.textContent=daily?'Materials':'Active time';
+  metrics[3].caption.textContent=daily?'Daily reset':'Kinah per hour';
+  const values=[amount(data,data.net),daily?fmt(Object.values(data.items).reduce((a,b)=>a+b,0)):duration(data.ms),fmt(data.gathers),
+   daily?new Date(nextDailyReset(now)).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):data.ms?amount(data,data.net*3600000/data.ms):'—'];
   metrics.forEach((m,i)=>m.value.textContent=values[i]);
   mainTable(data,fee);
   const prices=state.bakarmaQuotes;
@@ -5816,25 +5903,291 @@ window.XianFarmCatalog = (() => {
   const other=rounds.find(r=>r.id===compared.value);
   if(compare.open&&other)comparison(data,valueStock(roundTotals(other,now),quotes,fee));else compareBody.replaceChildren();
  }
- view.onchange=()=>{selection=view.value;render()};
- historyList.onchange=()=>{if(historyList.value){selection=historyList.value;render()}};
+ view.onchange=()=>selectRound(view.value);
+ historyList.onchange=()=>{if(historyList.value)selectRound(historyList.value)};
  compared.onchange=render;compare.ontoggle=render;
  widgets.set(card,render);render();
  }
  const source=el('article',null,'card');
  market.querySelector('.market-scope').after(source);mount(source);
- window.XianFarmHome={source,mount};
- bridge.addEventListener('message',e=>{if(e.data?.type==='farm-session'&&Array.isArray(e.data.history)){model=e.data;renderAll()}});
+ const calculator=document.getElementById('progress');
+ if(calculator){
+  const row=el('div'),mirror=el('article',null,'card');
+  row.dataset.rowKey=row.dataset.layoutKey='progress-farm';row.dataset.editorRowTitle='Farm sessions';
+  mirror.dataset.editKey='progress-farm-sessions';row.append(mirror);calculator.append(row);mount(mirror);
+ }
+ window.XianFarmHome={source,mount,mirror:calculator?.querySelector('.farm-card')};
+ function applyPreference(){
+  const enabled=preferences.automatic;
+  if(!phone&&initialized&&typeof enabled==='boolean'&&enabled!==!!model.automatic)
+   bridge.postMessage({action:'farm-session',command:'automatic',enabled});
+ }
+ window.addEventListener('xian-calculator',()=>{
+  const old=preferences;preferences=content?.calculator()||{};
+  if(old.automatic!==preferences.automatic)applyPreference();
+  if(old.automatic!==preferences.automatic||old.fee!==preferences.fee)renderAll();
+ });
+ bridge.addEventListener('message',e=>{if(e.data?.type==='farm-session'&&Array.isArray(e.data.history)){
+  model=e.data;
+  if(phone){
+   // Older journals label today's totals by local date. Use the actual reset day.
+   const day=model.serverDay||serverDayKey();
+   model={...model,days:(model.days||[]).map(d=>({...d,date:day})),automatic:model.automatic??preferences.automatic};
+  }else if(!initialized){
+   initialized=true;
+   if(preferences.automatic===undefined){
+    try{content?.changeCalculator('automatic',!!model.automatic)}catch{settingError=true}
+   }else applyPreference();
+  }
+  if(seenActive!==model.active?.id||seenAutomatic!==!!model.automatic){
+   selection=model.automatic&&(!model.active||!seenAutomatic)?'today':'current';
+   seenActive=model.active?.id;seenAutomatic=!!model.automatic;
+  }
+  renderAll();
+ }});
  window.addEventListener('xian-market-prices',()=>{refreshError=false;renderAll()});
  document.getElementById('marketFee')?.addEventListener('change',renderAll);
- let lastDay=new Date().toDateString();
+ let lastDay=serverDayKey();
  setInterval(()=>{if(!document.hidden){
-  const day=new Date().toDateString();if((model.active&&!model.active.paused)||day!==lastDay)
-   for(const [node,render] of widgets)if(node.offsetWidth)render();
+  const day=serverDayKey();if(day!==lastDay)renderAll();
+  else if(model.active&&!model.active.paused)for(const [node,render] of widgets)if(node.offsetWidth)render();
   lastDay=day;
  }},5000);
  window.XianFarmCatalog().then(c=>{catalog=c;renderAll()}).catch(()=>{for(const node of widgets.keys())node.querySelector('.farm-price-note').textContent='Material catalogue unavailable.'});
  bridge.postMessage({action:'farm-session',command:'read'});
+})();
+
+// Calculator only. Join local stock to a server-wide price sheet, never send inventory to the market.
+(()=>{
+ 'use strict';
+ const addedNames={503700115:'Grilled Turkey (Bound)',503700116:'Wrath Materials Selection Chest (Bound)',503700117:'Light in Shadow Weapon Skin (Bound)',503700118:'Winterdusk Frostbloom Weapon Skin (Bound)',503700119:'Odyle Energy (Bound)',503700120:'Small Odyle Energy (Bound)'};
+ const sources={character:[15],server:[2],both:[15,2]};
+ const positive=n=>Number.isSafeInteger(n)&&n>0;
+ function valid(reading){
+  return positive(reading?.At)&&Array.isArray(reading.Rows)&&reading.Rows.length<=8192&&
+   reading.Rows.every(x=>x&&[15,2].includes(x.Container)&&positive(x.Item)&&positive(x.Amount)&&typeof x.Blocked==='boolean');
+ }
+ function quotes(feed,now){
+  if(!Array.isArray(feed?.items)||!positive(feed.total)||feed.total!==feed.items.length)throw Error('Incomplete price sheet');
+  const prices=new Map();
+  for(const item of feed.items){
+   if(!positive(item?.item_key)||!item.name||typeof item.name!=='string')continue;
+   const at=Date.parse(item.captured_at);
+   const live=item.listed===true&&positive(item.price)&&positive(item.listings)&&at<=now+300000&&at>=now-86400000;
+   prices.set(item.item_key,{name:item.name,price:live?item.price:null,at});
+  }
+  return prices;
+ }
+ function value(reading,source,prices,names,fee,excluded=new Set()){
+  if(!valid(reading)||!Object.hasOwn(sources,source))return null;
+  const matched=new Map(),rest=[];
+  let cash=0;
+  for(const row of reading.Rows){
+   if(!sources[source].includes(row.Container))continue;
+   if(row.Item===930100031){cash+=row.Amount;continue}
+   const q=prices.get(row.Item),label=names[row.Item]?.name||addedNames[row.Item]||q?.name;
+   const name=label||'Item #'+row.Item;
+   const blocked=row.Blocked||/\(bound\)/i.test(name)||/\(bound\)/i.test(q?.name||'');
+   const reason=blocked?'Restricted':!q?'Unverified':!q.price?'No current listing':'';
+   if(reason){rest.push({id:row.Item,name,qty:row.Amount,reason});continue}
+   const qty=(matched.get(row.Item)?.qty||0)+row.Amount;
+   const total=qty*q.price;
+   if(!Number.isSafeInteger(total))return null;
+   matched.set(row.Item,{id:row.Item,name:q.name,qty,price:q.price,total,at:q.at,excluded:excluded.has(row.Item)});
+  }
+  const rows=[...matched.values()],included=rows.filter(r=>!r.excluded),gross=included.reduce((sum,r)=>sum+r.total,0);
+  if(!Number.isSafeInteger(gross))return null;
+  return {rows,rest,cash,gross,count:included.length,net:Math.floor(gross*(100-fee)/100)};
+ }
+ function sorted(rows,sort,dir){
+  return [...rows].sort((a,b)=>dir*(sort==='name'?a.name.localeCompare(b.name):a[sort]-b[sort])||a.name.localeCompare(b.name));
+ }
+ if(typeof module==='object'&&module.exports){module.exports={valid,quotes,value,sorted};return}
+ const bridge=window.chrome?.webview,progress=document.getElementById('progress');
+ const phone=!!window.XianFarmBridge,content=window.XianContent;
+ if(!progress||(!bridge&&!phone))return;
+ const key='xian.storage.xian.11316.v1',priceKey='xian.storage.asks.11316.v1';
+ const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+ let stock=load(key),sheet=load(priceKey),names={},extras={},grades={},busy=false,error=false,fresh=false,storageError=false;
+ const exclusionKey=key+'.excluded',savedExclusions=load(exclusionKey);
+ const excluded=new Set(Array.isArray(savedExclusions)?savedExclusions.filter(positive):[]);
+ let selectionError=false,syncError=false,pcFee,canEdit=!phone;
+ const feeValue=()=>phone&&Number.isFinite(pcFee)?pcFee:Number.isFinite(state.marketFee)?Math.min(100,Math.max(0,state.marketFee)):10;
+ function pushStock(){
+  try{syncError=content?.publishStorage(stock,feeValue())===false}catch{syncError=true}
+ }
+ function receiveCalculator(){
+  const linked=!phone||window.XianPrivate?.status().available;
+  const shared=linked?content?.calculator():null;
+  if(phone){stock=shared?.stock||null;pcFee=shared?.fee;canEdit=!!shared?.excluded}
+  if(shared?.excluded){
+   excluded.clear();for(const id of shared.excluded)excluded.add(id);
+   if(!phone)try{localStorage.setItem(exclusionKey,JSON.stringify([...excluded]))}catch{selectionError=true}
+  }else if(phone)excluded.clear();
+  render();
+ }
+ if(!valid(stock))stock=null;
+ const wrap=document.createElement('div');
+ wrap.dataset.rowKey=wrap.dataset.layoutKey='progress-storage';wrap.dataset.editorRowTitle='Storage value';
+ wrap.innerHTML=`<article class="card sv-card" data-edit-key="storage-value" aria-label="Storage value">
+   <div class="sv-head"><h3>Storage value</h3>
+    <div class="sv-actions"><select aria-label="Storage source"><option value="character">Character storage</option><option value="server">Server storage</option><option value="both">Both storages</option></select>
+    <button class="btn sv-refresh" type="button" title="Refresh Bakarma prices"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-14-4M4 13a8 8 0 0 0 14 4"/></svg>Refresh prices</button></div>
+   </div>
+   <div class="sv-metrics"><div><span>Gross value</span><strong class="sv-kinah"></strong></div><div><span>After 10% fee</span><strong class="sv-kinah"></strong></div><div><span>Priced items</span><strong></strong></div></div>
+   <div class="sv-cash" hidden></div>
+   <div class="sv-info" role="status"></div>
+   <div class="sv-scroll"><table aria-label="Market value of stored items"><thead><tr></tr></thead><tbody></tbody></table></div>
+   <div class="sv-empty" role="status"></div>
+   <details><summary></summary><div class="sv-skipped"></div></details>
+   <small>Based on active asking prices for matching item IDs. Excludes restricted items and unverified prices. Actual sales can differ.</small>
+ </article>`;
+ progress.append(wrap);
+ const find=s=>wrap.querySelector(s),source=find('select'),refresh=find('.sv-refresh'),body=find('tbody'),skipped=find('.sv-skipped');
+ const svg=path=>'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+ const eye=svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>');
+ const eyeOff=svg('<path d="M3 3l18 18M9.8 5.2A10 10 0 0 1 12 5c6.5 0 10 7 10 7a19 19 0 0 1-3 4M6.1 6.1A19 19 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 4.7-1.2M10 10a3 3 0 0 0 4 4"/>');
+ const chevrons=svg('<path d="m6 9 6-6 6 6"/><path d="m6 15 6 6 6-6"/>');
+ function itemLabel(parent,row){
+  const label=add(parent,'span','');label.className='sv-item';
+  const picture=add(label,'i','');picture.className='sv-picture';picture.setAttribute('aria-hidden','true');
+  const grade=grades[row.id];
+  if(grade)picture.dataset.rarity=grade;
+  const src=names[row.id]?.image;
+  if(phone&&extras[row.id]){
+   const tile=add(picture,'span','');
+   tile.className='sv-tile';tile.style.backgroundPosition=extras[row.id];
+  }else if(!phone&&(src||extras[row.id])){
+   const img=add(picture,'img','');img.alt='';img.loading='lazy';img.width=26;img.height=26;
+   img.onerror=()=>img.remove();
+   img.src=src||'assets/storage/'+extras[row.id];
+  }else if(/\bchest\b/i.test(row.name)){
+   picture.innerHTML=svg('<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 11h7m4 0h7M7 5v15M17 5v15"/><rect x="10" y="10" width="4" height="4" rx="1"/>');
+  }
+  add(label,'span',row.name).className='sv-label';
+ }
+ function toggle(row){
+  if(excluded.has(row.id))excluded.delete(row.id);else excluded.add(row.id);
+  try{
+   if(!phone)localStorage.setItem(exclusionKey,JSON.stringify([...excluded]));
+   selectionError=content?.changeCalculator('excluded',[...excluded])===false;
+  }catch{selectionError=true}
+  render();
+  find('[data-toggle-item="'+row.id+'"]')?.focus({preventScroll:true});
+ }
+ const columns=phone?{name:'Item',qty:'Qty',price:'Unit price',total:'Total'}:{name:'Item',qty:'Quantity',price:'Unit price',total:'Total Kinah'};
+ let sort='total',dir=-1;
+ const fmt=n=>n.toLocaleString('en-US'),date=n=>new Date(n).toLocaleString('nl-BE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+ function add(parent,tag,text){const node=document.createElement(tag);node.textContent=text;parent.append(node);return node}
+ for(const [id,title] of Object.entries(columns)){
+  const th=add(find('thead tr'),'th','');th.scope='col';
+  const button=add(th,'button',title);button.type='button';button.dataset.sort=id;button.insertAdjacentHTML('beforeend',chevrons);
+  button.onclick=()=>{dir=id===sort?-dir:id==='name'?1:-1;sort=id;render()};
+ }
+ function render(){
+  const fee=feeValue();
+  let prices=null;
+  try{prices=quotes(sheet,Date.now())}catch{}
+  const calc=prices&&value(stock,source.value,prices,names,fee,excluded);
+  const rows=calc?.rows||[],rest=calc?.rest||[],hasPrices=rows.length>0;
+  const [gross,net,count]=wrap.querySelectorAll('.sv-metrics strong');
+  net.previousElementSibling.textContent='After '+fee+'% fee';
+  gross.textContent=hasPrices?fmt(calc.gross):'—';net.textContent=hasPrices?fmt(calc.net):'—';
+  count.textContent=calc?(calc.count===rows.length?fmt(calc.count):fmt(calc.count)+' / '+fmt(rows.length)):'—';
+  const cash=find('.sv-cash');
+  cash.hidden=!calc?.cash;
+  cash.textContent=cash.hidden?'':'Stored Kinah '+fmt(calc.cash)+(hasPrices?'   ·   Including estimated net sale '+fmt(calc.cash+calc.net):'');
+  const last=hasPrices?Math.min(...rows.map(r=>r.at)):null;
+  find('.sv-info').textContent=[stock?(fresh?'Storage ':'Saved storage ')+date(stock.At):'',
+   last?'Prices '+date(last):'',busy?'Refreshing prices…':error?'Market unavailable'+(prices?' · using saved prices':''):'',
+   syncError?'Could not share storage with phone':'',selectionError?'Could not save item selection on disk':'',storageError?'Could not save this reading on disk':''].filter(Boolean).join('   ·   ');
+  refresh.disabled=busy;
+  for(const b of wrap.querySelectorAll('thead button')){
+   const active=b.dataset.sort===sort;
+   b.parentNode.setAttribute('aria-sort',active?(dir>0?'ascending':'descending'):'none');
+  }
+  body.replaceChildren();
+  for(const row of sorted(rows,sort,dir)){
+   const tr=add(body,'tr','');
+   tr.classList.toggle('sv-excluded',row.excluded);
+   itemLabel(add(tr,'td',''),row);
+   add(tr,'td',fmt(row.qty));add(tr,'td',fmt(row.price));
+   const last=add(tr,'td',''),amount=add(last,'span',fmt(row.total));
+   amount.className='sv-amount';
+   const button=add(last,'button','');button.type='button';button.dataset.toggleItem=row.id;
+   button.disabled=!canEdit;
+   button.title=(row.excluded?'Include ':'Exclude ')+row.name+(row.excluded?' in totals':' from totals');
+   button.setAttribute('aria-label',button.title);
+   button.innerHTML=row.excluded?eyeOff:eye;
+   button.onclick=()=>toggle(row);
+  }
+  find('.sv-scroll').hidden=!hasPrices;
+  find('.sv-empty').hidden=hasPrices;
+  find('.sv-empty').textContent=hasPrices?'':!stock&&phone?(window.XianPrivate?.status().available?'Waiting for storage from XIAN Companion. Open XIAN on your updated PC.':'Pair your PC in Settings to see saved storage.'):!stock?'Waiting for a full XIAN storage reading. Enter XIAN from character selection with Companion running.':
+   !prices?'Waiting for Bakarma prices.':!calc?'Check the storage reading.':rest.length||calc.cash?'No verified listings for these items.':'No items recorded in this storage.';
+  find('details').hidden=!rest.length;
+  find('summary').textContent='Not included ('+rest.length+')';
+  skipped.replaceChildren();
+  for(const r of rest){
+   const line=add(skipped,'div','');itemLabel(line,r);add(line,'b','× '+fmt(r.qty));add(line,'span',r.reason);
+  }
+ }
+ const saved=localStorage.getItem(key+'.source');
+ if(Object.hasOwn(sources,saved))source.value=saved;
+ source.onchange=()=>{render();try{localStorage.setItem(key+'.source',source.value)}catch{}};
+ if(phone){
+  source.hidden=true;
+  const tabs=add(find('.sv-head'),'div','');tabs.className='sv-tabs';
+  const draw=()=>{for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.value===source.value))};
+  for(const option of source.options){
+   const b=add(tabs,'button',option.text.replace(/ storages?$/,''));b.type='button';b.value=option.value;
+   b.onclick=()=>{source.value=b.value;source.onchange();draw()};
+  }
+  draw();
+ }
+ let checked=0;
+ async function update(force=false){
+  if(busy||!force&&(document.hidden||location.hash!=='#progress'||Date.now()-checked<300000))return;
+  busy=true;checked=Date.now();render();
+  try{
+   let data;
+   for(let offset=0;offset<10000;offset+=1000){
+    const res=await fetch('market-api.php?worldFeed=storage&offset='+offset,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+    if(!res.ok)throw Error();
+    const page=await res.json();
+    if(!Array.isArray(page.items)||page.offset!==offset||!positive(page.total)||page.total>10000)throw Error();
+    if(!data)data=page;
+    else if(page.total===data.total)data.items.push(...page.items);
+    else throw Error();
+    if(data.items.length>=data.total)break;
+    if(page.items.length!==1000)throw Error();
+   }
+   if(!quotes(data,Date.now()).size||new Set(data.items.map(i=>i.item_key)).size!==data.total)throw Error();
+   sheet={total:data.total,items:data.items.map(({item_key,name,listed,listings,price,captured_at})=>({item_key,name,listed,listings,price,captured_at}))};
+   error=false;try{localStorage.setItem(priceKey,JSON.stringify(sheet))}catch{}
+  }catch{error=true}finally{busy=false;render()}
+ }
+ refresh.onclick=()=>update(true);
+ if(!phone&&content){
+  if(!content.calculator().excluded)try{content.changeCalculator('excluded',[...excluded])}catch{selectionError=true}
+  pushStock();
+  document.getElementById('marketFee')?.addEventListener('change',()=>{pushStock();render()});
+ }
+ window.addEventListener('xian-calculator',receiveCalculator);
+ if(!phone)bridge.addEventListener('message',({data})=>{
+  if(!['checklist','hidden-cubes'].includes(data?.type))return;
+  if(!data.main||!valid(data.storage)){if(fresh){fresh=false;render()}return}
+  if(stock&&data.storage.At<=stock.At)return;
+  stock=data.storage;fresh=true;pushStock();
+  try{localStorage.setItem(key,JSON.stringify(stock));storageError=false}catch{storageError=true}
+  render();
+ });
+ fetch('storage-icons.json').then(r=>r.json()).then(data=>{extras=data.icons;grades=data.grades;if(phone)wrap.style.setProperty('--sv-sheet',data.side*100+'%');render()}).catch(()=>{});
+ fetch('storage-items.json').then(r=>r.json()).then(data=>{names=data.items||{};render()}).catch(()=>{});
+ window.addEventListener('hashchange',()=>update());
+ document.addEventListener('visibilitychange',()=>update());
+ setInterval(()=>update(),30000);
+ receiveCalculator();update();
 })();
 
 window.XianSupply = (() => {
@@ -6726,7 +7079,7 @@ window.addEventListener('pagehide',()=>save());
  setInterval(syncBossFeed,60*1000);
 })();
 </script>
-<link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="phone-layout.css"><script src="photo-library.js" defer></script><script src="mobile.js" defer></script><script src="banner-slides.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-market.js" defer></script><script src="mobile-private.js" defer></script><script src="mobile-layout.js" defer></script><script src="mobile-media.js" defer></script><script src="mobile-polish.js" defer></script><script src="pull-refresh.js" defer></script>
+<link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="phone-layout.css"><link rel="stylesheet" href="storage.css"><script src="photo-library.js" defer></script><script src="mobile.js" defer></script><script src="banner-slides.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-market.js" defer></script><script src="mobile-private.js" defer></script><script src="mobile-layout.js" defer></script><script src="mobile-media.js" defer></script><script src="mobile-polish.js" defer></script><script src="pull-refresh.js" defer></script>
 </body>
 </html>
 <style>
