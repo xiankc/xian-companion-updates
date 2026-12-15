@@ -171,6 +171,20 @@
   const extent=Math.min((w-36)/Math.max(4,x1-x0),(h-116)/Math.max(4,y1-y0));
   view={x:(x0+x1)/2,y:(y0+y1)/2,z:Math.max(.8,Math.min(14,100*extent/Math.min(w,h)))};redraw();
  }
+ // All pins share one material. Bake the scaled icon and its blur once, not per pin per frame.
+ const stamp=node('canvas'),brush=stamp.getContext('2d');
+ let stampedImage=null,stampedSize=0,stampedBlur=0;
+ function pinStamp(pin,dpr){
+  if(pref.dots||!pinImg?.naturalWidth)return null;
+  const pixels=Math.round(pin*dpr),blur=view.z>2?3:0;
+  if(stampedImage===pinImg&&stampedSize===pixels&&stampedBlur===blur)return stamp;
+  const pad=blur*2;
+  stamp.width=stamp.height=pixels+2*pad;
+  if(blur){brush.shadowColor='rgba(0,0,0,.7)';brush.shadowBlur=blur}
+  brush.drawImage(pinImg,pad,pad,pixels,pixels);
+  stampedImage=pinImg;stampedSize=pixels;stampedBlur=blur;
+  return stamp;
+ }
  // Paint only visible pins. Cache membership so panning never repeats polygon tests.
  function draw(){
   frame=0;const [w,h]=size(),dpr=Math.min(devicePixelRatio||1,2.5);if(!w||!h)return;
@@ -180,11 +194,18 @@
   const [ox,oy]=toScreen([0,0]),cols=world.columns||1,rows=world.rows||1,tw=100*s/cols,th=100*s/rows;
   art.forEach((im,i)=>{if(im.complete&&im.naturalWidth)ctx.drawImage(im,ox+(i%cols)*tw,oy+Math.floor(i/cols)*th,tw+.5,th+.5)});
   if(picked){ctx.save();ctx.lineWidth=2;ctx.strokeStyle='#4aa8ff';ctx.fillStyle='rgba(74,168,255,.08)';for(const ring of picked.region.polygons){ctx.beginPath();ring.forEach((p,i)=>{const [x,y]=toScreen(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.fill();ctx.stroke()}ctx.restore()}
-  const pin=Math.max(13,Math.min(32,10+view.z*2.7));
-  for(const p of points){const [x,y]=toScreen(p);if(x<-pin||y<-pin||x>w+pin||y>h+pin)continue;ctx.globalAlpha=!picked||picked.members.has(p)?1:.26;
-   if(pref.dots||!pinImg?.naturalWidth){ctx.beginPath();ctx.arc(x,y,Math.max(3.5,pin/5),0,Math.PI*2);ctx.fillStyle='#4aa8ff';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#0b1a2b';ctx.stroke()}
-   else{ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=view.z>2?3:0;ctx.drawImage(pinImg,x-pin/2,y-pin/2,pin,pin);ctx.shadowBlur=0}}
-  ctx.globalAlpha=1;
+  const pin=Math.max(13,Math.min(32,10+view.z*2.7)),icon=pinStamp(pin,dpr);
+  ctx.save();
+  if(icon)ctx.resetTransform();
+  else{ctx.fillStyle='#4aa8ff';ctx.lineWidth=1.5;ctx.strokeStyle='#0b1a2b'}
+  for(const p of points){
+   const x=ox+p[0]*s,y=oy+p[1]*s;
+   if(x<-pin||y<-pin||x>w+pin||y>h+pin)continue;
+   if(picked)ctx.globalAlpha=picked.members.has(p)?1:.26;
+   if(icon)ctx.drawImage(icon,Math.round(x*dpr-icon.width/2),Math.round(y*dpr-icon.height/2));
+   else{ctx.beginPath();ctx.arc(x,y,Math.max(3.5,pin/5),0,Math.PI*2);ctx.fill();ctx.stroke()}
+  }
+  ctx.restore();
   if(pref.labels){ctx.font='700 '+(view.z>3?12:11)+'px Inter,"Segoe UI",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
    const hot=new Set(areas.map(a=>a.region)),boxes=[],order=[...(picked?[picked.region]:[]),...areas.map(a=>a.region),...world.regions.filter(r=>!hot.has(r))];for(const r of new Set(order)){if(r.rank!==1||!r.label)continue;const lit=hot.has(r);if(!lit&&view.z<3.2)continue;const [x,y]=toScreen(r.label);if(x<-80||y<-20||x>w+80||y>h+20)continue;const t=r.name.toUpperCase();const tw=ctx.measureText(t).width/2+4,box=[x-tw,y-9,x+tw,y+9];
     // In a half-width map, omit labels that would be cut off at the edges.
