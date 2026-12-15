@@ -47,7 +47,7 @@ function buildBar(){
  tabs=readTabs().map(t=>{const p=pages.get(t.id)||builtIn.find(b=>b.id===t.id);return p?{id:t.id,label:t.label||shortLabel(p.name),icon:p.icon,match:matcher(t.id)}:null}).filter(Boolean);
  for(const t of tabs)t.button=tabButton(t.label,t.icon,()=>{closeSheet();go(t.id)});
  moreButton=tabButton('More','url("assets/menu/layers.svg")',()=>sheet.hidden?openSheet():closeSheet());
- if(typeof markActive==='function'&&sheet){markActive();if(typeof updateNewsBadges==='function')updateNewsBadges()}
+ markActive();updateNewsBadges();
 }
 document.body.append(bar);
 function markActive(){
@@ -88,7 +88,6 @@ function row(label,icon,onClick,extra){
  b.append(i,el('span','',label));if(extra)b.append(el('small','',extra));b.onclick=onClick;return b}
 const linkLabel=a=>a.hash==='#progress'?'Calculator':(a.querySelector('.app-menu-label')||[...a.children].find(c=>c.tagName==='SPAN'&&!c.classList.contains('nav-ico')&&!c.hidden)||a).textContent.trim();
 const linkIcon=a=>{if(a.hash==='#progress')return 'url("calculator.svg")';const ico=a.querySelector('.nav-ico');return ico?.style.getPropertyValue('--menu-icon')||ico?.querySelector('svg')?.cloneNode(true)||''};
-buildBar();swipeToClose(sheet,()=>closeSheet());
 // Pages in the More sheet, in the order the user chose in Edit menu (new pages go last).
 const MORE_ORDER_KEY='xian.mobile.more.order.v1';
 const readMoreOrder=()=>{try{const v=JSON.parse(localStorage.getItem(MORE_ORDER_KEY)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]}catch{return []}};
@@ -319,13 +318,13 @@ function swipeToClose(panel,close,handle=panel){
 // sidebar badge the shared page keeps up to date.
 const NEWS_ALERTS_KEY='xian.mobile.news.alerts';
 const newsAlertsOn=()=>localStorage.getItem(NEWS_ALERTS_KEY)==='on';
-var newsTest=0,newsSeen=null;
+let newsTest=0,newsSeen=null;
 function newsCount(){
  if(newsTest)return newsTest;
  const b=document.getElementById('newsNavBadge');if(!b||b.hidden)return 0;
  const t=b.textContent.trim();return t==='9+'?10:Number(t)||0;
 }
-const badgeText=n=>n>9?'9+':String(n);
+function badgeText(n){return n>9?'9+':String(n)}
 function setBadge(host,n){
  let b=host.querySelector(':scope>.mobile-badge');
  if(!n){b?.remove();return}
@@ -348,7 +347,6 @@ async function notifyNews(added,title,delay=0){
 }
 const newsBadgeSource=new MutationObserver(updateNewsBadges);
 function watchNewsBadge(){const b=document.getElementById('newsNavBadge');if(b&&!b.dataset.mobileWatched){b.dataset.mobileWatched='1';newsBadgeSource.observe(b,{attributes:true,childList:true,characterData:true,subtree:true})}updateNewsBadges()}
-setTimeout(watchNewsBadge,800);
 plugins.XianNews?.takePending?.().then(r=>{if(r?.page)go(r.page)}).catch(()=>{});
 document.addEventListener('resume',()=>plugins.XianNews?.takePending?.().then(r=>{if(r?.page)go(r.page)}).catch(()=>{}));
 if(newsAlertsOn())plugins.XianNews?.configure?.({enabled:true}).catch(()=>{});
@@ -378,7 +376,11 @@ plugins.App?.addListener?.('backButton',({canGoBack})=>{
 plugins.App?.addListener?.('resume',()=>checkForUpdate(false,'resume'));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForUpdate(false,'resume')});
 setInterval(()=>{if(!document.hidden)checkForUpdate(false,'timer')},10*60e3);
-markActive();
+// A saved unread count can be present on the very first render. Initialise the
+// menu, badge helpers and phone API before building tabs and watching the feed.
+buildBar();
+swipeToClose(sheet,closeSheet);
+watchNewsBadge();
 setTimeout(()=>checkForUpdate(false),2500);
 })();
 
