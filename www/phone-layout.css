@@ -134,6 +134,18 @@ html[data-mobile-app] .mobile-bsheet .xp-action{flex:none}
 html[data-mobile-app] #desktop-events .mobile-segment.phone-slide>button.active::after{border-radius:8px;box-shadow:inset 0 0 0 1px #385167;background:#202020}
 
 /* Keep the swipe inside the WebView, with a second target at the end of long pages. */
+/* Keep the stock thumbnail until the linked picture is decoded. */
+html[data-mobile-app] body .app main #overview .quick-track-card.phone-ticket-photo{background:#101318!important}
+html[data-mobile-app] body .app main #overview .quick-track-card.phone-ticket-photo>img{display:none!important}
+html[data-mobile-app] body .app main #overview .quick-track-card.phone-ticket-photo::after{
+ content:""!important;position:absolute!important;inset:0!important;grid-area:auto!important;pointer-events:none!important;
+ width:auto!important;height:auto!important;transform:none!important;mask:none!important;z-index:0!important;
+ background:var(--ticket-photo) var(--ticket-position)/var(--ticket-size) no-repeat!important;
+ filter:var(--ticket-filter)!important;opacity:var(--ticket-opacity)!important
+}
+html[data-mobile-app] body .app main #overview .quick-track-card.phone-ticket-photo::before{
+ background:linear-gradient(90deg,rgba(8,10,14,.62),rgba(8,10,14,.27) 72%,rgba(8,10,14,.3))!important
+}
 html[data-mobile-app]{overscroll-behavior-y:none}
 .phone-sync-status:not([hidden]){
  display:flex;align-items:center;justify-content:center;gap:8px;

@@ -2022,11 +2022,11 @@ function renderTicketCounters(){
   const extra=document.createElement('span');extra.className='ticket-extra';
   extra.textContent='(+'+(bonus===null?'?':fmt(bonus))+')';
   extra.style.setProperty('color','#46cde0','important');
-  el.replaceChildren(...(icon?[icon]:[]),document.createTextNode((projected?.estimated?'~':'')+(count===null?'?':fmt(count))+' '),extra,document.createTextNode(' / '+rule.cap));
+  el.replaceChildren(...(icon?[icon]:[]),document.createTextNode((count===null?'?':fmt(count))+' '),extra,document.createTextNode(' / '+rule.cap));
   const pct=bonus===null?null:Math.round(Math.max(0,Math.min(100,bonus/rule.extraCap*100)));
   if(ring){ring.textContent=pct===null?'?':pct+'%';ring.style.setProperty('--progress',pct??0);ring.title='Extra tickets · '+(bonus??'unknown')+' / 30';}
   const card=el.closest('.quick-track-card');
-  if(card)card.title=rule.refillLabel+' · extra tickets '+(bonus??'unknown')+'/30'+(projected?.estimated?' · ~ estimated refill; next game reading replaces it':'')+(reading?' · observed '+new Date(reading.observedAt).toLocaleString():' · waiting for Companion; extra amount is manual');
+  if(card)card.title=rule.refillLabel+' · extra tickets '+(bonus??'unknown')+'/30'+(projected?.estimated?' · Estimated refill; next game reading replaces it':'')+(reading?' · observed '+new Date(reading.observedAt).toLocaleString():' · waiting for Companion; extra amount is manual');
  }
 }
 
@@ -4941,6 +4941,20 @@ const noteImages=(()=>{
 window.XianContent=(()=>{
  const key='xian.private.content.v1',orderId='xian_order_v1',guideId='xian_guides_v1';
  const libraryId='xian_photos_v1',profileId='xian_roster_v1';
+ const ticketsId='xian_tickets_v1';
+ // Only active Home card artwork crosses devices. Never include editing history or file names.
+ function ticketPhotos(value){
+  const out={};
+  for(const id of ['quickNightmare','quickAscension','quickDaily','arcana']){
+   const p=value?.[id];
+   if(typeof p?.image!=='string'||!/^[a-f0-9]{64}$/.test(p.image))continue;
+   const photo=out[id]={image:p.image};
+   for(const [key,min,max,base] of [['x',0,100,50],['y',0,100,50],['zoom',100,300,100],['opacity',0,100,80],['brightness',30,150,100],['saturation',0,160,100]]){
+    photo[key]=Number.isFinite(p[key])?Math.max(min,Math.min(max,p[key])):base;
+   }
+  }
+  return out;
+ }
  const records=new Map();
  // Only the main account's validated collection reaches the private roster.
  function petSnapshot(value){
@@ -5003,6 +5017,7 @@ window.XianContent=(()=>{
   try{
    const value=JSON.parse(item.data.body);
    if(item.id===profileId&&Array.isArray(value?.order))return rosterSnapshot(value);
+   if(item.id===ticketsId&&value&&typeof value==='object'&&!Array.isArray(value))return ticketPhotos(value);
    if(item.id===libraryId&&Array.isArray(value))return [...new Set(value.filter(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)))].slice(0,120);
    if(item.id===orderId&&Array.isArray(value))return [...new Set(value.filter(id=>typeof id==='string'&&/^[\w-]{1,80}$/.test(id)))];
    if(item.id===guideId&&value&&typeof value==='object'&&!Array.isArray(value)){
@@ -5020,8 +5035,8 @@ window.XianContent=(()=>{
   }catch{}
  }
  function make(id,value,updatedAt){
-  const html=id===libraryId?value.map(image=>'<img data-note-image="'+image+'">').join(''):id===guideId?Object.values(value).filter(v=>v.image).map(v=>'<img data-note-image="'+v.image+'">').join(''):'';
-  return {id,updatedAt,data:{title:id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
+  const html=id===libraryId?value.map(image=>'<img data-note-image="'+image+'">').join(''):(id===guideId||id===ticketsId)?Object.values(value).filter(v=>v.image).map(v=>'<img data-note-image="'+v.image+'">').join(''):'';
+  return {id,updatedAt,data:{title:id===ticketsId?'Home card pictures':id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
  }
  function receive(items,removed){
   const next=new Map(records);
@@ -5029,6 +5044,7 @@ window.XianContent=(()=>{
   for(const row of items){
    const value=decode(row);
    if(!value||!Number.isSafeInteger(row.updatedAt))continue;
+   if(row.id===ticketsId&&next.get(ticketsId)?.updatedAt>=row.updatedAt)continue;
    if(row.id===profileId&&next.has(profileId)){
     if(next.get(profileId).updatedAt>row.updatedAt)continue;
     keepReadings(value,decode(next.get(profileId)));
@@ -5037,9 +5053,14 @@ window.XianContent=(()=>{
   }
   localStorage.setItem(key,JSON.stringify([...next.values()]));
   const profile=records.get(profileId)!==next.get(profileId),library=records.get(libraryId)!==next.get(libraryId);
+  const oldTickets=records.get(ticketsId),ticketsChanged=oldTickets!==next.get(ticketsId);
   const changed=records.get(guideId)!==next.get(guideId);
   records.clear();for(const [id,item] of next)records.set(id,item);
   if(profile)window.dispatchEvent(new Event('xian-private-roster'));
+  if(ticketsChanged){
+   window.dispatchEvent(new Event('xian-ticket-photos'));
+   if(oldTickets&&typeof noteImages!=='undefined')noteImages.discard(oldTickets.data,state).catch(()=>{});
+  }
   if(library)window.dispatchEvent(new Event('xian-private-photos'));
   if(changed)window.dispatchEvent(new Event('xian-guide-content'));
  }
@@ -5062,10 +5083,16 @@ window.XianContent=(()=>{
   if(data?.type==='phone-pets')publishPets(data);
  });
  return {
-  hydrate(img){noteImages.show(img)},
+  hydrate(img){return noteImages.show(img)},
   storePhoto:blob=>noteImages.put(blob),
   release(id){noteImages.discard({html:'<img data-note-image="'+id+'">'},state).catch(()=>{})},
-  items:()=>[...records.values()],images:()=>({html:[guideId,libraryId].map(k=>records.get(k)?.data?.html||'').join('')}),
+  items:()=>[...records.values()],images:()=>({html:[guideId,libraryId,ticketsId].map(k=>records.get(k)?.data?.html||'').join('')}),
+  tickets:()=>read(ticketsId)||{},
+  publishTickets(value){
+   if(window.XianPrivate?.status().role!=='pc')return;
+   const photos=ticketPhotos(value);
+   if(JSON.stringify(photos)!==JSON.stringify(read(ticketsId)||{}))write(ticketsId,photos);
+  },
   library:()=>read(libraryId)||[],
   photo:id=>noteImages.imageId.test(id)?noteImages.get(id):null,
   updateLibrary(ids){if(window.XianPrivate?.status().role==='pc')write(libraryId,ids)},
@@ -5094,7 +5121,7 @@ window.XianContent=(()=>{
    if(signature(next)!==signature(old))write(profileId,next);
   },
   accept(items,removed){
-   const meta=id=>id===orderId||id===guideId||id===profileId||id===libraryId;
+   const meta=id=>id===orderId||id===guideId||id===profileId||id===libraryId||id===ticketsId;
    const incoming=items.filter(r=>meta(r.id)),deleted=removed.filter(meta);
    if(incoming.length||deleted.length)receive(incoming,deleted);
    return items.filter(r=>!meta(r.id));

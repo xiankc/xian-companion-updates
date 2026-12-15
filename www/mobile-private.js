@@ -71,6 +71,56 @@ window.XianMobileNoteImage=async(img,id,put)=>{
  noteImageStatus(img,'Open XIAN on your PC, then reopen this note');
 };
 
+// Mirror only applied Home card photos. The phone owns the card layout, icons and text.
+function linkTicketPictures(){
+ const content=window.XianContent;
+ if(!content)return;
+ const cards=new Map();
+ const loaders=el('div');loaders.hidden=true;document.body.append(loaders);
+ function paint(card){
+  const {img,photo}=cards.get(card);
+  if(!photo||!img?.src.startsWith('blob:')||!img.naturalWidth||!card.clientWidth)return;
+  const scale=Math.max(card.clientWidth/img.naturalWidth,card.clientHeight/img.naturalHeight)*photo.zoom/100;
+  card.style.setProperty('--ticket-photo','url("'+img.src+'")');
+  card.style.setProperty('--ticket-size',Math.ceil(img.naturalWidth*scale)+'px '+Math.ceil(img.naturalHeight*scale)+'px');
+  card.style.setProperty('--ticket-position',photo.x+'% '+photo.y+'%');
+  card.style.setProperty('--ticket-filter','brightness('+photo.brightness+'%) saturate('+photo.saturation+'%)');
+  card.style.setProperty('--ticket-opacity',photo.opacity/100);
+  card.classList.add('phone-ticket-photo');
+ }
+ const resize=new ResizeObserver(entries=>entries.forEach(e=>paint(e.target)));
+ for(const card of document.querySelectorAll('#overview .quick-track-card[data-progress]')){
+  cards.set(card,{});resize.observe(card);
+ }
+ function update(){
+  const pictures=state.paired?content.tickets():{};
+  for(const [card,entry] of cards){
+   const next=pictures[card.dataset.progress];
+   if(next&&entry.photo?.image===next.image&&entry.img){
+    if(JSON.stringify(entry.photo)!==JSON.stringify(next)){entry.photo=next;paint(card)}
+    continue;
+   }
+   entry.img?.remove();entry.img=null;entry.photo=next;
+   card.classList.remove('phone-ticket-photo');
+   card.style.removeProperty('--ticket-photo');
+   if(!next)continue;
+   // Hydration reuses the authenticated download, retries and hash-checked offline cache.
+   const img=entry.img=new Image();
+   img.dataset.noteImage=next.image;
+   img.onload=()=>{if(entry.img===img)paint(card)};
+   loaders.append(img);
+   content.hydrate(img).then(()=>{
+    // Let a later successful PC sync retry a photo that was unavailable while offline.
+    if(entry.img===img&&!img.src.startsWith('blob:')){img.remove();entry.img=null}
+   });
+  }
+ }
+ listeners.add(update);
+ window.addEventListener('xian-ticket-photos',update);
+ update();
+}
+ready.then(linkTicketPictures);
+
 /* ---------- PC link panel (Settings, and a shortcut row in Daeva Assistant) ---------- */
 const syncState={online:null,at:0,error:''};
 sync?.onStatus(s=>{syncState.online=s.online;syncState.error=s.error;if(s.online)syncState.at=Date.now();changed()});
