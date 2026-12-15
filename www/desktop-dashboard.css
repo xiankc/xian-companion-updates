@@ -2292,6 +2292,9 @@ html[data-desktop-app] body .app main>section#guides{margin-top:0!important;padd
 .gd-group>summary::after,.rg-content summary::after{content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin-right:3px}
 .gd-group[open]>summary::after,.rg-content details[open]>summary::after{transform:rotate(45deg) translate(-1px,-1px)}
 .gd-class-icon,[data-dashboard-theme] .gd-class-icon{display:inline-block;width:20px;height:20px;background:#51c6a4;mask:center/contain no-repeat;flex:none}
+.gd-class-icon[data-guide-class=chanter]{background-color:#eea638}
+.gd-class-icon[data-guide-class=cleric]{background-color:#e9d165}
+.gd-chapters+.gd-item{margin-top:4px}
 .gd-chapters{border-left:1px solid var(--gd-line);margin:5px 0 0 18px;padding-left:6px}
 .gd-chapter{display:flex;align-items:baseline;gap:8px;width:100%;padding:7px 6px;background:none;border:none;color:var(--muted);font:inherit;font-size:12.5px;line-height:1.35;text-align:left;cursor:pointer;border-radius:6px}
 .gd-chapter span{font-size:10px;font-variant-numeric:tabular-nums;opacity:.78}

@@ -3583,7 +3583,8 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  let priorGroups=null;
  // Show the class emblem in the picker and in the chapter header.
  function classIcon(g){
-  const icon=el('span','gd-class-icon');icon.style.maskImage='url("'+g.icon+'")';icon.setAttribute('aria-hidden','true');return icon;
+  const icon=el('span','gd-class-icon');icon.dataset.guideClass=g.id;
+  icon.style.maskImage='url("'+g.icon+'")';icon.setAttribute('aria-hidden','true');return icon;
  }
  // Season filter: All / S1 / S2 (the Season 2 overview counts as S2)
  const seasonOf=g=>g.season||2;
