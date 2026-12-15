@@ -22,7 +22,7 @@
  const space=document.createElement('div');space.className='phone-pull-space';
  app.append(handle);app.before(space);space.append(notice);
  function fit(){
-  handle.hidden=['','#overview','#checklist','#guides','#progress'].includes(location.hash)||!mode()||main.getBoundingClientRect().height<innerHeight;
+  handle.hidden=['','#overview','#checklist','#guides','#progress','#pets'].includes(location.hash)||!mode()||main.getBoundingClientRect().height<innerHeight;
  }
  new ResizeObserver(fit).observe(main);
  new MutationObserver(fit).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
