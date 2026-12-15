@@ -1216,7 +1216,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
         <article class="card stat-card energy-stat" data-layout-item="charged-energy"><div class="stat-label"><img class="stat-item-icon" src="assets/xian-app-energy.webp" alt=""> Charged Energy<button class="overview-edit-toggle" type="button" aria-label="Edit Charged Energy" aria-expanded="false" aria-controls="chargedEnergyEdit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div><div class="stat-value teal" id="overviewCharged">600 / 2,000</div><div class="meter"><span id="chargedMeter"></span></div><div class="stat-foot" id="chargedPercent">30% of capacity</div><div class="overview-edit-area" id="chargedEnergyEdit" hidden><input class="energy-range" id="overviewChargedSlider" type="range" min="0" max="2000" step="5" value="600" aria-label="Adjust Charged Energy"></div></article>
         <article class="card stat-card energy-stat" data-layout-item="basic-energy"><div class="stat-label"><img class="stat-item-icon" src="assets/xian-app-energy.webp" alt=""> Odyle Energy<button class="overview-edit-toggle" type="button" aria-label="Edit Basic Energy" aria-expanded="false" aria-controls="basicEnergyEdit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div><div class="stat-value" id="overviewBasic">120 / 840</div><div class="meter basic-meter" id="basicMeterWrap"><span id="basicMeter"></span></div><div class="stat-foot" id="basicPercent">14% of Basic Energy capacity</div><div class="live-energy-line"><span>Next +15 in</span><b id="basicTickCountdown">02:00:00</b></div><div class="overview-edit-area" id="basicEnergyEdit" hidden><input class="energy-range" id="overviewBasicSlider" type="range" min="0" max="840" step="5" value="120" aria-label="Adjust Basic Energy"><div class="live-energy-status" id="basicEnergyStatus">+15 every 3 hours · EU server time</div></div></article>
         <article class="card stat-card" data-layout-item="home-cube-keys"><div class="stat-label"><img class="stat-item-icon" src="assets/icons/hidden-cube.png" alt=""> Hidden Cube Keys</div><div class="stat-value" id="home-cube-count">—</div><div class="stat-foot" id="home-cube-detail">Regular cube · 1 key · Large cube · 5 keys</div></article>
-        <article class="card stat-card" data-layout-item="home-shugo-keys"><div class="stat-label"><img class="stat-item-icon" src="assets/icons/shugo-key.svg" alt=""> Shugo Keys</div><div class="stat-value" id="home-shugo-count">—</div><div class="stat-foot" id="home-shugo-detail">Festival reward keys</div></article>
+        <article class="card stat-card" data-layout-item="home-shugo-keys"><div class="stat-label"><img class="stat-item-icon" src="assets/checklist/shugo.png" alt=""> Shugo Keys</div><div class="stat-value" id="home-shugo-count">—</div><div class="stat-foot" id="home-shugo-detail">Festival reward keys</div></article>
         <article class="card stat-card" data-layout-item="arcana-progress"><div class="stat-label"><img class="stat-item-icon arcana-stat-icon" data-asset="arcana-card" src="assets/icons/arcana-card.svg" alt=""> Arcana Cards owned<button class="overview-edit-toggle" type="button" aria-label="Edit Arcana card count" aria-expanded="false" aria-controls="arcanaCardsEdit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div><div class="stat-value gold" id="arcanaHomeValue">0 / 1,000</div><div class="meter"><span id="arcanaHomeMeter"></span></div><div class="overview-edit-area" id="arcanaCardsEdit" hidden><div class="quick-arcana"><input id="arcanaQuick" type="number" min="0" value="0" aria-label="Arcana cards owned quick counter"></div></div><div class="stat-foot">Transcendence target</div></article>
       </div>
       <article class="card home-gather-recommendation" id="homeGatherRecommendation" data-layout-item="gather-pick">
@@ -1471,7 +1471,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
       </article>
 
       <section class="section" id="progress">
-      <div class="section-head"><div><span class="kicker">COLLECTION & WEEKLY SAVES</span><h2>Progress tracker</h2></div><p>Update the counts as you collect entries and cards.</p></div>
+      <div class="section-head"><div><span class="kicker">COLLECTION & WEEKLY SAVES</span><h2>Calculator</h2></div><p>Plan your weekly crafts and estimate surplus sales.</p></div>
       <div class="grid goal-grid">
         <article class="goal"><div class="goal-top"><h3><img class="goal-icon arcana-goal-icon" data-asset="arcana-card" src="assets/icons/arcana-card.svg" alt="">Arcana Cards</h3><span class="tag">Transcendence</span></div><div class="goal-number" id="arcanaLabel">0 / 1,000</div><div class="meter"><span id="arcanaMeter"></span></div><small>Update the Arcana count in the Odyle Energy reserve calculator.</small></article>
         <article class="goal"><div class="goal-top"><h3><img class="goal-icon" data-asset="progress-nightmare" src="assets/icons/progress-nightmare.svg" alt="">Nightmare</h3><span class="tag">Save +</span></div><div class="goal-number" id="nightmareLabel">0 / 30</div><div class="meter"><span id="nightmareMeter"></span></div><input class="number-input" id="nightmareCount" type="number" min="0" value="0" aria-label="Nightmare blue plus count"><small>Target · 30</small></article>
@@ -4942,6 +4942,18 @@ window.XianContent=(()=>{
  const key='xian.private.content.v1',orderId='xian_order_v1',guideId='xian_guides_v1';
  const libraryId='xian_photos_v1',profileId='xian_roster_v1';
  const records=new Map();
+ // Only the main account's validated collection reaches the private roster.
+ function petSnapshot(value){
+  if(!Number.isSafeInteger(value?.at)||value.at<=0||value.at>8640000000000000||!Array.isArray(value.entries)||!value.entries.length||value.entries.length>1024)return;
+  const seen=new Set(),entries=[];
+  for(const entry of value.entries){
+   const {id,level,souls}=entry||{};
+   if(!Number.isInteger(id)||id<1000||id>99999||seen.has(id)||!Number.isInteger(level)||level<0||level>100||!Number.isInteger(souls)||souls<0||souls>50000)return;
+   seen.add(id);entries.push({id,level,souls});
+  }
+  return {at:value.at,entries};
+ }
+ let localPets;
  // Only whitelisted balances, without account IDs, raw game messages or presentation settings.
  function rosterSnapshot(value){
   const valid=n=>typeof n==='string'&&n.length>0&&n.length<=40&&!['__proto__','constructor','prototype'].includes(n);
@@ -4953,7 +4965,8 @@ window.XianContent=(()=>{
     if(Number.isSafeInteger(v?.at)&&v.at>0&&Number.isSafeInteger(v.count)&&v.count>=0)w[id]={at:v.at,count:v.count};
    }
   }
-  return {order,wallets};
+  const pets=petSnapshot(value.pets);
+  return pets?{order,wallets,pets}:{order,wallets};
  }
  function decode(item){
   try{
@@ -5001,6 +5014,17 @@ window.XianContent=(()=>{
   if(new Blob([JSON.stringify(row)]).size>500000)throw Error('Too much text to sync. Shorten it or reset an older change.');
   receive([row],[]);window.XianPrivate?.changed('notes',200);
  }
+ function publishPets(value){
+  if(window.XianPrivate?.status().role!=='pc')return;
+  const pets=petSnapshot(value);if(!pets)return;
+  localPets=pets;
+  const old=read(profileId);
+  if(old?.pets?.at>=pets.at||JSON.stringify(old?.pets?.entries)===JSON.stringify(pets.entries))return;
+  write(profileId,{...(old||{order:[],wallets:{XIAN:{}}}),pets});
+ }
+ window.chrome?.webview?.addEventListener('message',({data})=>{
+  if(data?.type==='phone-pets')publishPets(data);
+ });
  return {
   hydrate(img){noteImages.show(img)},
   storePhoto:blob=>noteImages.put(blob),
@@ -5014,7 +5038,9 @@ window.XianContent=(()=>{
    if(window.XianPrivate?.status().role!=='pc'||!account)return;
    const wallets={XIAN:account};
    for(const name of order)wallets[name]=Object.fromEntries([930100011,930100017,930100003].map(id=>[id,member(name)?.values?.['currency-'+id]]));
-   const next=rosterSnapshot({order,wallets}),old=read(profileId);
+   const old=read(profileId);
+   const pets=localPets&&localPets.at>(old?.pets?.at||0)?localPets:old?.pets;
+   const next=rosterSnapshot({order,wallets,pets});
    // Ignore repeated identical readings. A clock refresh must never create a new sync entry.
    const signature=data=>JSON.stringify(data,(k,v)=>k==='at'?undefined:v);
    if(signature(next)!==signature(old))write(profileId,next);
@@ -5971,7 +5997,7 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
 window.XianChecklist = { mount() {
  const page=$('checklist'),progress=$('progress'),bridge=window.chrome?.webview;
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
- const paths={centuryroot:'icons/wallet-centuryroot.png',phantasmal:'icons/wallet-phantasmal.webp',quna:'icons/wallet-quna.png',points:'icons/wallet-abyss.png',duty:'checklist/duty-missions.png',supply:'checklist/supply-request.png',gathers:'icons/odyle.png',kina:'checklist/kina.png',bound:'checklist/kina-bound.png',shop:'icons/event-merchant.svg',energy:'xian-app-energy.webp',fissure:'checklist/fissure.png',cube:'atlas/cube-red.png',shugo:'icons/shugo-key.svg',abyss:'checklist/abyss.png',arena:'checklist/arena.svg',nightmare:'checklist/nightmare.png',ascension:'checklist/ascension.png',invasion:'checklist/invasion.svg',location:'checklist/location.svg',command:'checklist/command.png'};
+ const paths={centuryroot:'icons/wallet-centuryroot.png',phantasmal:'icons/wallet-phantasmal.webp',quna:'icons/wallet-quna.png',points:'icons/wallet-abyss.png',duty:'checklist/duty-missions.png',supply:'checklist/supply-request.png',gathers:'icons/odyle.png',kina:'checklist/kina.png',bound:'checklist/kina-bound.png',shop:'icons/event-merchant.svg',energy:'xian-app-energy.webp',fissure:'checklist/fissure.png',cube:'atlas/cube-red.png',shugo:'checklist/shugo.png',abyss:'checklist/abyss.png',arena:'checklist/arena.svg',nightmare:'checklist/nightmare.png',ascension:'checklist/ascension.png',invasion:'checklist/invasion.svg',location:'checklist/location.svg',command:'checklist/command.png'};
  function icon(key){const img=node('img',null,'cl-icon');img.src='assets/'+paths[key];img.alt='';return img}
  const daily=[
   ['dutyMissions','Duty Missions',5,'Bakarma','duty'],['gathers','Gather Limit',1000,'Bakarma','gathers'],
@@ -6580,7 +6606,7 @@ window.addEventListener('pagehide',()=>save());
  setInterval(syncBossFeed,60*1000);
 })();
 </script>
-<link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="phone-layout.css"><script src="photo-library.js" defer></script><script src="mobile.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-market.js" defer></script><script src="mobile-private.js" defer></script><script src="mobile-layout.js" defer></script><script src="mobile-media.js" defer></script><script src="mobile-polish.js" defer></script><script src="pull-refresh.js" defer></script>
+<link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="phone-layout.css"><script src="photo-library.js" defer></script><script src="mobile.js" defer></script><script src="banner-slides.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-market.js" defer></script><script src="mobile-private.js" defer></script><script src="mobile-layout.js" defer></script><script src="mobile-media.js" defer></script><script src="mobile-polish.js" defer></script><script src="pull-refresh.js" defer></script>
 </body>
 </html>
 <style>

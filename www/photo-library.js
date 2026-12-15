@@ -144,6 +144,7 @@ window.XianPhotos=(()=>{
   tools.append(own,button('Photo library',()=>open(select)),star);host.append(tools,strip,err);
   function draw(){
    const data=read(),saved=data.stars?.[scope]||{};
+   if(scope==='home')host.dispatchEvent(new Event('xian-photos-change'));
    star.disabled=!active;star.textContent=saved[active]?'★':'☆';star.setAttribute('aria-pressed',String(!!saved[active]));star.setAttribute('aria-label',saved[active]?'Remove favourite':'Save favourite with settings');
    strip.replaceChildren();
    for(const id of new Set([...Object.keys(saved),...(data.recent||[])])){
@@ -154,5 +155,5 @@ window.XianPhotos=(()=>{
   draw();
   return {select,cancel:()=>change(data=>{if(initial)(data.active??={})[scope]=initial;else if(data.active)delete data.active[scope]}),clear:()=>{active=null;change(data=>{if(data.active)delete data.active[scope]});draw()},save:()=>{if(active&&read().stars?.[scope]?.[active])change(data=>data.stars[scope][active]=get())}};
  }
- return {open,picker,tools,send,clean};
+ return {open,picker,tools,send,clean,thumbnail,homeStars:()=>read().stars?.home||{}};
 })();

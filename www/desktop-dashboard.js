@@ -833,20 +833,29 @@ window.XianArmory = (() => {
       if(!valid(seed))throw Error();bundledRanks=benchmarks;restoreRankings();const cached=read('profile');current=valid(cached)&&Date.parse(cached.at)>Date.parse(seed.at)?cached:seed;
       statusText=current===seed?'Bundled NCSOFT profile':'Saved NCSOFT profile';record(current);hero();show(active);
     }
-    async function update(force){
+    let request=null,lastSuccess=0;
+    function update(force){
+      const selection=characterChange;
+      if(request?.selection===selection&&(request.force||!force||busy))return request.result;
+      const task={selection,force};
+      task.result=fetchUpdate(force,selection).finally(()=>{if(request===task)request=null});
+      request=task;return task.result;
+    }
+    async function fetchUpdate(force,selection){
       if(!ready)ready=init().catch(e=>{ready=null;head.textContent='Character profile could not be loaded.';throw e});
       try{await ready}catch{return}
+      if(characterChange!==selection)return false;
       if(!who)void checkRankings(force);
       if(busy || !force && current && (Date.now()-attempt<60000 || Date.now()-Date.parse(current.at)<900000))return;
-      if(force && Date.now()-lastManual<5000){if(current)status.textContent='Last check · '+date(current.at);return;}
-      const selection=characterChange;
+      if(force && Date.now()-lastManual<5000){if(current)status.textContent='Last check · '+date(current.at);return lastSuccess>=lastManual;}
       busy=true;attempt=Date.now();if(force)lastManual=attempt;refresh.disabled=true;if(force)status.textContent='Refreshing profile…';
       try{const fresh=await json(live('profile',force?'refresh=1':''));if(selection!==characterChange)return;if(!valid(fresh))throw Error();
         const unchanged=same(fresh,current)&&!force;
         liveAt=fresh.at;store('profile',fresh);record(fresh);statusText='NCSOFT profile';
         if(unchanged)status.textContent=statusText+' · '+date(fresh.at);
         else{current=fresh;detailCache.clear();inflight.clear();redraw()}
-      }catch{if(selection!==characterChange)return;statusText='Offline · saved profile';if(current)hero();else if(who)showLocalAlt(false)}
+        lastSuccess=Date.now();return true;
+      }catch{if(selection!==characterChange)return;statusText='Offline · saved profile';if(current)hero();else if(who)showLocalAlt(false);return false}
       finally{if(selection===characterChange){busy=false;refresh.disabled=false}}
     }
     // Redraw with the page keeping its height until the new pictures are in, so nothing jumps up and down.
@@ -920,7 +929,7 @@ window.XianArmory = (() => {
       if(!ready)ready=init().catch(e=>{ready=null;throw e});
       try{await ready}catch{return}
       if(name===who&&current)return;
-      who=name;characterChange++;version++;closeTip();detailCache.clear();inflight.clear();liveAt='';attempt=0;lastManual=0;boardId=undefined;
+      who=name;characterChange++;version++;closeTip();detailCache.clear();inflight.clear();liveAt='';attempt=0;lastManual=0;lastSuccess=0;boardId=undefined;
       history=read('history');history=Array.isArray(history)?history.filter(r=>r&&Array.isArray(r.gear)&&Number.isFinite(Date.parse(r.at))).slice(-100):[];
       const cached=read('profile');
       if(!who){current=valid(cached)&&Date.parse(cached.at)>Date.parse(seed.at)?cached:seed;statusText=current===seed?'Bundled NCSOFT profile':'Saved NCSOFT profile'}
@@ -2139,7 +2148,7 @@ window.XianPetAtlas = (() => {
       page.innerHTML='<header class="at-header"><div><h1>Pets</h1><p>Your pet levels, souls and farming locations.</p></div><div class="at-header-actions"><span class="at-status"></span><button type="button" class="btn" data-help aria-label="How it works">'+svg('help')+'</button><a class="btn at-primary" href="#map">'+svg('map')+' Open the map</a></div></header><div class="at-columns"><aside class="at-filters"></aside><div class="at-content"><div class="at-list-toolbar"><div class="at-summary"></div><div class="at-tools"><input type="search" placeholder="Search pets or monsters" aria-label="Search pets or monsters"><select aria-label="Sort pets">'+[['closest','Closest to done'],['level','Monster level'],['spawns','Most spawns'],['name','Name']].map(x=>opt(...x)).join('')+'</select></div></div><div class="at-table"></div></div></div><dialog class="at-dialog"><div></div><button class="btn" autofocus>Close</button></dialog>';
       const dialog=page.querySelector('dialog');dialog.querySelector('button').onclick=()=>dialog.close();
       const show=html=>{dialog.firstChild.innerHTML=html;dialog.showModal()};
-      page.querySelector('[data-help]').onclick=()=>show('<h2>How it works</h2><p>Choose a target level and the sources you farm. Unlocking a pet takes 5 souls, followed by 25 for level 2 and 75 for level 3. Progress includes souls already collected.</p><p>Open your pet collection in game for an account reading. Select a pet for its monsters or use the map button to track its spawns.</p>');
+      page.querySelector('[data-help]').onclick=()=>show('<h2>How it works</h2><p>Choose a target level and the sources you farm. Unlocking a pet takes 5 souls, followed by 25 for level 2 and 75 for level 3. Progress includes souls already collected.</p><p>The collection syncs from your paired Windows app. Select a pet for its monsters or use the map button to track its spawns.</p>');
       page.querySelector('input').oninput=e=>{search=e.target.value.toLowerCase().trim();table()};
       page.querySelector('select').value=cfg.sort;page.querySelector('select').onchange=e=>{cfg.sort=e.target.value;changed()};
       page.onclick=e=>{
@@ -2166,6 +2175,44 @@ window.XianPetAtlas = (() => {
       const row=({p,s})=>'<div class="at-row" style="--genus:'+genus[p.genus][1]+'"><button class="at-name" data-pet="'+p.id+'">'+pic(p)+'<span><strong>'+escape(p.name)+'</strong><small>● '+genus[p.genus][0]+'</small></span></button><span>'+(s.level===null?'—':'Lv. '+s.level)+'</span><span class="at-souls">'+(s.level===null?'—':s.level===3?'<em>Max level</em>':'<b>'+s.souls+'</b> / '+limits[s.level]+' <progress max="'+limits[s.level]+'" value="'+s.souls+'"></progress>')+'</span><span class="at-mon">'+escape(p.monsters[0]?.name||'—')+(p.monsters[0]?' · Lv. '+p.monsters[0].level:'')+'</span><span class="at-where">'+escape(p.where.join(', ')||'Other')+'</span>'+(Object.keys(p.worlds).length?'<button class="at-icon" data-pet-map="'+p.id+'" aria-label="Show '+escape(p.name)+' on map">'+svg('map')+'</button>':'<span></span>')+'</div>';
       pages.pets.querySelector('.at-table').innerHTML='<div class="at-row at-labels"><span>Pet</span><span>Level</span><span>Souls</span><span class="at-mon">Monster</span><span class="at-where">Where</span></div>'+['Needed now','Collection not read','Done for this phase','Not farmed'].filter(g=>groups.has(g)).map(g=>{const pets=groups.get(g);return '<details data-group="'+g+'" '+(opened.has(g)?'open':'')+'><summary>'+escape(g)+' <small>'+pets.length+' pets'+(g==='Needed now'?' · '+pets.reduce((sum,r)=>sum+r.s.left,0)+' souls':'')+'</small></summary>'+pets.sort(sort).map(row).join('')+'</details>'}).join('')+(!candidates.length?'<p>No matching pets.</p>':'');
     }
+    // The phone consumes the private collection, never the public armory's equipped pet.
+    function readPhonePets(){
+      const pets=window.XianContent?.profile()?.pets;
+      if(pets?.at===info.at)return;
+      info=pets||{};
+      collection=pets?new Map(pets.entries.map(x=>[x.id,x])):null;
+      if(tracker&&active==='pets')render();
+      if(active==='map')tracker?.refresh();
+    }
+    const mobile=document.documentElement.hasAttribute('data-mobile-app');
+    if(mobile){readPhonePets();window.addEventListener('xian-private-roster',readPhonePets)}
+    let expanded='';
+    function foldFilters(owned){
+      const panel=pages.pets.querySelector('.at-filters');
+      for(const heading of [...panel.querySelectorAll('h3')]){
+        const title=heading.firstChild.textContent.trim();
+        const group=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div'),countLabel=document.createElement('span');
+        group.className='pet-section';group.open=expanded===title;
+        summary.append(title,countLabel);group.append(summary,body);
+        const reset=heading.querySelector('button');if(reset)body.append(reset);
+        while(heading.nextElementSibling&&!heading.nextElementSibling.matches('h3'))body.append(heading.nextElementSibling);
+        const selected=[...body.querySelectorAll('button[aria-pressed=true] span')];
+        countLabel.textContent=title==='Collection'?count(owned,data.pets.length):selected.length===1?selected[0].textContent:
+          selected.length===body.querySelectorAll('button[aria-pressed]').length?'All':selected.length+' selected';
+        heading.replaceWith(group);
+        group.ontoggle=()=>{
+          if(!group.isConnected)return;
+          if(!group.open){if(expanded===title)expanded='';return}
+          expanded=title;
+          for(const other of panel.querySelectorAll('details[open]'))if(other!==group)other.open=false;
+        };
+      }
+      const status=pages.pets.querySelector('.at-status');
+      status.classList.toggle('has-reading',!!collection);
+      status.textContent=collection?'Saved · '+new Date(info.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):
+        document.documentElement.classList.contains('mobile-pc-linked')?'No PC reading yet':'PC not linked';
+      if(!collection)pages.pets.querySelector('.at-goal-label span').remove();
+    }
     function render(){
       if(!data)return;
       const selected=data.pets.filter(eligible),done=n=>selected.filter(p=>collection&&state(p).level>=n).length;
@@ -2175,7 +2222,8 @@ window.XianPetAtlas = (() => {
       const next=[5,10,20,30,40,...Array.from({length:17},(_,i)=>50+i*10)].find(n=>n>owned);
       pages.pets.querySelector('.at-filters').innerHTML='<h3>Phase</h3>'+limits.map((_,i)=>filter('phase',i+1,'Lv. '+(i+1),cfg.phase===i+1,count(done(i+1),selected.length))).join('')+'<h3>Genus insight</h3>'+Object.entries(genus).map(([k,[n,c]])=>{const a=data.pets.filter(p=>p.genus===k);return filter('genus',k,n,cfg.genera.includes(k),count(a.filter(p=>state(p).level>0).length,a.length),c)}).join('')+'<h3>Sources <button class="at-reset" data-reset>Reset</button></h3>'+sources.map(s=>filter('source',s,s,cfg.sources.includes(s))).join('')+'<h3>Collection</h3><p>Collected <b>'+count(owned,data.pets.length)+'</b></p>'+(collection&&next?'<p>'+ (next%50?'100 soul crystals':'10 candies')+' <b>at '+next+' pets</b></p>':'');
       const complete=done(cfg.phase);
-      pages.pets.querySelector('.at-summary').innerHTML=svg('pets')+'<div><div class="at-goal-label"><b>Every pet to Lv. '+cfg.phase+'</b><span>'+(collection?(selected.length-complete)+' pets needed · '+selected.reduce((n,p)=>n+state(p).left,0)+' souls':'Open your pet collection in game')+'</span></div><div class="at-goal-progress"><progress aria-label="Pet collection progress" value="'+complete+'" max="'+(selected.length||1)+'"></progress><small>'+count(complete,selected.length)+'</small></div></div>';
+      pages.pets.querySelector('.at-summary').innerHTML=svg('pets')+'<div><div class="at-goal-label"><b>Every pet to Lv. '+cfg.phase+'</b><span>'+(collection?(selected.length-complete)+' pets needed · '+selected.reduce((n,p)=>n+state(p).left,0)+' souls':'')+'</span></div><div class="at-goal-progress"><progress aria-label="Pet collection progress" value="'+complete+'" max="'+(selected.length||1)+'"></progress><small>'+count(complete,selected.length)+'</small></div></div>';
+      if(mobile)foldFilters(owned);
       table();
     }
     function open(id){
@@ -3496,6 +3544,11 @@ window.XianGuides = { mount(main,sections,nav,before) {
   const vis=g=>!!g.chapters||id==='all'||String(seasonOf(g))===id;
   for(const [box,list]of groupBoxes){let any=false;for(const g of list){const v=vis(g);items.get(g.id).hidden=!v;any||=v}box.hidden=!any}
   if(user&&!vis(current)){const first=data.guides.find(vis);if(first)select(first.id,false)}
+  if(user){
+   for(const [box] of groupBoxes)box.open=false;
+   if(priorGroups)priorGroups.fill(false);
+   navList.scrollTop=0;
+  }
  }
 
  // Dungeons open on Hard, raids on Normal; tabs still switch within a guide.

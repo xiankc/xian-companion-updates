@@ -111,15 +111,16 @@ html[data-mobile-app] #overview #home-shugo-count{font-size:clamp(19px,5.5vw,26p
 
 /* Guides: folding guide picker */
 .mobile-guide-bar{display:none}
-html[data-mobile-app] .mobile-guide-bar{all:unset;box-sizing:border-box;position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:40;display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:10px 14px;border:1px solid var(--mobile-line);border-radius:12px;background:rgba(24,24,24,.96);backdrop-filter:blur(10px);cursor:pointer;transition:transform .18s ease,opacity .18s ease}
-html[data-mobile-app] .mobile-guide-bar.mobile-bar-away{transform:translateY(-130%);opacity:0;pointer-events:none}
-html[data-mobile-app] .mobile-guide-bar[aria-expanded="true"]{transform:none;opacity:1;pointer-events:auto}
+html[data-mobile-app] .mobile-guide-dock{position:sticky;top:var(--mobile-status);z-index:45;margin:-10px -10px 12px;transition:transform .18s ease;background:#181818}
+html[data-mobile-app] .mobile-guide-dock.mobile-bar-away{transform:translateY(-110%);pointer-events:none}
+html[data-mobile-app] .mobile-guide-bar{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--mobile-line);border-radius:0;background:#181818;cursor:pointer}
+@media(prefers-reduced-motion:reduce){html[data-mobile-app] .mobile-guide-dock{transition:none}}
 .mobile-guide-label{display:grid;flex:1;min-width:0}
 .mobile-guide-label small{font-size:11px;color:#8a96a3;text-transform:uppercase;letter-spacing:.08em}
 .mobile-guide-label b{font-size:15px;color:#e8eef5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-mobile-app] #guides .gd-layout{display:block!important}
 html[data-mobile-app] #guides.mobile-guides-closed .gd-nav{display:none!important}
-html[data-mobile-app] #guides .gd-nav{position:fixed!important;top:var(--mobile-guide-menu-top,64px)!important;left:12px!important;right:12px!important;bottom:auto!important;width:auto!important;max-height:calc(100dvh - var(--mobile-guide-menu-top,64px) - 96px)!important;overflow:auto!important;z-index:45;margin:0!important;padding:8px!important;border:1px solid var(--mobile-line);border-radius:12px;background:#1a1a1a!important;box-shadow:0 18px 40px rgba(0,0,0,.55);overscroll-behavior:contain}
+html[data-mobile-app] #guides .gd-nav{position:absolute!important;top:100%!important;left:0!important;right:0!important;bottom:auto!important;width:auto!important;z-index:45;margin:0!important;border:0;border-bottom:1px solid var(--mobile-line);border-radius:0;background:#181818!important;box-shadow:0 12px 24px #0005;overscroll-behavior:contain}
 html[data-mobile-app] #guides .gd-head{display:none!important}
 /* The class library shares the normal Guides menu. Leave room for fingers and the sticky header. */
 html[data-mobile-app][data-desktop-app] body .app main>section#guides{padding-top:calc(var(--mobile-status) - env(safe-area-inset-top,0px))!important}
@@ -309,7 +310,6 @@ html[data-mobile-app] #desktop-events>.desktop-page-title::before{content:'Timer
 /* Android status bar (time, battery): a solid strip so pages never scroll underneath it */
 html[data-mobile-app]{--mobile-status:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))}
 html[data-mobile-app] body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--mobile-status);background:#141414;z-index:2000;pointer-events:none}
-html[data-mobile-app] .mobile-guide-bar{top:calc(var(--mobile-status) + 6px)!important}
 
 /* Home clocks without the notes: compact strip, short dividers */
 html[data-mobile-app] .hero .hero-clock-strip{padding:10px 0 0!important;min-height:0!important;height:auto!important;align-items:start!important}
@@ -318,7 +318,7 @@ html[data-mobile-app] .hero .hero-clock-strip .clock-value{margin:4px 0 0!import
 html[data-mobile-app] .hero .hero-copy{min-height:360px!important}
 
 /* Guides menu: scrolls inside its rounded box and stops above the bottom menu */
-html[data-mobile-app] #guides .gd-nav{display:flex!important;flex-direction:column;overflow:hidden!important;padding:8px 4px 8px 8px!important;max-height:calc(100dvh - var(--mobile-guide-menu-top,64px) - var(--mobile-bar) - max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)) - 16px)!important}
+html[data-mobile-app] #guides .gd-nav{display:flex!important;flex-direction:column;overflow:hidden!important;padding:8px max(8px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))!important;max-height:calc(100dvh - var(--mobile-status) - var(--mobile-guide-height,64px) - var(--mobile-bar) - max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)) - 16px)!important}
 html[data-mobile-app] #guides.mobile-guides-closed .gd-nav{display:none!important}
 html[data-mobile-app] #guides .gd-nav>*{flex:none}
 html[data-mobile-app] #guides .gd-nav>.gd-nav-list{flex:1 1 auto;min-height:0;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;padding:0 4px 8px 0!important;margin:0!important;scrollbar-width:thin;scrollbar-color:#373737 transparent}

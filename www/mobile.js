@@ -33,7 +33,7 @@ function pageList(){
 }
 const shortLabel=name=>name.length<=TAB_LABEL_MAX?name:(name.split(/[\s·:-]+/)[0]||name).slice(0,TAB_LABEL_MAX);
 function readTabs(){
- try{const v=JSON.parse(localStorage.getItem(TABS_KEY));if(Array.isArray(v)&&v.length===4&&v.every(t=>t&&typeof t.id==='string'))return v.map(t=>({id:t.id,label:String(t.label||'').slice(0,TAB_LABEL_MAX)}))}catch{}
+ try{const v=JSON.parse(localStorage.getItem(TABS_KEY));if(Array.isArray(v)&&v.length===4&&v.every(t=>t&&typeof t.id==='string'))return v.map(t=>({id:t.id,label:t.id==='progress'&&t.label==='Progress'?'Calculator':String(t.label||'').slice(0,TAB_LABEL_MAX)}))}catch{}
  return DEFAULT_TABS.map(t=>({...t}));
 }
 let tabs=[];
@@ -86,8 +86,8 @@ function row(label,icon,onClick,extra){
  const b=el('button','mobile-sheet-row');b.type='button';
  let i;if(icon instanceof Element){i=el('span','mobile-sheet-svg');i.append(icon)}else{i=el('span','mobile-tab-icon');if(icon)i.style.setProperty('--icon',icon)}
  b.append(i,el('span','',label));if(extra)b.append(el('small','',extra));b.onclick=onClick;return b}
-const linkLabel=a=>(a.querySelector('.app-menu-label')||[...a.children].find(c=>c.tagName==='SPAN'&&!c.classList.contains('nav-ico')&&!c.hidden)||a).textContent.trim();
-const linkIcon=a=>{const ico=a.querySelector('.nav-ico');return ico?.style.getPropertyValue('--menu-icon')||ico?.querySelector('svg')?.cloneNode(true)||''};
+const linkLabel=a=>a.hash==='#progress'?'Calculator':(a.querySelector('.app-menu-label')||[...a.children].find(c=>c.tagName==='SPAN'&&!c.classList.contains('nav-ico')&&!c.hidden)||a).textContent.trim();
+const linkIcon=a=>{if(a.hash==='#progress')return 'url("calculator.svg")';const ico=a.querySelector('.nav-ico');return ico?.style.getPropertyValue('--menu-icon')||ico?.querySelector('svg')?.cloneNode(true)||''};
 buildBar();swipeToClose(sheet,()=>closeSheet());
 // Pages in the More sheet, in the order the user chose in Edit menu (new pages go last).
 const MORE_ORDER_KEY='xian.mobile.more.order.v1';

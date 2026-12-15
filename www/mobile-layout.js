@@ -5,7 +5,7 @@ const app=window.XianMobile;
 const all=(root,sel)=>root?[...root.querySelectorAll(sel)]:[];
 const text=(n,s)=>n.querySelector(s)?.textContent.trim()||'';
 const current=()=>{const id=location.hash.slice(1)||'overview';return id==='event-timers'?'desktop-events':id};
-const titles={'desktop-events':'Timers',market:'Gathering & Market',progress:'Progress Tracker',character:'Character',
+const titles={'desktop-events':'Timers',market:'Gathering & Market',progress:'Calculator',character:'Character',
  checklist:'Checklist',guides:'Guides','event-alerts':'Event Alerts','desktop-bosses':'Field Bosses',map:'Map',
  news:'News & Patchnotes',pets:'Pets',extras:'Extras',notes:'Notes','ask-xian':'Daeva Assistant'};
 const prefix='xian.mobile.blocks.v1.';
@@ -30,15 +30,7 @@ function groupsFor(page){
 
    ['prices','Unit prices','.grade-market-card']
   ]);break;
- case 'progress':{
-  const labels={'progress-goal-arcana':'Arcana Cards','progress-goal-nightmare':'Nightmare','progress-goal-ascension':'Ascension Trial',
-   'progress-goal-daily':'Daily Dungeon','odyle-crafts':'Odyle crafts','progress-preparation-status':'Season preparation',
-   'progress-energy-summary':'Weekly plan','progress-energy-weeks':'Weekly budgets','progress-energy-note':'Planning note'};
-  add(page,'progress',all(page,'.goal-grid > .goal,.odyle-planner,#season-preparation .card,#weekly .card').map(n=>{
-   const k=n.dataset.editKey;
-   return block(n,k,labels[k]||text(n,'h3,strong,.card-title')||'Energy rule');
-  }));break;
- }
+ case 'progress':break; // Single fixed calculator, ignore legacy planner visibility.
  case 'checklist':{
   const alt=page.dataset.rosterView==='overview';
   if(alt){

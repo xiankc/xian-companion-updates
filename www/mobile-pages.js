@@ -305,17 +305,21 @@ function relabelBossStates(){
 /* Community boss timers. Windows fetches this public feed natively and posts it to the
    page; the phone fetches the same feed (native HTTP, no CORS) and posts it the same way. */
 const bossFeedUrl=cfg.bossFeed||'https://questlog.gg/aion-2/api/trpc/fieldBoss.timers?input=%7B%22server%22%3A1316%2C%22language%22%3A%22en%22%7D';
-async function refreshBossFeed(){try{return await loadBossFeed()}finally{setTimeout(()=>window.XianSplash?.step('bosses'),200)}}
+let feedRequest;
+function refreshBossFeed(){
+ return feedRequest??=loadBossFeed().finally(()=>{feedRequest=null;setTimeout(()=>window.XianSplash?.step('bosses'),200)});
+}
+window.XianRefreshTimers=refreshBossFeed;
 async function loadBossFeed(){
  const bridge=window.XianMobileBridge;if(!bridge||document.hidden)return;
  try{
-  const r=await fetch(bossFeedUrl,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
+  const r=await fetch(bossFeedUrl,{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('HTTP '+r.status);
   const text=await r.text();if(text.length>200000)throw new Error('Oversized feed');
   const data=JSON.parse(text)?.result?.data;if(!Array.isArray(data)||data.length>256)throw new Error('Invalid feed');
   const future=Date.now()+300000;
   const entries=data.filter(e=>Number.isSafeInteger(e?.id)&&e.id>0&&typeof e.alive==='boolean'&&Number.isSafeInteger(e.time)&&e.time>1e12&&e.time<4e12&&Number.isSafeInteger(e.seenAt)&&e.seenAt>1e12&&e.seenAt<=future).map(e=>({id:e.id,alive:e.alive,time:e.time,seenAt:e.seenAt}));
-  bridge.deliver({type:'boss-feed',snapshot:{server:1316,entries,fetchedAt:Date.now()}});
- }catch{bridge.deliver({type:'boss-feed-error',message:'Community feed unavailable; saved readings retained.'})}
+  bridge.deliver({type:'boss-feed',snapshot:{server:1316,entries,fetchedAt:Date.now()}});return true;
+ }catch{bridge.deliver({type:'boss-feed-error',message:'Community feed unavailable; saved readings retained.'});return false}
 }
 
 /* Small blocks two per row: the shared layout engine reads data-min-width per grid. */
@@ -366,16 +370,17 @@ function setupGuides(){
  const bar=el('button','mobile-guide-bar');bar.type='button';bar.setAttribute('aria-expanded','false');
  const label=el('span','mobile-guide-label'),hint=el('small','','Guide'),title=el('b','');label.append(hint,title);
  const chev=el('span','mobile-chevron');bar.append(label,chev);
- layout.before(bar);page.classList.add('mobile-guides-closed');
+ const dock=el('div','mobile-guide-dock');
+ layout.before(dock);dock.append(bar,nav);page.classList.add('mobile-guides-closed');
+ new ResizeObserver(()=>page.style.setProperty('--mobile-guide-height',bar.offsetHeight+'px')).observe(bar);
  const sync=()=>{
   hint.textContent=$('.gd-book-head',page)?($('.gd-item.active .gd-item-name',nav)?.textContent||'Guide')+' · Chapters':'Guide';
   title.textContent=$('.gd-title',page)?.textContent.trim()||'Choose a guide';
  };
  // Keep the remembered chapter visible when the guide menu is reopened on a small screen.
  const setOpen=open=>{
-  bar.classList.remove('mobile-bar-away');
+  dock.classList.remove('mobile-bar-away');
   if(open){
-   page.style.setProperty('--mobile-guide-menu-top',Math.round(bar.getBoundingClientRect().bottom+6)+'px');
    nav.dataset.mobileClosable='';
   }else delete nav.dataset.mobileClosable;
   page.classList.toggle('mobile-guides-closed',!open);bar.setAttribute('aria-expanded',String(open));
@@ -403,7 +408,7 @@ function setupGuides(){
  });
  new MutationObserver(sync).observe($('#guides .gd-view')||page,{childList:true,subtree:true,characterData:true});sync();
  let lastY=scrollY;
- addEventListener('scroll',()=>{if(!page.classList.contains('mobile-guides-closed'))return;const y=scrollY,down=y>lastY+4,up=y<lastY-4;if(up||y<bar.offsetHeight)bar.classList.remove('mobile-bar-away');else if(down)bar.classList.add('mobile-bar-away');if(down||up)lastY=y},{passive:true});
+ addEventListener('scroll',()=>{if(!page.classList.contains('mobile-guides-closed'))return;const y=scrollY,down=y>lastY+4,up=y<lastY-4;if(up||y<bar.offsetHeight)dock.classList.remove('mobile-bar-away');else if(down)dock.classList.add('mobile-bar-away');if(down||up)lastY=y},{passive:true});
 }
 
 /* Checklist settings: the daily/weekly reset countdowns sit quietly at the top. */
@@ -634,7 +639,7 @@ function openBannerEditor(){
  const fxIds=['heroEffectsEnabled','heroEffectsSpeed','heroEffectsOpacity','heroRibbonOpacity'],fxInput=id=>document.getElementById(id);
  const fxBefore=fxIds.map(id=>{const i=fxInput(id);return i?(i.type==='checkbox'?i.checked:i.value):null});
  const setFx=(id,val)=>{const i=fxInput(id);if(!i)return;if(i.type==='checkbox')i.checked=val;else i.value=val;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))};
- const p=live.prefs,val=()=>({zoom:theme.heroZoom??p.heroZoom??1,x:theme.heroX??p.heroX??50,y:theme.heroY??p.heroY??50,opacity:theme.heroOpacity??p.heroOpacity??.72,fade:(theme.heroFade??p.heroFade)!==false});
+ const p=live.prefs,val=()=>({zoom:theme.heroZoom??p.heroZoom??1,x:theme.heroX??p.heroX??50,y:theme.heroY??p.heroY??50,opacity:theme.heroOpacity??p.heroOpacity??.72});
  const apply=()=>live.branding.apply();
  document.documentElement.classList.add('mobile-banner-editing');
  const panel=el('section','mobile-banner-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Edit banner');
@@ -645,18 +650,19 @@ function openBannerEditor(){
   const show=()=>{out.textContent=fmt(Number(r.value))};r.value=get();show();r.oninput=()=>{set(Number(r.value));show()};row.append(top,r);row.sync=()=>{r.value=get();show()};return row};
  const toggle=(label,get,set)=>{const row=el('label','mobile-toggle-row'),cb=el('input');cb.type='checkbox';cb.className='app-switch';cb.checked=get();cb.onchange=()=>set(cb.checked);row.append(el('span','',label),cb);return row};
  // Photo: default art plus the newest PC banner photos.
- const photo=section('Photo',true),strip=el('div','mobile-banner-thumbs');const tools=el('div');photo.append(tools,strip);
+ const photo=section('Photo',true),strip=el('div','mobile-banner-thumbs');const tools=el('div','phone-home-photo-tools');photo.append(tools,el('div','photo-strip-label','Default & PC banners'),strip);
  const favorites=XianPhotos.tools(tools,'home',async(blob,id)=>{
-  const key='hero-phone-local-'+id;await storeBannerImage(key,blob);theme.heroImageKey=key;await live.branding.reload();apply();
+  const key='hero-phone-local-'+id;await storeBannerImage(key,blob);
+  for(const item of strip.children)item.classList.remove('active');theme.heroImageKey=key;await live.branding.reload();apply();
  },()=>({...val(),effects:fxIds.map(id=>{const i=fxInput(id);return i?.type==='checkbox'?i.checked:i?.value})}),saved=>{
-  Object.assign(theme,{heroZoom:saved.zoom,heroX:saved.x,heroY:saved.y,heroOpacity:saved.opacity,heroFade:saved.fade});
+  Object.assign(theme,{heroZoom:saved.zoom,heroX:saved.x,heroY:saved.y,heroOpacity:saved.opacity});
   saved.effects?.forEach((value,i)=>{if(value!=null)setFx(fxIds[i],value)});
   for(const slider of $$('.mobile-slider',panel))slider.sync?.();
-  const fade=$('.mobile-toggle-row input',look);if(fade)fade.checked=saved.fade;
   apply();
  },theme.heroImageKey?.startsWith('hero-phone-local-')?theme.heroImageKey.slice('hero-phone-local-'.length):null);
+ tools.querySelector('.xp-recents').before(el('div','photo-strip-label','Favourites & recent'));
  const thumb=(src,label,pick,active)=>{const b=el('button','mobile-banner-thumb');b.type='button';b.setAttribute('aria-label',label);const img=el('img');img.alt='';img.loading='lazy';img.src=src;b.append(img);b.classList.toggle('active',!!active);
-  b.onclick=async()=>{if(b.classList.contains('loading'))return;$$('.mobile-banner-thumb',strip).forEach(x=>x.classList.remove('active'));b.classList.add('active','loading');try{await pick()}catch{b.classList.remove('active')}finally{b.classList.remove('loading')}};strip.append(b);return b};
+  b.onclick=async()=>{if(b.classList.contains('loading'))return;$$('.mobile-banner-thumb',strip).forEach(x=>x.classList.remove('active'));b.classList.add('active','loading');try{await pick();b.classList.add('active')}catch{b.classList.remove('active')}finally{b.classList.remove('loading')}};strip.append(b);return b};
  thumb('assets/xian-character.jpg','Default banner',async()=>{await favorites.select(await(await fetch('assets/xian-character.jpg')).blob(),null,true)},theme.heroImageKey==='default');
  bannerPhotos().then(list=>{
   for(const ph of list){const url=absUrl(ph.url),key='hero-phone-'+String(ph.id).replace(/[^\w-]/g,'');thumb(url,'Banner photo',async()=>{const blob=await(await fetch(url)).blob();if(!/^image\//.test(blob.type))throw new Error('not an image');await favorites.select(blob,null,true)},theme.heroImageKey===key)}});
@@ -667,9 +673,10 @@ function openBannerEditor(){
  pos.append(zoom,center);
  // Look
  const look=section('Look');
- look.append(slider('Photo visibility',.1,1,.02,()=>val().opacity,x=>{theme.heroOpacity=x;apply()},x=>Math.round(x*100)+'%'),toggle('Soft fade on the left',()=>val().fade,on=>{theme.heroFade=on;apply()}));
+ look.append(slider('Photo visibility',.1,1,.02,()=>val().opacity,x=>{theme.heroOpacity=x;apply()},x=>Math.round(x*100)+'%'));
  // Animation: drives the same controls as the settings page, so both stay in step.
  const anim=section('Animation');
+ const slideshow=XianBannerSlides.editor(section,tools,toggle,el);
  if(fxInput('heroEffectsEnabled'))anim.append(toggle('Animated effects',()=>fxInput('heroEffectsEnabled').checked,on=>setFx('heroEffectsEnabled',on)));
  if(fxInput('heroEffectsSpeed'))anim.append(slider('Speed',.25,2,.25,()=>Number(fxInput('heroEffectsSpeed').value),x=>setFx('heroEffectsSpeed',x),x=>x+'×'));
  if(fxInput('heroEffectsOpacity'))anim.append(slider('Sparkles',0,.6,.02,()=>Number(fxInput('heroEffectsOpacity').value),x=>setFx('heroEffectsOpacity',x),x=>Math.round(x/.6*100)+'%'));
@@ -682,10 +689,10 @@ function openBannerEditor(){
  const move=e=>{if(!drag)return;e.preventDefault();const f=100/drag.v.zoom;theme.heroX=Math.round(Math.max(0,Math.min(100,drag.v.x-(e.clientX-drag.x)/drag.w*f))*10)/10;theme.heroY=Math.round(Math.max(0,Math.min(100,drag.v.y-(e.clientY-drag.y)/drag.h*f))*10)/10;apply()};
  const up=()=>{drag=null};
  hero.addEventListener('pointerdown',down);hero.addEventListener('pointermove',move);hero.addEventListener('pointerup',up);hero.addEventListener('pointercancel',up);
- const close=()=>{hero.removeEventListener('pointerdown',down);hero.removeEventListener('pointermove',move);hero.removeEventListener('pointerup',up);hero.removeEventListener('pointercancel',up);panel.remove();document.documentElement.classList.remove('mobile-banner-editing');document.removeEventListener('keydown',esc)};
+ const close=()=>{hero.removeEventListener('pointerdown',down);hero.removeEventListener('pointermove',move);hero.removeEventListener('pointerup',up);hero.removeEventListener('pointercancel',up);panel.remove();document.documentElement.classList.remove('mobile-banner-editing');XianBannerSlides.reconcile();document.removeEventListener('keydown',esc)};
  const restore=async()=>{for(const k of Object.keys(theme))delete theme[k];Object.assign(theme,before);fxIds.forEach((id,n)=>{if(fxBefore[n]!=null)setFx(id,fxBefore[n])});await live.branding.reload().catch(()=>{});apply()};
  cancel.onclick=async()=>{favorites.cancel();await restore();close()};
- save.onclick=()=>{favorites.save();live.save('Phone banner');close()};
+ save.onclick=()=>{if(!slideshow.save())return;favorites.save();live.save('Phone banner');close()};
  const esc=e=>{if(e.key==='Escape'&&!$('.mobile-confirm'))cancel.onclick()};document.addEventListener('keydown',esc);
  panel.dataset.mobileClosable='';panel.addEventListener('mobile-close',()=>cancel.onclick());window.XianMobile?.swipeToClose?.(panel,()=>cancel.onclick());
 }

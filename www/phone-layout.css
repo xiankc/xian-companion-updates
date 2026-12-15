@@ -2,7 +2,7 @@
 html[data-mobile-app] body{padding-top:var(--mobile-status)!important}
 html[data-mobile-app][data-desktop-app] body .app main>section#guides{padding-top:0!important}
 html[data-mobile-app] body .app main>#ask-xian.mobile-ask,html[data-mobile-app] #ask-xian .mobile-ask-drawer{padding-top:var(--mobile-status)!important}
-html[data-mobile-app] body .app main>.section:not(#overview){margin-top:0!important;padding-top:0!important}
+html[data-mobile-app] body .app main>.section:not(#overview):not(#ask-xian){margin-top:0!important;padding-top:0!important}
 html[data-mobile-app] :is(#character .mobile-arm-top,.section>.desktop-page-title,.section>.section-head,.section>.cl-header){margin-top:0!important}
 html[data-mobile-app] body .app main>.section>.footer,html[data-mobile-app] .app main>footer.footer{display:none!important}
 .phone-symbol{width:17px;height:17px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex:none}
@@ -117,3 +117,95 @@ html[data-mobile-app] .app>.phone-sync-handle:not([hidden]){
 .phone-sync-status[data-phase=warning] svg{color:#eebb69}
 @keyframes phone-sync-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.phone-sync-status svg{animation:none!important;transform:none!important}}
+
+/* Home banner. The foreground clocks and heading never take part in the transition. */
+html[data-mobile-app] .hero-art.phone-slide-covered{visibility:hidden!important}
+html[data-mobile-app] .hero-art.phone-slide-frame{background-image:none!important;pointer-events:none;overflow:hidden!important}
+html[data-mobile-app] .hero-art.phone-slide-frame img{display:block;position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;pointer-events:none}
+.mobile-banner-panel .photo-strip-label{font:600 12px/1.35 "Segoe UI",sans-serif;color:#b8bcc2;margin:12px 0 6px}
+.phone-home-photo-tools:has(.xp-recents:empty) .photo-strip-label{display:none}
+.mobile-banner-panel .mobile-banner-thumbs,.mobile-banner-panel .xp-recents{padding:3px 1px 5px;gap:8px;scrollbar-width:none}
+html[data-mobile-app] body .mobile-banner-panel :is(.mobile-banner-thumb,.xp-recents .xp-pic,.slide-choice .xp-pic){
+ position:relative;box-sizing:border-box!important;width:65px!important;height:46px!important;flex:none;box-shadow:none!important;border:0!important;border-radius:8px!important;padding:0!important;margin:0!important;overflow:hidden
+}
+.mobile-banner-panel :is(.mobile-banner-thumb,.xp-recents .xp-pic,.slide-choice .xp-pic)::before{
+ content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff25;z-index:1
+}
+.mobile-banner-panel :is(.mobile-banner-thumb.active,.xp-pic[aria-pressed=true])::before{box-shadow:inset 0 0 0 2px #4299e1}
+.mobile-banner-panel .slide-speed:not([hidden]),.mobile-banner-panel .slide-choice,.mobile-banner-panel .slide-label{display:flex;align-items:center;gap:8px}
+.mobile-banner-panel .slide-speed{justify-content:space-between;font-size:14px}
+.mobile-banner-panel .slide-speed select{padding:7px 32px 7px 10px;min-height:36px;font-size:14px}
+.mobile-banner-panel .slide-choice{border-top:1px solid #ffffff12;padding:9px 0}
+.mobile-banner-panel .slide-label{flex:1;min-height:40px;font-size:14px}
+.mobile-banner-panel .slide-label input{accent-color:#2786d0;width:17px;height:17px;margin:0}
+.mobile-banner-panel .slide-move{width:39px;height:39px;display:grid;place-items:center;border:1px solid #393939;background:#202020;border-radius:9px;color:white}
+.mobile-banner-panel .slide-move:disabled{opacity:.3}
+
+html.phone-pulling{overflow-anchor:none}
+.phone-pull-space{height:0;display:grid;place-items:center;overflow:hidden;transition:height .24s ease;pointer-events:none}
+.phone-pull-space.dragging{transition:none}
+.phone-pull-space>.phone-sync-status:not(.at-bottom){position:static;transform:none;width:auto;box-shadow:none;background:none;border:0;max-width:100%;text-align:center;min-height:0;padding:0 12px}
+.phone-pull-space>.phone-sync-status[hidden],.app>.phone-sync-handle[hidden]{display:none!important}
+.phone-sync-status[data-phase=pull],.phone-sync-status[data-phase=pull] svg{--amount:min(1,var(--pull))}
+.phone-sync-status[data-phase=pull] svg{transform:rotate(calc(var(--amount) * 295deg))}
+@media(prefers-reduced-motion:reduce){.phone-pull-space{transition:none}}
+
+.phone-sync-handle.showing-status{visibility:hidden}
+html[data-mobile-app] #guides :is(.gd-filter-btn,.gd-tab).active{position:relative;isolation:isolate;background:none;transition:color .12s}
+html[data-mobile-app] body #guides :is(.gd-filter-btn,.gd-tab).active::after{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--gd-accent) 16%,transparent);border-radius:inherit;pointer-events:none;transform-origin:left center}
+html[data-mobile-app] body #guides .gd-filter-btn.active::after{background:color-mix(in srgb,var(--gd-accent) 18%,transparent)}
+
+/* Pets: compact disclosure rows keep the collection and search close to the top. */
+html[data-mobile-app] #pets .at-header{margin-bottom:14px;gap:12px}
+html[data-mobile-app] #pets .at-header-actions{width:100%;gap:6px}
+html[data-mobile-app] #pets .at-status{margin-right:auto;white-space:normal;flex:1;min-width:100px;border:0;padding:0;background:none;color:var(--muted)}
+html[data-mobile-app] #pets .at-status.has-reading::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#48d5a5;margin-right:6px;vertical-align:2px}
+html[data-mobile-app] #pets .at-filters{display:block;position:static;padding:0 12px;margin-bottom:14px}
+.pet-section+.pet-section{border-top:1px solid var(--mobile-line)}
+.pet-section summary{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;font-weight:600;list-style:none}
+.pet-section summary::-webkit-details-marker{display:none}
+.pet-section summary span{margin-left:auto;color:var(--mobile-link);font-size:12px;font-weight:500}
+.pet-section summary::after{content:'';width:6px;height:6px;border:solid #aab0b6;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 3px 0}
+.pet-section[open] summary::after{transform:rotate(225deg);margin-block:4px 0}
+.pet-section>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:6px;padding:2px 0 12px}
+#pets .pet-section button{margin:0;width:100%;min-height:38px;justify-content:start}
+#pets .pet-section p{grid-column:1/-1}
+#pets .at-goal-label{display:grid;gap:3px}
+#pets .at-summary{grid-template-columns:20px minmax(0,1fr);width:100%}
+#pets .at-goal-progress{flex-wrap:nowrap;gap:10px;margin-top:8px}
+#pets .at-goal-progress progress{width:auto;min-width:0;flex:1}
+#pets .at-goal-progress small{font-size:12px}
+#pets .at-goal-label span{font-size:12px}
+#pets .at-list-toolbar{gap:12px;margin-bottom:12px}
+#pets .at-tools{grid-template-columns:minmax(0,1fr) minmax(0,40%);width:100%}
+#pets .at-tools>*{max-width:100%;min-width:0}
+
+/* Only the craft calculator is exposed on phones. Keep the underlying shared state intact. */
+html[data-mobile-app] body .app main>section#progress>:is(.goal-grid,#season-preparation,#weekly),html[data-mobile-app] #progress .kicker,#progress #odyleStockMode[hidden]{display:none!important}
+#progress .section-head{margin-bottom:12px}
+#progress .odyle-planner{margin:0;padding:14px;gap:12px}
+#progress .odyle-heading{display:grid;grid-template-columns:minmax(0,1fr)}
+#progress .odyle-options,#progress .odyle-inputs:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#progress .odyle-options label{display:grid;font-size:12px;color:var(--muted);gap:5px}
+#progress .odyle-options select,#progress .odyle-inputs input{width:100%;max-width:100%;min-width:0;box-sizing:border-box;min-height:40px;font-size:14px;color:var(--text)}
+#progress #odyleWeekly{color:var(--mobile-link);font-weight:600;font-size:13px;line-height:1.55}
+#progress .odyle-materials{grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr))}
+#progress .odyle-material{grid-template-columns:1fr auto;align-items:center;padding:11px;gap:8px;background:#141414}
+#progress .odyle-name{gap:8px;font-size:14px}
+#progress .odyle-name img{width:26px;height:26px}
+#progress .odyle-stock-count{display:none}
+#progress .odyle-need{font-size:11px;text-align:right}
+#progress .odyle-inputs{grid-column:1/-1}
+#progress .odyle-inputs input{margin-top:5px}
+#progress .odyle-results{background:#19242c;border-radius:8px;padding:12px;line-height:1.5}
+#progress .odyle-table-wrap{overflow:hidden;background:none}
+#progress .odyle-table,#progress .odyle-table :is(tbody,tfoot){display:block;width:100%;min-width:0;max-width:100%}
+#progress .odyle-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#progress .odyle-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+#progress .odyle-table tr+tr,#progress .odyle-table tfoot{border-top:1px solid var(--mobile-line)}
+#progress .odyle-table :is(th,td){white-space:normal;overflow-wrap:anywhere;display:block;padding:0;text-align:left;border:none;background:none;line-height:1.45;font-size:13px}
+#progress .odyle-table tbody th{grid-column:1/-1}
+#progress .odyle-table tbody td::before{content:attr(data-label);display:block;font-weight:400;font-size:11px;color:var(--muted)}
+#progress .odyle-table tfoot tr{grid-template-columns:minmax(0,1fr);gap:5px;background:#19242c}
+#progress .odyle-table .odyle-sale-value{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+#progress :is(#odyleStockStatus,#odyleReserve){font-size:12px;line-height:1.55}

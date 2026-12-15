@@ -403,9 +403,10 @@ function askCharacter(force,manual=false){
  return characterRequest;
 }
 setInterval(askCharacter,1000);
-async function refreshPrivate(){
+async function refreshPrivate(contentOnly=false){
  await ready;
  if(!state.paired)return null;
+ if(contentOnly)return sync.syncNow();
  const [character,stores]=await Promise.all([askCharacter(true,true),sync.syncNow()]);
  return [character,...stores];
 }

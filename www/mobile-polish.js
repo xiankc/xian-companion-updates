@@ -56,23 +56,46 @@ for(const c of all('#overview :is([data-layout-item="charged-energy"],[data-layo
  c.addEventListener('click',open,true);
  c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')open(e)});
 }
+// Keep the shared Odyle calculations. Only the mobile presentation changes.
+const calc=one('#progress');
+if(calc){
+ const priceLabels=all('.odyle-table thead th',calc);
+ for(const row of all('#odyleBreakdown tr',calc)){
+  for(const cell of row.querySelectorAll('td'))cell.dataset.label=cell.cellIndex===2?'Reserve':priceLabels[cell.cellIndex].textContent;
+ }
+ const source=one('#odyleStockMode',calc);
+ if(source&&[...source.options].filter(o=>!o.disabled).length===1)source.hidden=true;
+}
 // Animate the indicator, keeping the labels and their touch targets stationary.
+function moveIndicator(b,prev,now){
+ if(!prev||prev.b===b||!now.w||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ try{b.animate([{transform:'translateX('+(prev.x-now.x)+'px) scaleX('+prev.w/now.w+')'},{transform:'none'}],
+   {duration:230,easing:'cubic-bezier(.2,.7,.2,1)',pseudoElement:'::after'})}catch{}
+}
 function slide(group,selector,line=false){
  if(!group)return;
  let prev;
  const paint=()=>{
   const b=one(selector,group);if(!b||!b.offsetWidth)return;
   const now={x:b.offsetLeft,w:b.offsetWidth};
-  if(prev&&prev.b!==b&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   try{b.animate([{transform:'translateX('+(prev.x-now.x)+'px) scaleX('+prev.w/now.w+')'},{transform:'none'}],
-     {duration:230,easing:'cubic-bezier(.2,.7,.2,1)',pseudoElement:'::after'})}catch{}
-  }
+  moveIndicator(b,prev,now);
   prev={...now,b};
  };
  group.classList.add(line?'phone-line':'phone-slide');
  new MutationObserver(paint).observe(group,{subtree:true,attributes:true,childList:true,attributeFilter:['class','aria-selected','aria-pressed']});
  new ResizeObserver(paint).observe(group);paint();
 }
+// Selecting a difficulty rebuilds the tab strip. Measure the old tab before render.
+slide(one('#guides .gd-filter'),'button.active');
+one('#guides')?.addEventListener('click',e=>{
+ const target=e.target.closest('.gd-tab:not(.active)');if(!target)return;
+ const old=one('.gd-tab.active',target.parentElement);if(!old)return;
+ const prev={x:old.getBoundingClientRect().left,w:old.offsetWidth};
+ requestAnimationFrame(()=>{
+  const next=one('#guides .gd-tab.active');if(!next)return;
+  moveIndicator(next,prev,{x:next.getBoundingClientRect().left,w:next.offsetWidth});
+ });
+},true);
 slide(one('#checklist .rr-tabs'),'button[aria-pressed=true]',true);
 slide(one('#checklist .rr-segments'),'button[aria-pressed=true]');
 slide(one('#news .news-filter-row'),'button.active');
