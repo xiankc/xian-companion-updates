@@ -166,11 +166,18 @@ html[data-mobile-app] #pets .at-status{margin-right:auto;white-space:normal;flex
 html[data-mobile-app] #pets .at-status.has-reading::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#48d5a5;margin-right:6px;vertical-align:2px}
 html[data-mobile-app] #pets .at-filters{display:block;position:static;padding:0 12px;margin-bottom:14px}
 .pet-section+.pet-section{border-top:1px solid var(--mobile-line)}
-.pet-section summary{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;font-weight:600;list-style:none}
-.pet-section summary::-webkit-details-marker{display:none}
-.pet-section summary span{margin-left:auto;color:var(--mobile-link);font-size:12px;font-weight:500}
-.pet-section summary::after{content:'';width:6px;height:6px;border:solid #aab0b6;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 3px 0}
-.pet-section[open] summary::after{transform:rotate(225deg);margin-block:4px 0}
+/* Align the filter and collection disclosures, including their tap targets. */
+#pets .at-table details[data-group]>summary{padding:8px 12px;color:var(--text);line-height:1.35}
+html[data-mobile-app] body #pets :is(.at-filters details.pet-section,.at-table details[data-group])>summary{
+ display:flex;align-items:center;gap:10px;box-sizing:border-box;min-height:44px;font-size:13px;font-weight:600;list-style:none;
+ background:transparent!important;-webkit-tap-highlight-color:transparent
+}
+#pets :is(.pet-section,[data-group])>summary::-webkit-details-marker{display:none}
+#pets :is(.pet-section,[data-group])>summary>:is(span,small){
+ margin-left:auto;text-align:right;font-size:12px;font-weight:500;line-height:1.35;color:var(--mobile-link);font-variant-numeric:tabular-nums
+}
+#pets :is(.pet-section,[data-group])>summary::after{content:'';flex:none;width:6px;height:6px;border:solid #aab0b6;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 3px 0}
+#pets :is(.pet-section,[data-group])[open]>summary::after{transform:rotate(225deg);margin-block:4px 0}
 .pet-section>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:6px;padding:2px 0 12px}
 #pets .pet-section button{margin:0;width:100%;min-height:38px;justify-content:start}
 #pets .pet-section p{grid-column:1/-1}
@@ -240,3 +247,25 @@ html[data-mobile-app] .pet-sort-menu:not([hidden]){display:grid;position:fixed;z
 html[data-mobile-app] .pet-sort-menu button{display:flex;align-items:center;justify-content:space-between;text-align:left;border:none;background:none;min-height:42px;font-size:13px;font-weight:500;color:#eee;border-radius:7px;padding:8px 10px}
 html[data-mobile-app] .pet-sort-menu button[aria-checked=true]{color:var(--mobile-link);background:#1b2a34}
 html[data-mobile-app] .pet-sort-menu button[aria-checked=true]::after{content:'';width:5px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+/* Keep the reading actions outside the scrolling note. Settings and inline notes
+   have independent toolbars. */
+html[data-mobile-app] body dialog.phone-note-reader[open]{
+ display:flex;flex-direction:column;max-height:84dvh;overflow:hidden!important;padding:0!important
+}
+html[data-mobile-app] body .phone-note-reader>header{
+ flex:none;display:flex;align-items:center;gap:4px;padding:10px 10px 10px 16px;margin:0;
+ background:#191919!important;border-bottom:1px solid var(--mobile-line)
+}
+html[data-mobile-app] .phone-note-reader>header h2{
+ flex:1;min-width:0;margin:0 6px 0 0!important;font-size:clamp(16px,var(--note-title-size,18px),19px)!important;
+ line-height:1.28;max-height:22dvh;overflow-y:auto;overflow-wrap:anywhere
+}
+html[data-mobile-app] body .phone-note-reader>header .note-icon{
+ display:grid!important;place-items:center;flex:0 0 38px;width:38px;height:38px;min-height:38px!important;
+ padding:0!important;border-radius:9px;color:#eee!important
+}
+html[data-mobile-app] .phone-note-reader>header .note-icon svg{width:18px;height:18px}
+html[data-mobile-app] body .phone-note-reader>header .note-icon.note-copied{color:#5dd7a0!important}
+html[data-mobile-app] body .phone-note-reader>.note-reader{
+ min-height:0;overflow:auto;overscroll-behavior:contain;outline:none;padding:14px 16px 18px;scrollbar-width:thin
+}

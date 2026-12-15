@@ -5120,7 +5120,7 @@ window.XianContent=(()=>{
   if(!page||!draft)return;
   const el=(tag,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;node.className=cls;return node};
   const paths={
-    picture:'M3 4h18v16H3z M3 17l5-5 4 4 3-3 6 6 M16 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
+    check:'M5 12l4 4L19 6',picture:'M3 4h18v16H3z M3 17l5-5 4 4 3-3 6 6 M16 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
     bold:'M6 4h7a4 4 0 0 1 0 8H6zm0 8h8a4 4 0 0 1 0 8H6z',italic:'M11 4h8M5 20h8M15 4 9 20',
     underline:'M6 4v7a6 6 0 0 0 12 0V4M4 21h16',heading:'M5 5v14M17 5v14M5 12h12',
     strike:'M18 7c-1-2-3-3-6-3s-6 1.5-6 4c0 5 12 3 12 8 0 2.5-2.5 4-6 4-3 0-5-1-6.5-3M3 12h18',
@@ -5273,6 +5273,7 @@ window.XianContent=(()=>{
   dialog.addEventListener('close',()=>{if(!dialog.open&&prefs().opening!=='inline'){expanded=null;editId=null;reader=null}});
   function showNote(note){
     const host=hub();if(!host)return;host.replaceChildren();
+    dialog.classList.toggle('phone-note-reader',host===dialog&&editId!==note.id);
     const head=el('header'),caption=el('h2',note.title||'Untitled note');
     head.append(caption,button('Close note','close',closeReader,true));host.append(head);
     if(editId===note.id){
@@ -5284,12 +5285,30 @@ window.XianContent=(()=>{
       }),button('Cancel','close',()=>{editId=null;showNote(note)}));host.append(ed.box,row);ed.area.focus();
     }else{
       reader=el('div','','note-rich note-reader');reader.tabIndex=0;reader.innerHTML=note.html?clean(note.html).innerHTML:legacy(note.body).innerHTML;
-      const row=el('div','','note-actions'),copy=button('Copy text','copy',async()=>{
+      const compact=host===dialog&&document.documentElement.hasAttribute('data-mobile-app');
+      let resetCopy;
+      const copy=button('Copy text','copy',async()=>{
         const value=reader?.innerText||'';
         try{await navigator.clipboard.writeText(value)}catch{if(!reader)return;selectBody();if(!document.execCommand('copy'))return}
-        copy.lastChild.textContent='Copied';setTimeout(()=>{copy.lastChild.textContent='Copy text'},1400);
-      });row.append(copy,button('Edit note','edit',()=>{editId=note.id;showNote(note)}));
-      host.append(reader,row);noteImages.hydrate(reader);
+        clearTimeout(resetCopy);
+        if(compact){
+          copy.replaceChildren(icon('check'));copy.classList.add('note-copied');
+          copy.setAttribute('aria-label','Copied');
+        }else copy.lastChild.textContent='Copied';
+        resetCopy=setTimeout(()=>{
+          if(compact){
+            copy.replaceChildren(icon('copy'));copy.classList.remove('note-copied');
+            copy.setAttribute('aria-label','Copy text');
+          }else copy.lastChild.textContent='Copy text';
+        },1400);
+      },compact);
+      const edit=button('Edit note','edit',()=>{editId=note.id;showNote(note)},compact);
+      if(compact){
+        head.lastElementChild.before(copy,edit);host.append(reader);
+      }else{
+        const row=el('div','','note-actions');row.append(copy,edit);host.append(reader,row);
+      }
+      noteImages.hydrate(reader);
     }
   }
   function selectBody(){const s=window.getSelection(),r=document.createRange();r.selectNodeContents(reader);s.removeAllRanges();s.addRange(r)}
