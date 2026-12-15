@@ -4,6 +4,82 @@
  const $=s=>document.querySelector(s),page=$('#market');
  if(!page)return;
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
+ // The shared journal still owns the options, selected IDs and calculations.
+ // On Android, even a multi-row select can open the system picker.
+ function setupRoundPickers(card){
+  if(!card)return;
+  for(const select of card.querySelectorAll('.farm-picker select')){
+   const label=select.parentElement,title=label.firstChild.textContent;
+   const dropdown=!!select.closest('.farm-view'),wrap=node('div','farm-picker');
+   const list=node('div',dropdown?'farm-view-options':'farm-round-list');
+   list.setAttribute('role',dropdown?'menu':'group');
+   list.setAttribute('aria-label',title);
+   label.replaceWith(wrap);
+   wrap.append(node('span','',title));
+   const trigger=node('button','farm-view-trigger'),caption=node('span');
+   function close(focus=false){
+    list.hidden=true;delete list.dataset.mobileClosable;
+    trigger.setAttribute('aria-expanded','false');
+    if(focus)trigger.focus({preventScroll:true});
+   }
+   function open(){
+    if(!list.hidden)return close();
+    const r=trigger.getBoundingClientRect();
+    const width=Math.min(innerWidth-16,Math.max(260,r.width));
+    list.style.width=width+'px';
+    list.style.left=Math.max(8,Math.min(innerWidth-width-8,r.right-width))+'px';
+    list.hidden=false;list.dataset.mobileClosable='';
+    trigger.setAttribute('aria-expanded','true');
+    const above=r.top-16,below=innerHeight-($('.mobile-tabbar')?.offsetHeight||0)-r.bottom-16;
+    const flip=below<list.scrollHeight&&above>below;
+    list.style.maxHeight=Math.max(44,flip?above:below)+'px';
+    list.style.top=(flip?r.top-6-list.offsetHeight:r.bottom+6)+'px';
+    list.querySelector('[aria-checked=true]')?.focus({preventScroll:true});
+   }
+   if(dropdown){
+    list.id='farm-view-options';trigger.type='button';trigger.append(caption);
+    trigger.setAttribute('aria-haspopup','menu');trigger.setAttribute('aria-controls',list.id);
+    wrap.append(trigger);document.body.append(list);close();
+    trigger.onclick=open;
+    list.addEventListener('mobile-close',()=>close(true));
+    document.addEventListener('pointerdown',e=>{
+     if(!list.hidden&&!list.contains(e.target)&&!trigger.contains(e.target))close();
+    },true);
+    for(const event of ['scroll','resize','hashchange'])window.addEventListener(event,()=>{if(!list.hidden)close()},{passive:true});
+    list.onkeydown=e=>{
+     if(e.key==='Escape'||e.key==='Tab')return close(true);
+     const buttons=[...list.children],i=buttons.indexOf(e.target);
+     const next={ArrowDown:(i+1)%buttons.length,ArrowUp:(i+buttons.length-1)%buttons.length,Home:0,End:buttons.length-1}[e.key];
+     if(next!=null){e.preventDefault();buttons[next]?.focus()}
+    };
+   }else wrap.append(list);
+   function paint(){
+    if(dropdown){
+     caption.textContent=select.selectedOptions[0]?.textContent||'';
+     trigger.setAttribute('aria-label',title+' · '+caption.textContent);
+    }
+    for(const b of list.children)b.setAttribute(dropdown?'aria-checked':'aria-pressed',String(b.value===select.value));
+   }
+   function rebuild(){
+    if(dropdown)close();
+    const offset=list.scrollTop;
+    list.replaceChildren(...Array.from(select.options,option=>{
+     const b=node('button','',option.textContent);b.type='button';b.value=option.value;
+     if(dropdown)b.setAttribute('role','menuitemradio');
+     b.onclick=()=>{
+      if(dropdown)close(true);
+      select.value=b.value;select.dispatchEvent(new Event('change'));
+     };
+     return b;
+    }));
+    paint();list.scrollTop=offset;
+   }
+   new MutationObserver(rebuild).observe(select,{childList:true});
+   select.addEventListener('change',paint);
+   rebuild();
+  }
+ }
+ setupRoundPickers(window.XianFarmHome?.source);
  const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
  let closeSheet=null;
  // Temporarily move the existing picker or list into a phone sheet, preserving its bindings.
@@ -27,6 +103,18 @@
  }
 
  // Reuse XIAN's packaged map, ranked area list and marker preferences.
+ const cache=new Map();
+ const load=file=>{
+  if(!cache.has(file))cache.set(file,fetch('assets/'+file+'.json').then(r=>{
+   if(!r.ok)throw Error(file);return r.json();
+  }).catch(err=>{cache.delete(file);throw err}));
+  return cache.get(file);
+ };
+ // Use the same bundled item artwork for route rankings and map pins, even offline.
+ const icons=new Map();
+ const routeIcons=load('gathering-catalog').then(items=>{
+  for(const item of items)if(item.grade==='common')icons.set(item.family,item.image);
+ }).catch(()=>{ /* Keep the original icon URLs if the catalogue isn't available. */ });
  function mountMap(){
  const card=document.getElementById('gatherMapCard'),layout=card?.querySelector('.gather-map-layout');if(!card||!layout)return;
  const prefKey='xian-gather-map-v1';let pref={labels:true,dots:false};try{Object.assign(pref,JSON.parse(localStorage.getItem(prefKey)||'{}'))}catch{}
@@ -57,7 +145,7 @@
  },true);
  menu.addEventListener('click',e=>{if(e.target.closest('[data-resource-option]'))closeSheet?.()});
  let world=null,art=[],pinImg=null,points=[],areas=[],picked=null,showAll=false,material='',view={x:50,y:50,z:1},frame=0;
- let icons=null,loaded='';
+ let loaded='';
  // Use the packaged icons and the actual atlas count even when the price feed refreshes.
  function syncHeading(){
   const count=$('#gatherMapCount'),label=$('#whereRegion').textContent.trim()+' · '+points.length+' map pins';
@@ -69,13 +157,6 @@
   for(const img of menu.querySelectorAll('[data-resource-option] img'))setIcon(img,img.closest('[data-resource-option]').dataset.resourceOption);
   setIcon($('#gatherMapIcon'),select.value);setIcon($('#mapResourceTriggerIcon'),select.value);
  }
- const cache=new Map();
- const load=file=>{
-  if(!cache.has(file))cache.set(file,fetch('assets/'+file+'.json').then(r=>{
-   if(!r.ok)throw Error(file);return r.json();
-  }).catch(err=>{cache.delete(file);throw err}));
-  return cache.get(file);
- };
  const size=()=>[canvas.clientWidth,canvas.clientHeight];
  const scale=()=>Math.min(...size())/100*view.z;
  const redraw=()=>{if(!frame)frame=requestAnimationFrame(draw)};
@@ -172,7 +253,7 @@
   if(material===sig){if(loaded===sig)syncHeading();return}
   material=sig;status.textContent='Loading map…';status.hidden=false;
   try{
-   const [index,items]=await Promise.all([load('atlas/index'),load('gathering-catalog')]);
+   const [index]=await Promise.all([load('atlas/index'),routeIcons]);
    const w=index.worlds.find(w=>w.name===want.where)||index.worlds.find(w=>w.id===1010);
    const rows=await load('atlas/world-'+w.id);
    if(sig!==material)return;
@@ -183,7 +264,6 @@
      const im=new Image();im.onload=redraw;im.onerror=()=>{status.hidden=false;status.textContent='Map artwork unavailable'};im.src=u;return im;
     });
    }
-   icons??=new Map(items.filter(i=>i.grade==='common').map(i=>[i.family,i.image]));
    loaded=sig;syncHeading();
    pinImg=new Image();pinImg.onload=redraw;pinImg.src=icons.get(select.value)||$('#mapResourceTriggerIcon').src;
    areas=w.regions.filter(r=>r.rank===1&&r.polygons?.length).map(region=>{
@@ -229,6 +309,11 @@
  }
  // Keep route spots and the warnings in their own rows on a narrow screen.
  function tidyRank(row){const small=row.querySelector('.farm-rank-material small');if(small&&small.dataset.appTidy!==small.textContent){const m=small.textContent.match(/(\d[\d,]*)\s+\w+\s+spots?/i);small.textContent=m?m[1]+' map spots':'';small.dataset.appTidy=small.textContent}
+  const image=row.querySelector('img.rank-item-icon');
+  if(image)routeIcons.then(()=>{
+   const src=icons.get(row.dataset.mapSelect);
+   if(src&&image.getAttribute('src')!==src)image.src=src;
+  });
   const warn=row.querySelector('.farm-rank-listings small:last-child');
   if(warn&&!warn.classList.contains('app-rank-note')){
    warn.classList.add('app-rank-note');

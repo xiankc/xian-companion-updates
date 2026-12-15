@@ -59,9 +59,49 @@ html[data-mobile-app] body #market #marketApiBadge.is-connected::before{backgrou
 html[data-mobile-app] body #market .market-toolbar,html[data-mobile-app] body #news :is(.news-footer-links,.news-toolbar){display:none!important}
 html[data-mobile-app] body #market .market-source-note{order:9999!important;margin-block:12px!important}
 html[data-mobile-app] body #market .farm-rank-row .farm-rank-metric{padding-block:8px!important;display:grid!important;gap:4px;align-content:center}
-html[data-mobile-app] body #market .farm-rank-row .farm-rank-metric+.farm-rank-metric{border-left:1px solid #393939!important;padding-left:14px!important}
+html[data-mobile-app] body #market .farm-rank-row .farm-rank-metric+.farm-rank-metric:not(.farm-rank-listings){border-left:1px solid #393939!important;padding-left:14px!important}
 html[data-mobile-app] body #market .farm-rank-row .farm-rank-listings{padding-top:10px!important;border-top:1px solid #343434!important}
 html[data-mobile-app] body #market .farm-rank-row .farm-rank-metric small{letter-spacing:.45px;font-size:10.5px!important}
+/* Farm journal. Keep the lists flat and reserve the right edge for the chevron. */
+html[data-mobile-app] body #market .farm-card :is(.farm-history,.farm-compare){
+ padding:0!important;border:0!important;border-top:1px solid var(--mobile-line)!important;border-radius:0!important;
+ background:none!important;box-shadow:none!important;min-width:0
+}
+html[data-mobile-app] body #market .farm-card details>summary{
+ display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;gap:12px;
+ list-style:none;background:none!important;color:var(--text);font-size:13px;font-weight:600;-webkit-tap-highlight-color:transparent
+}
+#market .farm-card summary::-webkit-details-marker{display:none}
+#market .farm-card summary::after,#market .farm-view-trigger::after{
+ content:'';flex:none;width:7px;height:7px;border:solid #aab0b6;border-width:0 1.5px 1.5px 0;
+ transform:rotate(45deg);margin:0 4px 3px 0
+}
+#market .farm-card details[open]>summary::after,#market .farm-view-trigger[aria-expanded=true]::after{transform:rotate(225deg);margin-block:4px 0}
+html[data-mobile-app] #market .farm-card details[open] .farm-picker{margin:0;justify-items:stretch}
+html[data-mobile-app] #market .farm-card .farm-view-trigger{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;flex:1;min-height:42px;
+ padding:8px 10px;color:var(--text);background:#202020;border:1px solid var(--mobile-line);border-radius:8px;
+ font-size:13px;font-weight:500;text-align:left
+}
+#market .farm-card .farm-view-trigger span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile-app] #market .farm-card .farm-view-trigger[aria-expanded=true]{border-color:var(--mobile-link)}
+html[data-mobile-app] body .farm-view-options{
+ position:fixed;z-index:10000;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;
+ padding:5px;border:1px solid #393939;border-radius:12px;background:#191919;box-shadow:0 8px 26px #0008
+}
+.farm-round-list{max-height:220px;overflow:auto;overscroll-behavior:contain;min-width:0}
+html[data-mobile-app] body :is(.farm-round-list,.farm-view-options) button{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;overflow-wrap:anywhere;width:100%;
+ padding:9px 2px;min-height:44px;border:0;border-radius:0;background:none;color:var(--text);font-size:13px;
+ line-height:1.4;font-weight:500;box-shadow:none
+}
+html[data-mobile-app] body .farm-round-list button+button{border-top:1px solid var(--mobile-line)}
+html[data-mobile-app] body .farm-view-options button{padding-inline:10px;border-radius:7px}
+html[data-mobile-app] body .farm-view-options button[aria-checked=true]{background:#1b2a34}
+html[data-mobile-app] body :is(.farm-round-list,.farm-view-options) button:is([aria-checked=true],[aria-pressed=true],:active){color:var(--mobile-link)}
+:is(.farm-round-list,.farm-view-options) button:is([aria-checked=true],[aria-pressed=true])::after{
+ content:'';flex:none;width:5px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg);margin-right:4px
+}
 html[data-mobile-app] body #news>.news-toolbar-actions{display:flex!important;align-items:center;gap:8px;margin:0 0 10px;order:0}
 html[data-mobile-app] body #news #newsUpdatedAt{font-size:11px;color:#aaa;margin-right:auto}
 html[data-mobile-app] #news .phone-read-all,html[data-mobile-app] #news #refreshNews{display:inline-flex!important;align-items:center;justify-content:center;padding:6px 9px!important;border:1px solid #383838;border-radius:8px;background:#191919;color:white;font:600 12px/1.2 "Segoe UI",sans-serif;min-height:34px!important;white-space:nowrap}

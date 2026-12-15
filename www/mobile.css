@@ -1389,6 +1389,7 @@ html[data-mobile-app] .mobile-sk-legend span::before{content:"";display:inline-b
 html[data-mobile-app] .mobile-skills{--sk-base:#6e6e6e;--sk-board:#4299e1;--sk-arcana:#e0a63f;}
 html[data-mobile-app] .mobile-sk-base{--sk:var(--sk-base)}html[data-mobile-app] .mobile-sk-board{--sk:var(--sk-board)}html[data-mobile-app] .mobile-sk-arcana{--sk:var(--sk-arcana)}html[data-mobile-app] .mobile-sk-gear{--sk:var(--sk-gear)}
 html[data-mobile-app] .mobile-sk{border-top:1px solid #262626}
+html[data-mobile-app] .mobile-sk-legend+.mobile-sk{margin-top:12px}
 html[data-mobile-app] .mobile-sk>summary{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 html[data-mobile-app] .mobile-sk>summary::-webkit-details-marker{display:none}
 html[data-mobile-app] .mobile-sk>summary>img{width:36px;height:36px;border-radius:8px;align-self:start}
