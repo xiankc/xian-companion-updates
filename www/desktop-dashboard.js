@@ -2143,6 +2143,51 @@ window.XianPetAtlas = (() => {
       if(data&&active==='pets')render();else if(active==='map')tracker?.refresh();
     });
     function selectPhase(n){cfg.phase=n;changed()}
+    function sortMenu(select){
+      const trigger=document.createElement('button'),menu=document.createElement('div');
+      trigger.type='button';trigger.className='pet-sort-trigger';
+      trigger.setAttribute('aria-haspopup','menu');trigger.setAttribute('aria-expanded','false');
+      menu.className='pet-sort-menu';menu.id='pet-sort-options';menu.hidden=true;
+      menu.setAttribute('role','menu');menu.setAttribute('aria-label','Sort pets');
+      trigger.setAttribute('aria-controls',menu.id);
+      select.replaceWith(trigger);document.body.append(menu);
+      function paint(){
+        trigger.textContent=select.selectedOptions[0].textContent;
+        trigger.setAttribute('aria-label','Sort pets · '+trigger.textContent);
+        for(const b of menu.children)b.setAttribute('aria-checked',String(b.value===select.value));
+      }
+      function close(focus=false){
+        menu.hidden=true;trigger.setAttribute('aria-expanded','false');
+        if(focus)trigger.focus({preventScroll:true});
+      }
+      function show(){
+        if(!menu.hidden)return close();
+        menu.hidden=false;trigger.setAttribute('aria-expanded','true');
+        const rect=trigger.getBoundingClientRect(),width=menu.offsetWidth,h=menu.offsetHeight;
+        const below=innerHeight-rect.bottom-12,above=rect.top-12,flip=below<h&&above>below;
+        menu.style.left=Math.max(8,Math.min(innerWidth-width-8,rect.right-width))+'px';
+        menu.style.maxHeight=Math.max(40,flip?above:below)+'px';
+        menu.style.top=(flip?rect.top-6-menu.offsetHeight:rect.bottom+6)+'px';
+        menu.querySelector('[aria-checked=true]').focus({preventScroll:true});
+      }
+      for(const option of select.options){
+        const b=document.createElement('button');b.type='button';b.value=option.value;b.textContent=option.textContent;
+        b.setAttribute('role','menuitemradio');
+        b.onclick=()=>{select.value=b.value;paint();close(true);select.dispatchEvent(new Event('change'))};
+        menu.append(b);
+      }
+      trigger.onclick=show;
+      menu.onkeydown=e=>{
+        if(e.key==='Escape'){e.preventDefault();return close(true)}
+        if(e.key==='Tab')return close(true);
+        const buttons=[...menu.children],i=buttons.indexOf(document.activeElement);
+        const next={ArrowDown:(i+1)%buttons.length,ArrowUp:(i+buttons.length-1)%buttons.length,Home:0,End:buttons.length-1}[e.key];
+        if(next!=null){e.preventDefault();buttons[next].focus()}
+      };
+      document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!trigger.contains(e.target))close()},true);
+      for(const type of ['scroll','resize','hashchange'])window.addEventListener(type,()=>{if(!menu.hidden)close()},{passive:true});
+      paint();
+    }
     function setup(){
       const page=pages.pets;
       page.innerHTML='<header class="at-header"><div><h1>Pets</h1><p>Your pet levels, souls and farming locations.</p></div><div class="at-header-actions"><span class="at-status"></span><button type="button" class="btn" data-help aria-label="How it works">'+svg('help')+'</button><a class="btn at-primary" href="#map">'+svg('map')+' Open the map</a></div></header><div class="at-columns"><aside class="at-filters"></aside><div class="at-content"><div class="at-list-toolbar"><div class="at-summary"></div><div class="at-tools"><input type="search" placeholder="Search pets or monsters" aria-label="Search pets or monsters"><select aria-label="Sort pets">'+[['closest','Closest to done'],['level','Monster level'],['spawns','Most spawns'],['name','Name']].map(x=>opt(...x)).join('')+'</select></div></div><div class="at-table"></div></div></div><dialog class="at-dialog"><div></div><button class="btn" autofocus>Close</button></dialog>';
@@ -2150,7 +2195,8 @@ window.XianPetAtlas = (() => {
       const show=html=>{dialog.firstChild.innerHTML=html;dialog.showModal()};
       page.querySelector('[data-help]').onclick=()=>show('<h2>How it works</h2><p>Choose a target level and the sources you farm. Unlocking a pet takes 5 souls, followed by 25 for level 2 and 75 for level 3. Progress includes souls already collected.</p><p>The collection syncs from your paired Windows app. Select a pet for its monsters or use the map button to track its spawns.</p>');
       page.querySelector('input').oninput=e=>{search=e.target.value.toLowerCase().trim();table()};
-      page.querySelector('select').value=cfg.sort;page.querySelector('select').onchange=e=>{cfg.sort=e.target.value;changed()};
+      page.querySelector('select').value=cfg.sort;if(!page.querySelector('select').value)page.querySelector('select').value=cfg.sort='closest';page.querySelector('select').onchange=e=>{cfg.sort=e.target.value;changed()};
+      if(mobile)sortMenu(page.querySelector('select'));
       page.onclick=e=>{
         const b=e.target.closest('[data-phase],[data-genus],[data-source],[data-reset],[data-pet-map],[data-pet],[data-exclude]');if(!b)return;
         if(b.hasAttribute('data-phase'))return selectPhase(+b.dataset.phase);
@@ -2164,11 +2210,12 @@ window.XianPetAtlas = (() => {
       page.querySelector('.at-table').addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'){if(e.target.open)opened.add(e.target.dataset.group);else opened.delete(e.target.dataset.group)}},true);
       tracker=window.XianAtlasMap(pages.map,{data,cfg,get,genus,state,pic,opt,svg,escape,selectPhase,save,hasReading:()=>!!collection});
     }
+    let marketOnly=false;
     function table(){
-      const candidates=data.pets.filter(p=>p.search.includes(search));
+      const candidates=data.pets.filter(p=>(!marketOnly||p.shop&&collection&&state(p).level===0)&&p.search.includes(search));
       const groups=new Map();
       for(const p of candidates){
-        const s=state(p),g=!eligible(p)?'Not farmed':!collection?'Collection not read':s.level>=cfg.phase?'Done for this phase':'Needed now';
+        const s=state(p),g=!marketOnly&&!eligible(p)?'Not farmed':!collection?'Collection not read':s.level>=cfg.phase?'Done for this phase':'Needed now';
         if(!groups.has(g))groups.set(g,[]);groups.get(g).push({p,s});
       }
       const sort=(a,b)=> (cfg.sort==='closest'?a.s.left-b.s.left:cfg.sort==='spawns'?b.p.spawns-a.p.spawns:cfg.sort==='level'?a.p.low-b.p.low:0)||a.p.name.localeCompare(b.p.name);
@@ -2181,7 +2228,7 @@ window.XianPetAtlas = (() => {
       if(pets?.at===info.at)return;
       info=pets||{};
       collection=pets?new Map(pets.entries.map(x=>[x.id,x])):null;
-      if(tracker&&active==='pets')render();
+      if(data&&active==='pets')render();
       if(active==='map')tracker?.refresh();
     }
     const mobile=document.documentElement.hasAttribute('data-mobile-app');
@@ -2206,6 +2253,19 @@ window.XianPetAtlas = (() => {
           expanded=title;
           for(const other of panel.querySelectorAll('details[open]'))if(other!==group)other.open=false;
         };
+      }
+      if(!collection)marketOnly=false;
+      if(collection){
+        const missing=data.pets.filter(p=>p.shop&&state(p).level===0).length;
+        const toggle=document.createElement('button');toggle.type='button';toggle.className='pet-missing';
+        toggle.textContent='Black Market · '+missing+' unowned';
+        toggle.setAttribute('aria-pressed',String(marketOnly));
+        toggle.onclick=()=>{
+          marketOnly=!marketOnly;
+          if(marketOnly)opened.add('Needed now');
+          toggle.setAttribute('aria-pressed',String(marketOnly));table();
+        };
+        panel.append(toggle);
       }
       const status=pages.pets.querySelector('.at-status');
       status.classList.toggle('has-reading',!!collection);

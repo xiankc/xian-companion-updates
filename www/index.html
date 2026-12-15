@@ -1257,7 +1257,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
         </article>
         <article class="card boss-card" data-layout-item="field-bosses" id="field-bosses">
           <div class="card-title">
-            <h3><img class="field-boss-title-icon" src="https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qc316c2dfc0a77b7c6f11fe5f22cbbfa73f4bc155c" alt=""> Field Bosses</h3>
+            <h3><img class="field-boss-title-icon" src="assets/xian-app-boss.webp" alt=""> Field Bosses</h3>
             <a href="https://aion2.gg/tools/event-timer/world-bosses" target="_blank" rel="noopener" class="inline-link">Full spawn list ↗</a>
           </div>
           
@@ -5034,6 +5034,18 @@ window.XianContent=(()=>{
   photo:id=>noteImages.imageId.test(id)?noteImages.get(id):null,
   updateLibrary(ids){if(window.XianPrivate?.status().role==='pc')write(libraryId,ids)},
   profile:()=>read(profileId),
+  // Older phones persisted the roster revision but dropped the pets field.
+  // Read only that field from the paired PC. Never rewind notes or wallets.
+  restorePets(items){
+   const row=items.find(r=>r.id===profileId&&!r.deleted);
+   if(!row||!Number.isSafeInteger(row.updatedAt)||window.XianPrivate?.status().role!=='phone')return false;
+   const source=decode(row),current=read(profileId);
+   if(!source?.pets||current?.pets)return false;
+   const old=records.get(profileId);
+   const value=current?{...current,pets:source.pets}:source;
+   receive([make(profileId,value,old?.updatedAt??row.updatedAt)],[]);
+   return true;
+  },
   publishProfile(order,account,member){
    if(window.XianPrivate?.status().role!=='pc'||!account)return;
    const wallets={XIAN:account};

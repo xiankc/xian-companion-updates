@@ -12,15 +12,18 @@ window.XianBannerSlides=(()=>{
  }
  const hero=document.querySelector('#overview .hero')||document.querySelector('.hero');
  const original=hero?.querySelector('.hero-art');
- let generation=0,timer,playing=false,visible=false;
+ let generation=0,timer,stage,pending,playing=false,visible=false;
  function remove(frame){
   if(!frame)return;
+  frame.getAnimations().forEach(a=>a.cancel());
   frame.remove();URL.revokeObjectURL(frame.querySelector('img').src);
  }
  function stop(){
   generation++;clearTimeout(timer);playing=false;
   original?.classList.remove('phone-slide-covered');
-  hero?.querySelectorAll('.phone-slide-frame').forEach(remove);
+  remove(pending);pending=null;
+  stage?.querySelectorAll('.phone-slide-frame').forEach(remove);
+  stage?.remove();stage=null;
  }
  function reconcile(){
   if(!original||!visible||document.hidden||document.documentElement.classList.contains('mobile-banner-editing')){
@@ -33,7 +36,25 @@ window.XianBannerSlides=(()=>{
   const run=++generation,settings=stars();
   playing=true;
   let previous=null,index=0;
-  async function next(){
+  function show(frame){
+   if(run!==generation)return;
+   pending=null;
+   if(!stage){
+    stage=document.createElement('div');stage.className='hero-art phone-slide-stage';
+    stage.setAttribute('aria-hidden','true');
+    original.after(stage);original.classList.add('phone-slide-covered');
+   }
+   stage.append(frame);
+   const old=previous;previous=frame;
+   const deadline=performance.now()+seconds*1000;
+   // Fade just the incoming composite over the intact previous photo. One
+   // shared vertical mask keeps the edges constant throughout the blend.
+   if(old&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const blend=frame.animate([{opacity:0},{opacity:1}],{duration:800,easing:'ease-in-out'});
+    blend.onfinish=()=>{if(run===generation){remove(old);prepare(deadline)}};
+   }else{remove(old);prepare(deadline)}
+  }
+  async function prepare(deadline){
    for(let tries=0;tries<order.length;tries++){
     const id=order[index++%order.length];
     if(previous?.dataset.slideId===id)continue;
@@ -43,33 +64,24 @@ window.XianBannerSlides=(()=>{
      if(run!==generation)return;
      if(!blob)continue;
      const img=new Image(),frame=document.createElement('div'),crop=settings[id];
-     url=URL.createObjectURL(blob);img.src=url;img.alt='';
+     url=URL.createObjectURL(blob);img.decoding='async';img.src=url;img.alt='';
      await img.decode();
      if(run!==generation){URL.revokeObjectURL(url);return}
-     frame.className='hero-art phone-slide-frame';frame.dataset.slideId=id;
-     frame.setAttribute('aria-hidden','true');
-     frame.style.setProperty('opacity',String(crop.opacity??.72),'important');
+     frame.className='phone-slide-frame';frame.dataset.slideId=id;
+     frame.style.backgroundColor=hero.querySelector('.hero-colour-wash')?.style.backgroundColor||'var(--hero-swatch-default,#151515)';
+     img.style.opacity=String(crop.opacity??.72);
      const pos=(crop.x??50)+'% '+(crop.y??50)+'%';
      img.style.setProperty('object-position',pos,'important');
      img.style.transformOrigin=pos;img.style.transform='scale('+(crop.zoom||1)+')';
      frame.append(img);
-     (previous||original).after(frame);
-     const old=previous;previous=frame;
-     original.classList.add('phone-slide-covered');
-     if(old){
-      if(matchMedia('(prefers-reduced-motion: reduce)').matches)remove(old);
-      else{
-       frame.animate([{opacity:0},{opacity:crop.opacity??.72}],{duration:500,easing:'ease-in-out'});
-       const fade=old.animate([{opacity:getComputedStyle(old).opacity},{opacity:0}],{duration:500,easing:'ease-in-out'});
-       fade.onfinish=()=>remove(old);
-      }
-     }
-     timer=setTimeout(next,seconds*1000);return;
+     pending=frame;
+     timer=setTimeout(()=>show(frame),Math.max(0,deadline-performance.now()));
+     return;
     }catch{if(url)URL.revokeObjectURL(url);if(run!==generation)return}
    }
    // A missing favourite never replaces the last good picture with a blank.
   }
-  next();
+  prepare(0);
  }
  if(original){
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;reconcile()}).observe(hero);

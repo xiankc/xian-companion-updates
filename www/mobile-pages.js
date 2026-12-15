@@ -179,7 +179,11 @@ function mountHomeTimers(){
  }
  renderTimers();
  const eventHead=$('#overview .event-timer-card h3');
- if(eventHead&&!eventHead.querySelector('img')){const i=el('img','app-event-title-icon');i.src='assets/xian-app-events.svg';i.alt='';eventHead.prepend(i)}
+ if(eventHead){
+  const icon=eventHead.querySelector('img')||el('img','app-event-title-icon');
+  icon.src='assets/home-hourglass.svg';icon.alt='';
+  if(!icon.isConnected)eventHead.prepend(icon);
+ }
  const basic=$('#overview [data-layout-item="basic-energy"]');
  if(basic&&!basic.dataset.mobileTick){basic.dataset.mobileTick='1';basic.addEventListener('click',()=>basic.classList.toggle('mobile-show-tick'))}
 }
@@ -372,6 +376,15 @@ function setupGuides(){
  const chev=el('span','mobile-chevron');bar.append(label,chev);
  const dock=el('div','mobile-guide-dock');
  layout.before(dock);dock.append(bar,nav);page.classList.add('mobile-guides-closed');
+ // One open group, including when a class guide restores the previous menu.
+ const groups=[...nav.querySelectorAll('.gd-nav-list > details.gd-group')];
+ const keepOnly=current=>{for(const group of groups)if(group!==current)group.open=false};
+ keepOnly(nav.querySelector('.gd-item.active')?.closest('.gd-group'));
+ for(const group of groups){
+  group.setAttribute('name','mobile-guide-sections');
+  group.addEventListener('toggle',()=>{if(group.open)keepOnly(group)});
+ }
+
  new ResizeObserver(()=>page.style.setProperty('--mobile-guide-height',bar.offsetHeight+'px')).observe(bar);
  const sync=()=>{
   hint.textContent=$('.gd-book-head',page)?($('.gd-item.active .gd-item-name',nav)?.textContent||'Guide')+' · Chapters':'Guide';
@@ -646,8 +659,41 @@ function openBannerEditor(){
  const head=el('div','mobile-banner-head');head.append(el('div','mobile-sheet-grip'),el('h2','','Edit banner'),el('p','mobile-home-hint','Drag the photo on the banner to move it.'));
  const body=el('div','mobile-banner-body');
  const section=(title,open)=>{const d=el('details','mobile-banner-section');d.open=!!open;d.append(el('summary','',title));body.append(d);return d};
- const slider=(label,min,max,step,get,set,fmt)=>{const row=el('label','mobile-slider'),top=el('span','mobile-slider-top'),out=el('b'),r=el('input');top.append(el('span','',label),out);r.type='range';r.min=min;r.max=max;r.step=step;
-  const show=()=>{out.textContent=fmt(Number(r.value))};r.value=get();show();r.oninput=()=>{set(Number(r.value));show()};row.append(top,r);row.sync=()=>{r.value=get();show()};return row};
+ const slider=(label,min,max,step,get,set,fmt)=>{
+  const row=el('div','mobile-slider'),top=el('span','mobile-slider-top'),out=el('b'),r=el('input'),track=el('div','banner-slider-track');
+  top.append(el('span','',label),out);
+  r.type='range';r.min=min;r.max=max;r.step=step;r.setAttribute('aria-label',label);
+  const show=()=>{out.textContent=fmt(Number(r.value));r.setAttribute('aria-valuetext',out.textContent)};
+  row.sync=()=>{r.value=get();show()};row.sync();
+  r.oninput=()=>{set(Number(r.value));show()};
+  // The range remains keyboard accessible. On touch, let the sheet scroll
+  // until the user deliberately drags sideways, even when starting on the thumb.
+  let drag;
+  function update(e){
+   const ratio=(e.clientX-drag.left)/drag.width,old=r.value;
+   r.value=min+Math.max(0,Math.min(1,ratio))*(max-min);
+   if(old!==r.value)r.oninput();
+  }
+  track.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   const rect=r.getBoundingClientRect();
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left+8,width:Math.max(1,rect.width-16),active:e.pointerType==='mouse'};
+   track.setPointerCapture(e.pointerId);
+   if(drag.active){r.focus({preventScroll:true});update(e)}
+  };
+  track.onpointermove=e=>{
+   if(drag?.id!==e.pointerId)return;
+   if(!drag.active){
+    const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y);
+    if(Math.max(dx,dy)<9)return;
+    if(dx<dy*1.35){drag=null;return}
+    drag.active=true;
+   }
+   update(e);
+  };
+  track.onpointerup=track.onpointercancel=track.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
+  track.append(r);row.append(top,track);return row;
+ };
  const toggle=(label,get,set)=>{const row=el('label','mobile-toggle-row'),cb=el('input');cb.type='checkbox';cb.className='app-switch';cb.checked=get();cb.onchange=()=>set(cb.checked);row.append(el('span','',label),cb);return row};
  // Photo: default art plus the newest PC banner photos.
  const photo=section('Photo',true),strip=el('div','mobile-banner-thumbs');const tools=el('div','phone-home-photo-tools');photo.append(tools,el('div','photo-strip-label','Default & PC banners'),strip);

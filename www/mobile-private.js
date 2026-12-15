@@ -403,10 +403,34 @@ function askCharacter(force,manual=false){
  return characterRequest;
 }
 setInterval(askCharacter,1000);
+// Repair a missing reading once on entry, or on demand when the normal
+// incremental sync has already acknowledged the same roster revision.
+let recoveringPets=null,petChecked=false;
+async function recoverPets(manual){
+ await ready;
+ if(!state.paired||!window.XianContent||XianContent.profile()?.pets)return;
+ if(recoveringPets)return recoveringPets;
+ if(petChecked&&!manual)return;
+ petChecked=true;
+ recoveringPets=transport({action:'sync',store:'notes',since:0,items:[]}).then(reply=>{
+  if(state.paired&&Array.isArray(reply.items))XianContent.restorePets(reply.items);
+ }).finally(()=>{recoveringPets=null});
+ return recoveringPets;
+}
+const loadPets=()=>{if(location.hash==='#pets')recoverPets(false).catch(()=>{})};
+window.addEventListener('hashchange',loadPets);
+ready.then(loadPets);
 async function refreshPrivate(contentOnly=false){
  await ready;
  if(!state.paired)return null;
- if(contentOnly)return sync.syncNow();
+ if(contentOnly){
+  const pets=location.hash==='#pets',results=await sync.syncNow();
+  if(pets&&!XianContent.profile()?.pets){
+   try{await recoverPets(true)}catch{return ['failed']}
+   if(!XianContent.profile()?.pets)return ['no-pets'];
+  }
+  return results;
+ }
  const [character,stores]=await Promise.all([askCharacter(true,true),sync.syncNow()]);
  return [character,...stores];
 }

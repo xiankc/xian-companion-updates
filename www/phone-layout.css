@@ -120,8 +120,12 @@ html[data-mobile-app] .app>.phone-sync-handle:not([hidden]){
 
 /* Home banner. The foreground clocks and heading never take part in the transition. */
 html[data-mobile-app] .hero-art.phone-slide-covered{visibility:hidden!important}
-html[data-mobile-app] .hero-art.phone-slide-frame{background-image:none!important;pointer-events:none;overflow:hidden!important}
-html[data-mobile-app] .hero-art.phone-slide-frame img{display:block;position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;pointer-events:none}
+html[data-mobile-app] .hero-art.phone-slide-stage{opacity:1!important;background:none!important;pointer-events:none;overflow:hidden!important}
+html[data-mobile-app] .phone-slide-frame{position:absolute;inset:0;overflow:hidden}
+html[data-mobile-app] body .mobile-banner-panel .mobile-banner-section .mobile-slider{gap:0!important;margin-bottom:8px!important}
+.mobile-banner-panel .banner-slider-track{display:flex;align-items:center;min-height:28px;touch-action:pan-y pinch-zoom;user-select:none;cursor:pointer}
+.mobile-banner-panel .banner-slider-track input[type=range]{pointer-events:none!important}
+html[data-mobile-app] .phone-slide-frame img{display:block;position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;pointer-events:none}
 .mobile-banner-panel .photo-strip-label{font:600 12px/1.35 "Segoe UI",sans-serif;color:#b8bcc2;margin:12px 0 6px}
 .phone-home-photo-tools:has(.xp-recents:empty) .photo-strip-label{display:none}
 .mobile-banner-panel .mobile-banner-thumbs,.mobile-banner-panel .xp-recents{padding:3px 1px 5px;gap:8px;scrollbar-width:none}
@@ -209,3 +213,16 @@ html[data-mobile-app] body .app main>section#progress>:is(.goal-grid,#season-pre
 #progress .odyle-table tfoot tr{grid-template-columns:minmax(0,1fr);gap:5px;background:#19242c}
 #progress .odyle-table .odyle-sale-value{font-size:16px;font-weight:600;overflow-wrap:anywhere}
 #progress :is(#odyleStockStatus,#odyleReserve){font-size:12px;line-height:1.55}
+
+/* The first visible category may follow a filtered-out season. */
+html[data-mobile-app] #guides .gd-nav-list>.gd-group:nth-child(1 of .gd-group:not([hidden])){margin-top:0;padding-top:0;border-top:0}
+html[data-mobile-app] #pets .pet-sort-trigger,html[data-mobile-app] #pets .pet-missing{
+ display:flex;align-items:center;gap:6px;min-height:40px;padding:7px 10px;border:1px solid var(--mobile-line);border-radius:8px;
+ background:#202020;color:var(--text);font-size:12px;font-weight:600;justify-content:space-between}
+html[data-mobile-app] #pets .pet-sort-trigger::after{content:'';flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 2px 3px 0}
+html[data-mobile-app] #pets .pet-missing{margin:0 0 10px;justify-content:center;width:100%;min-height:36px}
+html[data-mobile-app] #pets :is(.pet-missing[aria-pressed=true],.pet-sort-trigger[aria-expanded=true]){color:var(--mobile-link);border-color:var(--mobile-link);background:#182632}
+html[data-mobile-app] .pet-sort-menu:not([hidden]){display:grid;position:fixed;z-index:10000;width:min(192px,calc(100vw - 16px));background:#191919;border:1px solid #393939;box-shadow:0 8px 26px #0008;border-radius:12px;padding:5px;overflow:auto;overscroll-behavior:contain}
+html[data-mobile-app] .pet-sort-menu button{display:flex;align-items:center;justify-content:space-between;text-align:left;border:none;background:none;min-height:42px;font-size:13px;font-weight:500;color:#eee;border-radius:7px;padding:8px 10px}
+html[data-mobile-app] .pet-sort-menu button[aria-checked=true]{color:var(--mobile-link);background:#1b2a34}
+html[data-mobile-app] .pet-sort-menu button[aria-checked=true]::after{content:'';width:5px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
