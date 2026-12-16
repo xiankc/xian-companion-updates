@@ -1279,7 +1279,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
 
       <div class="grid two-col" data-layout-key="season-cards" data-layout-item="season-cards" data-default-columns="2" data-editor-row-title="Season 2">
         <article class="card stat-card" data-layout-item="reserve-mode"><div class="stat-label">⌛ Reserve mode</div><div class="stat-value gold countdown-compact" id="reserveCountdown">—</div><div class="stat-foot" id="reserveCountdownLabel">Waiting for weekly plan</div></article>
-        <article class="card stat-card" data-layout-item="season-countdown"><div class="stat-label">Season 2 target <span class="info-tip" title="Season 2 begins on 16 December. This plan uses the EU item deadline of 08:00 CET.">ⓘ</span></div><div class="stat-value countdown-compact" id="countdown">—</div><div class="stat-foot">Target · 16 Dec 2026 · 08:00 CET</div></article>
+        <article class="card stat-card" data-layout-item="season-countdown"><div class="stat-label">Season 2 target <span class="info-tip" title="Season 2 ends before maintenance on 10 March. 08:00 CET is a planning target.">ⓘ</span></div><div class="stat-value countdown-compact" id="countdown">—</div><div class="stat-foot">Target · 10 Mar 2027 · 08:00 CET</div></article>
       </div>
     </section>
 
@@ -1498,24 +1498,24 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
       <div class="grid check-grid">
         <article class="card check-card"><h3>⚡ Normal routine</h3><div class="subhead">Until reserve mode begins</div><div id="weeklyChecks"></div></article>
         <article class="card check-card"><h3>⚔️ Progress & farming</h3><div class="subhead">Before reserve mode</div><div id="farmChecks"></div></article>
-        <article class="card check-card"><h3>🔒 Final reserve</h3><div class="subhead">Final week before Season 2</div><div id="finalChecks"></div></article>
+        <article class="card check-card"><h3>🔒 Final reserve</h3><div class="subhead">Final week of Season 2</div><div id="finalChecks"></div></article>
       </div>
     </section>
 
       <section class="section weekly-plan-section" id="weekly">
       <div class="section-head"><div><span class="kicker">WEEKLY PLAN</span><h2>Season 2 energy plan</h2></div><p>Wednesday reset · 08:00 CET this winter.</p></div>
-<p class="weekly-plan-intro">Weekly budgets use your starting balances, crafted items and shop supply. Choose how many rewards to claim per clear in the energy calculator. During Winter Welcome, eligible Expeditions and Transcendence allow 3 claims with membership or 2 without. Exploration and Sanctuary are excluded. Pledge of Dawn offers 16 Small Odyle Energy on the Basic track through level 25 and 16 regular Odyle Energy on Premium, plus repeatable Premium rewards. Enter only the energy you plan to use before maintenance. <a href="https://aion2.plaync.com/en-us/board/update/view?articleId=6b0fd000aeebab965ff06ba5" target="_blank" rel="noopener">Winter Welcome patch notes ↗</a></p>
+<p class="weekly-plan-intro">Plan 1 reward per clear, or 2 with Membership. Wind Breeze and Morph energy items last four weeks. Use the first shop batch by 13 January at 08:00 CET. <a href="https://aion2.plaync.com/en-us/board/update/view?articleId=6b224500b91033e0fd9468f2" target="_blank" rel="noopener">Season 2 notes</a></p>
       <div class="table-wrap"><table>
         <thead><tr><th>Week</th><th>What to do</th><th>Odyle items</th><th>Runs · claims</th><th>Week-end balance</th><th>Done</th></tr></thead>
         <tbody id="weeklyRows"></tbody>
       </table></div>
       <div class="energy-rules-grid">
   <div><b>1 Odyle item</b><strong>+40 Charged</strong><small>10 items = +400 Charged</small></div>
-  <div><b>1 Expedition run</b><strong id="planRunEnergy">120 Energy</strong><small id="planClaimSummary">3 claims × 40 Energy</small></div>
+  <div><b>1 Expedition run</b><strong id="planRunEnergy">80 Energy</strong><small id="planClaimSummary">2 claims × 40 Energy</small></div>
   <div><b>Basic Energy first</b><strong>+15 / 3 hours</strong><small>840 maximum · recharges automatically</small></div>
-  <div><b>Season 2 target</b><strong>2,000 + 840</strong><small>Charged + Basic · no unused Odyle items saved for Season 2</small></div>
+  <div><b>Season 2 target</b><strong>2,000 + 840</strong><small>Charged + Basic · no unused Odyle items saved for the season end</small></div>
 </div>
-<div class="notice info">Important: every run uses Basic Energy first. Only after Basic reaches 0 does a run start using Charged Energy. Spread the planned runs across the week so the +15 Basic recharge is also used. Stop spending energy before the final week so Basic can refill to 840 for Season 2.</div>
+<div class="notice info">Important: every run uses Basic Energy first. Only after Basic reaches 0 does a run start using Charged Energy. Spread the planned runs across the week so the +15 Basic recharge is also used. Stop spending energy before the final week so Basic can refill to 840 for the season end.</div>
     </section>
 
 
@@ -1579,26 +1579,26 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
             <div class="field"><label for="craftItems">Craft items per reset</label><input id="craftItems" type="number" min="0" value="20"></div>
             <div class="field"><label for="shopItems">Special Shop items per reset</label><input id="shopItems" type="number" min="0" value="20"></div>
             <div class="field"><label for="energyPerClaim">Energy per reward claim</label><input id="energyPerClaim" type="number" min="1" value="40"></div>
-            <div class="field"><label for="boxesPerRun">Planned claims per run</label><input id="boxesPerRun" type="number" min="1" max="3" value="3"><small>Winter event: up to 3 with membership, 2 without.</small></div>
+            <div class="field"><label for="boxesPerRun">Planned claims per run</label><input id="boxesPerRun" type="number" min="1" max="2" value="2"><small>1 per run · 2 with Membership. Shop and Morph energy expire in four-week cycles.</small></div>
 
           </div>
           <div class="calc-result"><div class="result-tile"><small>Possible items per weekly reset</small><strong id="weeklyIncome">1,600</strong></div><div class="result-tile"><small>Items available / reset</small><strong id="itemTotal">40</strong></div></div>
-          <div class="notice info">🧿 Basic Energy recharges by +15 every 3 hours (up to 840). Each reward claim costs the configured energy per claim. Basic Energy is always used before Charged Energy.</div><details class="energy-help"><summary>How the reserve plan works</summary><p>Use your energy normally until the reserve date. The plan then tells you how many Odyle items to use, how many Expedition runs and reward boxes are needed to make room, and when to stop spending so Basic Energy can refill to 840. It never assumes unused Odyle items can be saved for Season 2.</p></details>
+          <div class="notice info">🧿 Basic Energy recharges by +15 every 3 hours (up to 840). Each reward claim costs the configured energy per claim. Basic Energy is always used before Charged Energy.</div><details class="energy-help"><summary>How the reserve plan works</summary><p>Use your energy normally until the reserve date. The plan then tells you how many Odyle items to use, how many Expedition runs and reward boxes are needed to make room, and when to stop spending so Basic Energy can refill to 840. It never assumes unused Odyle items can be saved for the season end.</p></details>
           <div class="sync-row"><div class="field"><label for="basicSyncMinutes">Minutes until your next +15 (read from the in-game tooltip)</label><input id="basicSyncMinutes" type="number" min="0" max="180" step="0.1" value="51"><div class="sync-help">Set this from the in-game +15 recharge timer. The live counter then continues automatically.</div></div><button class="btn primary" id="syncBasicTimer" type="button">Sync with game timer</button></div>
         </article>
         <article class="card">
           <div class="card-title"><h3>Season reserve targets</h3><span class="hint">Auto-calculated</span></div>
           <div class="form-grid reserve-inputs">
-            <div class="field"><label for="reserveStartDate">First planned top-up</label><input id="reserveStartDate" type="date" value="2026-12-02"></div>
+            <div class="field"><label for="reserveStartDate">First planned top-up</label><input id="reserveStartDate" type="date" value="2026-12-16"></div>
             <div class="field"><label for="reserveChargedStart">Charged before first top-up</label><input id="reserveChargedStart" type="number" min="0" value="210"></div>
             <div class="field"><label for="planBasicStart">Basic before first top-up</label><input id="planBasicStart" type="number" min="0"><small>Starting estimate for the weekly plan.</small></div>
-            <div class="field"><label for="passEnergyDec2">Extra energy for 2–8 Dec</label><input id="passEnergyDec2" type="number" min="0" value="0"><small>Include pass rewards you will use, in energy points.</small></div>
-            <div class="field"><label for="passEnergyDec9">Extra energy for 9–15 Dec</label><input id="passEnergyDec9" type="number" min="0" value="0"><small>Count each reward once, before maintenance.</small></div>
+            <div class="field" hidden style="display:none"><label for="passEnergyDec2">Extra energy for 2–8 Dec</label><input id="passEnergyDec2" type="number" min="0" value="0"><small>Include pass rewards you will use, in energy points.</small></div>
+            <div class="field" hidden style="display:none"><label for="passEnergyDec9">Extra energy for 9–15 Dec</label><input id="passEnergyDec9" type="number" min="0" value="0"><small>Count each reward once, before maintenance.</small></div>
             <div class="field"><label for="targetEnergy">Charged Energy goal</label><input id="targetEnergy" type="number" min="0" value="2000"></div>
           </div>
           <div class="calc-result"><div class="result-tile"><small>Items in first week</small><strong id="firstSpend">40</strong></div><div class="result-tile"><small>Planned supply in first week</small><strong id="freeSpace">1,600</strong></div></div>
           <div class="calc-result"><div class="result-tile"><small>Charged at end of first week</small><strong id="firstEnd">1,810</strong></div><div class="result-tile"><small>Basic at Season 2 start</small><strong id="finalEnd">840 / 840</strong></div></div>
-          <div id="calcAdvice" class="notice info">Use energy normally until 2 December. The weekly plan shows the exact number of runs and boxes to complete before the final Odyle top-up.</div>
+          <div id="calcAdvice" class="notice info">Use energy normally until your planned reserve date. The weekly plan shows the exact number of runs and boxes to complete before the final Odyle top-up.</div>
         </article>
       </div>
     </div>
@@ -1607,7 +1607,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
         <div class="next-action-main">
           <div class="next-action-kicker">ENERGY RESERVE · QUICK SUMMARY</div>
           <h3 id="nextActionTitle">Normal energy use until reserve mode</h3>
-          <p id="nextActionText">Keep playing normally until 2 December. The planner tells you when to start saving.</p>
+          <p id="nextActionText">Keep playing normally until your planned reserve date. The planner tells you when to start saving.</p>
           <div class="next-action-pills">
             <span id="actionBasicPill">Basic now: —</span>
             <span id="actionChargedPill">Charged target: —</span>
@@ -1617,7 +1617,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
         <div class="next-action-side">
           <span class="next-action-side-label">Reserve starts in</span>
           <strong id="actionAfterRefill">—</strong>
-          <span id="actionDeadlineNote">Season 2 target timestamp · 16 Dec · 08:00 CET</span>
+          <span id="actionDeadlineNote">Season 2 target timestamp · 10 Mar · 08:00 CET</span>
         </div>
       </article>
       <details class="extra-undercut-details"><summary>Market signals · undercut / thin listings</summary><article class="card undercut-card">
@@ -1774,7 +1774,7 @@ const KEY='xian-aion2-season2-dashboard-v2';
 const TICK_MS=3*60*60*1000, TICK_AMOUNT=15, ZONE='Europe/Berlin';
 // First-open timer estimate; sync with the in-game recharge tooltip if needed.
 const INITIAL_NEXT_TICK = Date.now() + 51*60*1000; // matched to the 51-minute in-game tooltip screenshot
-const SEASON_DEADLINE = new Date('2026-12-16T07:00:00Z').getTime(); // 08:00 CET shown on the user's item
+const SEASON_DEADLINE = Date.UTC(2027,2,10,7); // EU planning target. Maintenance can start earlier.
 const ARTIFACT_SIEGE_DAYS=[4,6];
 const SIEGE_EXECUTORS=[
  {id:'executor-tamasa',name:'Executor Tamasa'},
@@ -1818,7 +1818,7 @@ function migrateExecutorAlerts(saved){
   saved.alertPopups=[...new Map(popups.map(p=>[p.key,p])).values()];
  }
 }
-const defaults={basic:0,basicCap:840,charged:210,chargedCap:2000,basicRate:120,energyPerItem:40,craftItems:20,shopItems:20,energyPerClaim:40,boxesPerRun:3,planBasicStart:0,passEnergyDec2:0,passEnergyDec9:0,targetEnergy:2000,arcanaCount:0,nightmareCount:0,ascensionCount:0,dailyCount:0,pityCount:0,pityNote:'',notesText:'',checks:{},weekDone:{},marketWatch:{},basicNextTickAt:INITIAL_NEXT_TICK,gatherDailyUsed:0,gatherDailyKey:'',gatherAppraiser:3,gatherPlentiful:3,activeGatherFamily:'odyle',
+const defaults={basic:0,basicCap:840,charged:210,chargedCap:2000,basicRate:120,energyPerItem:40,craftItems:20,shopItems:20,energyPerClaim:40,boxesPerRun:2,planBasicStart:0,passEnergyDec2:0,passEnergyDec9:0,targetEnergy:2000,arcanaCount:0,nightmareCount:0,ascensionCount:0,dailyCount:0,pityCount:0,pityNote:'',notesText:'',checks:{},weekDone:{},marketWatch:{},basicNextTickAt:INITIAL_NEXT_TICK,gatherDailyUsed:0,gatherDailyKey:'',gatherAppraiser:3,gatherPlentiful:3,activeGatherFamily:'odyle',
  gatherSkills:{
   odyle:{seeker:1,plentiful:3,appraiser:3},
   yggdrasil:{seeker:1,plentiful:3,appraiser:3},
@@ -1826,7 +1826,7 @@ const defaults={basic:0,basicCap:840,charged:210,chargedCap:2000,basicRate:120,e
   ore:{seeker:0,plentiful:0,appraiser:0},
   herb:{seeker:0,plentiful:0,appraiser:0},
   food:{seeker:0,plentiful:0,appraiser:0}
- },gatherBuildSynced:false,gatherSamples:{},marketFee:10,reserveStartDate:'2026-12-02',reserveChargedStart:210,reserveChargedManual:false,blackCloudAlerts:false,lastBlackCloudNotice:'',eventAlertsEnabled:false,lastEventAlertAt:{},alertSettings:{leadMinutes:5,soundEnabled:true,desktopNotifications:true,items:{'event:rift':{leadMinutes:5,closeAfterMinutes:10},'event:shugo':{leadMinutes:5,closeAfterMinutes:0},'event:invasion':{leadMinutes:5,closeAfterMinutes:0},'event:battlefield':{leadMinutes:25,closeAfterMinutes:30},'event:siege':{leadMinutes:5,closeAfterMinutes:0},'event:blackcloud':{leadMinutes:5,closeAfterMinutes:0},'boss:watcher-kaira':{leadMinutes:5,closeAfterMinutes:30},'boss:guardian-lord-nahma':{leadMinutes:5,closeAfterMinutes:30},'boss:argo-spirit-king':{leadMinutes:5,closeAfterMinutes:30},...Object.fromEntries(SIEGE_EXECUTORS.map(b=>[executorAlertId(b),{leadMinutes:5,closeAfterMinutes:30}])),'boss:soul-ruler-kashapa':{leadMinutes:5,closeAfterMinutes:30},'boss:silent-dartan':{leadMinutes:5,closeAfterMinutes:30},'boss:eternal-gartua':{leadMinutes:5,closeAfterMinutes:30},'boss:high-commander-lagta':{leadMinutes:5,closeAfterMinutes:30}}},alertSelection:[],alertFired:{},alertDismissed:{},alertPopups:[],alertMigrationDone:false,fieldBossKillTimes:{},petTracker:[],companionObservedAt:null,companionSectionObservedAt:{},companionSource:'',gatherMapFamily:'yggdrasil',gatherMapManual:false,};
+ },gatherBuildSynced:false,gatherSamples:{},marketFee:10,reserveStartDate:'2026-12-16',reserveChargedStart:210,reserveChargedManual:false,blackCloudAlerts:false,lastBlackCloudNotice:'',eventAlertsEnabled:false,lastEventAlertAt:{},alertSettings:{leadMinutes:5,soundEnabled:true,desktopNotifications:true,items:{'event:rift':{leadMinutes:5,closeAfterMinutes:10},'event:shugo':{leadMinutes:5,closeAfterMinutes:0},'event:invasion':{leadMinutes:5,closeAfterMinutes:0},'event:battlefield':{leadMinutes:25,closeAfterMinutes:30},'event:siege':{leadMinutes:5,closeAfterMinutes:0},'event:blackcloud':{leadMinutes:5,closeAfterMinutes:0},'boss:watcher-kaira':{leadMinutes:5,closeAfterMinutes:30},'boss:guardian-lord-nahma':{leadMinutes:5,closeAfterMinutes:30},'boss:argo-spirit-king':{leadMinutes:5,closeAfterMinutes:30},...Object.fromEntries(SIEGE_EXECUTORS.map(b=>[executorAlertId(b),{leadMinutes:5,closeAfterMinutes:30}])),'boss:soul-ruler-kashapa':{leadMinutes:5,closeAfterMinutes:30},'boss:silent-dartan':{leadMinutes:5,closeAfterMinutes:30},'boss:eternal-gartua':{leadMinutes:5,closeAfterMinutes:30},'boss:high-commander-lagta':{leadMinutes:5,closeAfterMinutes:30}}},alertSelection:[],alertFired:{},alertDismissed:{},alertPopups:[],alertMigrationDone:false,fieldBossKillTimes:{},petTracker:[],companionObservedAt:null,companionSectionObservedAt:{},companionSource:'',gatherMapFamily:'yggdrasil',gatherMapManual:false,};
 let state={...defaults};
 try{
  const loaded=JSON.parse(localStorage.getItem(KEY)||'{}');
@@ -1835,8 +1835,10 @@ try{
  if(loaded.energyPerClaim==null){
   const oldClaims=Math.max(1,Number(loaded.boxesPerRun)||2);
   state.energyPerClaim=Math.max(1,Math.round((Number(loaded.energyPerRun)||80)/oldClaims));
-  state.boxesPerRun=oldClaims===2&&state.energyPerClaim===40?3:Math.min(3,oldClaims);
+  state.boxesPerRun=Math.min(2,oldClaims);
  }
+ state.boxesPerRun=Math.max(1,Math.min(2,Math.floor(Number(state.boxesPerRun)||1)));
+ if(state.reserveStartDate<'2026-12-16')state.reserveStartDate='2026-12-16';
  if(loaded.planBasicStart==null)state.planBasicStart=Math.min(state.basicCap,Math.max(0,Number(state.basic)||0));
  if(!loaded.alertMigrationDone){
   if(loaded.eventAlertsEnabled && !Array.isArray(loaded.alertSelection)){
@@ -1888,20 +1890,20 @@ function dateRangeForReset(resetTs){
  return {period:`${startLabel} – ${endLabel}`,reset:`Reset · ${resetLabel}`};
 }
 function reserveStartTimestamp(){
- const value=$('reserveStartDate')?.value||state.reserveStartDate||'2026-12-02';
+ const value=$('reserveStartDate')?.value||state.reserveStartDate||'2026-12-16';
  const parts=value.split('-').map(Number);
- if(parts.length!==3||!parts.every(Number.isFinite))return new Date('2026-12-02T07:00:00Z').getTime();
+ if(parts.length!==3||!parts.every(Number.isFinite))return new Date('2026-12-16T07:00:00Z').getTime();
  // The chosen reserve date is aligned to the EU Wednesday 08:00 reset (07:00 UTC in December).
  return Date.UTC(parts[0],parts[1]-1,parts[2],7,0,0);
 }
 function plan(now=Date.now()){
  const firstReset=nextWeeklyReset(reserveStartTimestamp()-1),itemsPerReset=Math.floor(val('craftItems')+val('shopItems'));
  const itemEnergy=cap('energyPerItem'),chargedCap=cap('chargedCap'),target=Math.min(chargedCap,val('targetEnergy'));
- const claimCost=cap('energyPerClaim'),boxesPerRun=Math.min(3,Math.max(1,Math.floor(val('boxesPerRun'))));
+ const claimCost=cap('energyPerClaim'),boxesPerRun=Math.min(2,Math.max(1,Math.floor(val('boxesPerRun'))));
  const chargedAtReserve=Math.min(chargedCap,val('reserveChargedStart'));
  const result=window.XianSeasonPlan.forecast({firstReset,deadline:SEASON_DEADLINE,basicStart:val('planBasicStart'),chargedStart:chargedAtReserve,
   basicCap:cap('basicCap'),chargedCap,target,items:itemsPerReset,itemEnergy,claimCost,claimsPerRun:boxesPerRun,
-  bonusByReset:{[SEASON_DEADLINE-14*86400000]:val('passEnergyDec2'),[SEASON_DEADLINE-7*86400000]:val('passEnergyDec9')}});
+  bonusByReset:{}});
  const phase=window.XianSeasonPlan.phase(now,firstReset,result.stopAt,SEASON_DEADLINE);
  return {...result,phase,firstReset,now,target,chargedCap,chargedAtReserve,itemsPerReset,itemEnergy,claimCost,boxesPerRun,
   income:itemsPerReset*itemEnergy,requiredItems:Math.ceil(Math.max(0,target-chargedAtReserve)/itemEnergy)};
@@ -2044,7 +2046,7 @@ function updateCalculator(p){
  $('actionChargedPill').textContent='Charged goal: '+fmt(p.target)+' / '+fmt(p.chargedCap);
  $('actionOdylePill').textContent='Items per reset: '+fmt(p.itemsPerReset);
  $('actionAfterRefill').textContent=p.stopAt&&p.stopAt>p.now?compactCountdown(p.stopAt-p.now):phase;
- $('actionDeadlineNote').textContent='Planning target · 16 Dec · 08:00 CET';
+ $('actionDeadlineNote').textContent='Planning target · 10 Mar · 08:00 CET';
  $('calcAdvice').textContent=current?'Weekly budget: '+fmt(current.claims)+' reward claims · '+fmt(current.runs)+' runs. '+note:note;
  $('planRunEnergy').textContent=fmt(p.boxesPerRun*p.claimCost)+' Energy';
  $('planClaimSummary').textContent='Up to '+p.boxesPerRun+' claims × '+fmt(p.claimCost)+' Energy';
@@ -2062,7 +2064,7 @@ function renderWeekly(p){
    <td><input type="checkbox" class="week-check" aria-label="Complete week of ${label.period}" data-week="${w.at}" ${checked?'checked':''}></td></tr>`;
  }).join('');
  const ready=p.weeks.length&&p.charged>=p.target&&p.basic>=cap('basicCap');
- const status=`<tr class="deadline-row"><td><div class="period">16 December</div></td><td><span class="mode-pill mode-bank">${ready?'ON TARGET':'BELOW TARGET'}</span></td><td colspan="2">Season 2 projection</td><td><b>${fmt(p.charged)} / ${fmt(p.chargedCap)} Charged</b><div class="cell-muted">${fmt(p.basic)} / ${fmt(cap('basicCap'))} Basic</div></td><td></td></tr>`;
+ const status=`<tr class="deadline-row"><td><div class="period">10 March</div></td><td><span class="mode-pill mode-bank">${ready?'ON TARGET':'BELOW TARGET'}</span></td><td colspan="2">Season 2 projection</td><td><b>${fmt(p.charged)} / ${fmt(p.chargedCap)} Charged</b><div class="cell-muted">${fmt(p.basic)} / ${fmt(cap('basicCap'))} Basic</div></td><td></td></tr>`;
  $('weeklyRows').innerHTML=rows?rows+status:'<tr><td colspan="6">No reset within the selected planning period.</td></tr>';
  document.querySelectorAll('.week-check').forEach(el=>el.addEventListener('change',()=>{state.weekDone[el.dataset.week]=el.checked;save();}));
 }
@@ -3521,6 +3523,13 @@ function openNewsReader(item){
  if(original)$('newsReaderOriginal').href=original;
  $('newsReaderSource').textContent=item.feed||'AION 2 Global';
  dialog.dataset.article=newsNotificationKey(item);
+ if(!/^nc-/.test(item.id)){
+   const id=String(item.content||'').match(/https:\/\/aion2\.plaync\.com\/en-us\/board\/update\/view\?articleId=([a-f0-9]{24})\b/)?.[1];
+   const current=dialog.dataset.article;
+   if(id)window.xianOfficialUpdate(id).then(content=>{
+     if(content&&dialog.open&&dialog.dataset.article===current)$('newsReaderContent').innerHTML=renderBody(content,item.summary);
+   }).catch(()=>{}); // Keep the readable Steam announcement when offline.
+ }
  if(window.XianAppNews&&/^nc-(notice|update|event)-[0-9a-f]{24}$/.test(item.id)){
    fetch('news-api.php?article='+encodeURIComponent(item.id)).then(r=>r.ok?r.json():null).then(data=>{
      if(data?.content&&dialog.open&&dialog.dataset.article===item.id)$('newsReaderContent').innerHTML=renderBody(data.content,item.summary);
@@ -3918,7 +3927,7 @@ function initMarket(){
 }
 const tasks={
  weekly:[
-  'Until 2 December: keep using Basic and Charged Energy on normal content',
+  'Check when your current four-week supply expires',
   'Use weekly Odyle items as usual before the reserve window',
   'Keep Basic Energy below its cap during normal play',
   'Check Black Cloud stock each hour for missing pets and skins'
@@ -3928,14 +3937,14 @@ const tasks={
   'Nightmare: save blue “+” entries toward 30 before reserve mode',
   'Ascension Trial: save blue “+” entries toward 30 before reserve mode',
   'Daily Dungeon: save blue “+” entries toward 30 before reserve mode',
-  'Finish Fire Temple HM and other Hard Dungeon Pity Boxes before 2 December',
+  'Check shared Normal and Hard progress for each dungeon',
   'Check the Global news feed for new patch notes and launch timing'
  ],
  final:[
   'From the final weekly reset: stop Expedition and Transcendence reward claims',
   'Apply the final top-up from the weekly table',
   'Claim earned pass rewards before maintenance and include their energy once',
-  'Keep the planned Charged balance for Season 2',
+  'Keep your planned Charged balance',
   'Stop Basic Energy spending by the calculated date to reach 840 / 840',
   'Check expiring items and confirm the in-game deadline before launch'
  ]
@@ -6453,7 +6462,7 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
  }
  function sharedTasks(records,dr,wr){
   const tasks={...records};
-  for(const r of rows.filter(r=>r.shared)){const reset=r.period==='daily'?dr:wr;
+  for(const r of rows.filter(r=>r.shared&&r.period)){const reset=r.period==='daily'?dr:wr;
    for(const name of R.names()){const v=R.member(name)?.values?.[r.id];if(v&&v.reset===reset&&(!tasks[r.id]||tasks[r.id].reset!==reset||tasks[r.id].at<v.at))tasks[r.id]=v}
   }return tasks;
  }
@@ -6591,7 +6600,7 @@ window.XianChecklist = { mount() {
  for(const [key,title] of [['basic','Odyle Energy'],['charged','Charged Energy'],['cube','Hidden Cube Keys'],['shugo','Shugo Keys']]){
   const card=block(resources,key,'cl-tile',title),inner=node('div',null,'cl-tile-inner');card.append(inner);tiles.set(key,inner);
  }
- page.append(head,resources,bar,content);
+ page.append(head,window.XianS2.launcher(3),resources,bar,content);
  const periods=new Map([...daily.map(r=>[r[0],'daily']),...weekly.map(r=>[r[0],'weekly'])]);
  const cacheKey='xian-checklist-bakarma-XIAN-daily-v1', cubeCacheKey='xian-checklist-1316-elyos-XIAN-cube-v1';
  const ownDaily={};
@@ -6762,7 +6771,11 @@ window.XianChecklist = { mount() {
   energyTile('charged','Charged Energy',odyle?.extra,2000);
  }
  function amount(v){return num(v)?pretty(v):'—'}
- const entryRows=[[4,'Nightmare','nightmare'],[101,'Daily Dungeon · Unknown Fissure','fissure'],[80000001,'Ascension Trial','ascension'],[8,'Dimensional Invasion','invasion'],[3,'Lower Abyss · time remaining','abyss']];
+ function serverTrial(){
+  const R=window.XianRoster;
+  return [ticket(80000001),...R.names().map(n=>R.member(n)?.values?.['ticket-80000001'])].filter(Boolean).sort((a,b)=>b.at-a.at)[0];
+ }
+ const entryRows=[[4,'Nightmare','nightmare'],[101,'Growth Dungeon · Unknown Fissure','fissure'],[80000001,'Ascension Trial · 3/week per server','ascension'],[8,'Dimensional Invasion','invasion'],[3,'Lower Abyss · 1h/week + carryover','abyss']];
  // These are spendable balances. Weekly AP, rank points and entry tickets are separate readings.
  const quna=930200001;
  const currencies=[[930100011,'Centuryroot Token','centuryroot'],[930100017,'Nightmare Coins','phantasmal','Phantasmal Fragment'],[quna,'Quna','quna'],[930100003,'Abyss Points','points']];
@@ -6806,7 +6819,7 @@ window.XianChecklist = { mount() {
  const rows=[
   ...walletRows.map(([id,label,image,fullName])=>({id:'currency-'+id,label,image,fullName,group:'Character',account:id===quna})),{id:'location',label:'Location',image:'location',group:'Character'},
   ...[['basic','Basic Energy','energy'],['charged','Charged Energy','energy'],['cube','Hidden Cube Keys','cube'],['ticket-1','Shugo Keys','shugo']].map(([id,label,image])=>({id,label,image,cap:id==='basic'?840:id==='charged'?2000:null,group:'Resources'})),
-  ...entryRows.map(([id,label,image])=>({id:'ticket-'+id,label,image,group:'Entries & keys'})),
+  ...entryRows.map(([id,label,image])=>({id:'ticket-'+id,label,image,shared:id===80000001,group:'Entries & keys'})),
   ...[...daily,...weekly].map(([id,label,cap,scope,image])=>({id,label,cap,image,shared:scope==='Bakarma',group:periods.get(id)==='daily'?'Daily':'Weekly',period:periods.get(id)}))];
  const roster=window.XianRoster.checklist({page,head,resources,bar,content,box,rows,icon,refresh,requestSnapshot,duration});
  checkWallet.dataset.layoutManual='true';resources.after(checkWallet);
@@ -6821,7 +6834,7 @@ window.XianChecklist = { mount() {
    if(entry?.reset===(periods.get(id)==='daily'?dr:wr))result[(id==='abyssGain'?'Abyss Points · weekly gain':label)+' ('+(scope==='Bakarma'?'server':name)+')']={count:entry.count,cap:entry.cap??cap,at:entry.at,period:periods.get(id),kind:['gathers','battleKina','abyssGain'].includes(id)?'limit':'task'};
   }
   for(const [id,label] of [[1,'Shugo Festival keys'],...entryRows]){
-   const t=isMain||id===1?ticket(id):alt[id===3?'lower-abyss-seconds':'ticket-'+id];
+   const t=id===80000001?serverTrial():isMain||id===1?ticket(id):alt[id===3?'lower-abyss-seconds':'ticket-'+id];
    if(t)result[label]={count:t.count,extra:t.extra,at:t.at,estimated:!!t.estimated,unit:id===3?'seconds':undefined};
   }
   const cube=isMain?window.XianChecklist.lastCubeReading():alt.cube;
@@ -6934,7 +6947,7 @@ window.XianChecklist = { mount() {
      const balance=alt&&id!==quna?personal['currency-'+id]:lastBalances[id];
      line(name,img,amount(balance?.count));continue
     }
-    const t=alt?personal[id===3?abyssKey:'ticket-'+id]:ticket(id),format=id===3?duration:amount;
+    const t=id===80000001?serverTrial():alt?personal[id===3?abyssKey:'ticket-'+id]:ticket(id),format=id===3?duration:amount;
     line(name,img,format(t?.count),t?.extra>0?format(t.extra):'');
    }
    if(title==='Character'&&!roster.hidden('location'))line('Location','location',(alt?member?.location:(data.main&&data.location)||window.XianRoster.mainPlace()?.name)||'—');

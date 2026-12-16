@@ -58,6 +58,12 @@ function marketFeed(url){
   return external(api+'items?section=materials&category=53&limit=1000&server='+server);
  return null;
 }
+window.xianOfficialUpdate=async id=>{
+ if(!/^[a-f0-9]{24}$/.test(id))return null;
+ const result=await readJson('https://api-global-community.plaync.com/aion2_global/board/update_en/article/'+id);
+ const a=result?.article?.content;
+ return a?.id===id&&typeof a.content==='string'?a.content:null;
+};
 const readJson=async url=>{const r=await pageFetch(external(url),{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
 const armories=new Map();
 const ARMORY_ROOT='https://aion2.plaync.com/api/character/';

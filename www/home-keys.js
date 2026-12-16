@@ -33,8 +33,10 @@ window.XianHomeKeys=(()=>{
   if(!validShugo(t,now))return null;
   const resets=Math.floor((now-resetOffset)/day)-Math.floor((t.at-resetOffset)/day);
   if(resets<=0)return t;
+  const cutover=Date.UTC(2026,11,16,7);
+  const seasonTwo=Math.max(0,Math.min(resets,1+Math.floor((now-cutover)/day)));
   // The daily refill only applies to base keys. Never reduce a confirmed balance.
-  return {...t,count:Math.max(t.count,Math.min(shugoCap,t.count+3*resets)),estimated:true};
+  return {...t,count:Math.max(t.count,Math.min(shugoCap,t.count+3*resets-seasonTwo)),estimated:true};
  }
  // Only compare original observations. An offline character's refill is not a new reading.
  function currentShugo(now=Date.now(),mainReading){

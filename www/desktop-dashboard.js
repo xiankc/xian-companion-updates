@@ -178,6 +178,153 @@ window.XianRangerRankings = (() => {
   return {parse,validate,assess,priorityOrder};
 })();
 
+// Global Season 2, 16 Dec 2026. A local practice tool, independent of game input.
+window.XianS2=(()=>{
+ const tabs=['Ranger','Arcana','Dungeons','Weekly','Market'];
+ const dungeons=[['Krao, Urugugu, Fire Temple · Exploration',0],['Draupnir · Exploration',40],['Vakron · Exploration',60],['Horn Den · Exploration',80],['Krao & Draupnir · Normal',40],['Urugugu & Vakron · Normal',60],['Fire Temple & Horn Den · Normal',80],['All six above · Hard',120],['Cradle of Nihility · Normal',180],['Cradle of Nihility · Hard',220],['Deus & Arkanis · 1',60],['Deus & Arkanis · 2',100],['Submerged Life Temple · 1',180],['Submerged Life Temple · 2',210],['Submerged Life Temple · 3',240]];
+ const css=`
+ body button.x2-open{display:flex!important;align-items:center;justify-content:space-between;width:100%;margin:12px 0;padding:12px 15px;border:1px solid #494052;border-radius:12px;background:linear-gradient(100deg,#26222d,#19181c);color:#e4caff;font:600 14px/1.35 system-ui;cursor:pointer;text-align:left;gap:8px;grid-column:1/-1}
+ .x2-open span{font-size:12px;color:#dedbe5;font-weight:500;text-align:right}
+ body dialog#xian-season{box-sizing:border-box;position:fixed;inset:0;margin:auto!important;padding:0!important;width:min(690px,95vw)!important;max-width:95vw;max-height:88dvh;overflow:hidden!important;color:#f5f4fa;background:#18181c!important;border:1px solid #48434f;border-radius:18px;box-shadow:0 20px 60px #0009;font:14px/1.5 system-ui;text-align:left;color-scheme:dark}
+ #xian-season::backdrop{background:#07070ac9}
+ #xian-season[open]{display:flex;flex-direction:column}
+ #xian-season *{box-sizing:border-box}
+ #xian-season header,#xian-season .x2-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+ #xian-season header{padding:14px 18px 8px;font-size:18px;font-weight:650}
+ #xian-season .x2-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:2px 14px 12px;border-bottom:1px solid #343438}
+ #xian-season button,#xian-season input,#xian-season select{min-width:0;max-width:100%;margin:0;border:1px solid #424146;border-radius:9px;background:#28282f;color:#f6f5fb;font:600 13px/1.3 system-ui;padding:10px;height:auto;cursor:pointer}
+ #xian-season .x2-tabs button{flex:1;padding:9px 5px}
+ #xian-season button[aria-pressed=true],#xian-season button.x2-go{background:#dbc3fb;color:#201629;border-color:transparent}
+ #xian-season button:disabled{opacity:.52}
+ #xian-season .x2-body{overflow:auto;overscroll-behavior:contain;padding:16px 18px 24px;margin-bottom:8px}
+ #xian-season h3{margin:0 0 8px;color:#fff;font:650 17px/1.35 system-ui}
+ #xian-season p{margin:6px 0 15px;font:14px/1.55 system-ui;color:#c7c7d0}
+ #xian-season b,#xian-season summary{color:#f6f3fb}
+ #xian-season summary{cursor:pointer;padding:7px 0}
+ #xian-season .x2-box{background:#222228;padding:14px;border:1px solid #39383e;border-radius:13px;margin:0 0 14px}
+ #xian-season .x2-row{font-size:13px;padding:9px 0;border-bottom:1px solid #39383e}
+ #xian-season .x2-row b{flex:none;min-width:61px;text-align:right}
+ #xian-season .x2-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+ #xian-season label{display:block;color:#ceced8;font-size:13px}
+ #xian-season input,#xian-season select{display:block;width:100%;margin-top:5px;background:#161619}
+ #xian-season select{padding-right:28px;appearance:auto}
+ #xian-season output{display:block;color:#e0c3ff;font-weight:650;margin:10px 0;font-variant-numeric:tabular-nums}
+ #xian-season a{display:block;color:#dbc3fb;font-size:12px;margin-top:18px}
+ @media(max-width:480px){#xian-season .x2-tabs{padding-inline:9px;gap:2px}#xian-season .x2-tabs button{font-size:11px;padding:11px 2px}#xian-season .x2-body{padding:14px}body button.x2-open{font-size:13px;padding:11px}}
+ `;
+ const style=document.createElement('style');style.textContent=css;document.head.append(style);
+ const sections=[
+ `<h3>Precision → Resonance</h3><p>Suggested boss opener · Cast <b>Marking Shot</b> for +300 Critical Hit and +5% All Element Damage Boost. Precision immediately enables <b>Burst Arrow</b>. No Slow or Root required.</p>
+ <div class="x2-box"><label>Resonance duration<select id="x2-time"><option value="5">Standard · 5 seconds</option><option value="7">Burst specialty 5 · 7 seconds</option></select></label>
+ <output id="x2-clock">Practise the timing after Marking Shot</output><div class="x2-row"><button class="x2-go" id="x2-action">Burst Arrow</button><button id="x2-clear">Reset</button></div></div>
+ <p><b>Burst Arrow</b> · +20% All Element Damage Boost during Resonance. Cooldown 15s. PvE ≈ +100%, PvP ≈ +30%. Specialty 4 adds damage on hit.</p>
+ <p><b>Explosive Arrow</b> · Use during Resonance for +50% additional damage. PvE ≈ +80%. Specialty 1 reduces cooldown by 20s, 2 adds 50% damage during Resonance and 4 halves cooldown on hit during Resonance.</p>
+ <p><b>Arrow Scattershot</b> · Start within 3s of Explosive Arrow. Barrage grants +1% all element damage per hit for 5s, up to 10 stacks. PvP ≈ −30%. Specialty 1 absorbs 1.5% HP.</p>
+ <h3>Between bursts</h3><p>Prioritise <b>Drill Dart</b> (4s cooldown, −75% incoming healing, −37.5% absorption) and <b>Deadshot</b>. Both gain ≈30% PvE damage. Tempest Shot costs 70 MP and loses ≈25% PvE damage. Snare Shot slows for 3s.</p>
+ <details><summary>Other Ranger changes</summary><p>Bow of Blessing · 60s cooldown. Supporting Fire · ≈ +15% PvE and a 30% HP shield for 30s. Griffon Arrow · specialty 2 extends damage over time by 10s.</p><p>Explosion Trap · quicker placement without moving, specialty 3 strips shields. Ambush Kick · specialties 2 and 5 grant 1s and 2s stealth. Mother Nature’s Breath · 10s, recovery 35%.</p><p>Vaizel’s Authority · specialty 3 boosts Hunter’s Resolve ×1.5, specialty 4 has a 50% chance on critical hit to reduce its own cooldown by 1s. Assault Smite · up to 80% Defense and All Element Tolerance for 5s, +50% skill speed, unaffected by cooldown reduction.</p></details>`,
+ `<h3>Scales · sixth Arcana slot</h3><p>Try four Punishing Overture pieces for PvE, then choose a second pair for survivability. Keep your existing cards until you compare skill levels. The patch lists no specific ring requirement.</p>
+ <div class="x2-box"><h3>New Arcana costs</h3><div class="x2-fields"><label>Filters per card<select id="x2-filters"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label>Cards<input id="x2-cards" type="number" min="0" max="9999" value="1"></label></div>
+ <label>Redistributions on fully enhanced +5 cards<input id="x2-rolls" type="number" min="0" max="9999" value="0"></label><output id="x2-cost"></output>Each redistribution costs 2 crystals and 100,000 Kina.</div>
+ <h3>Punishing Overture</h3><p>2 · +5% PvE Damage Tolerance<br>4 · +100 PvE Attack and +5% Boss Damage Boost at ≥70% HP.</p>
+ <h3>Protected Soul</h3><p>2 · +5% Restoration<br>4 · +10% Status Effect Resist. At ≤30% HP gain a 10,000 damage shield for 5s, cooldown 120s.</p>
+ <h3>Indomitable Dedication</h3><p>2 · +5% PvP Damage Tolerance<br>4 · +50% PvP Damage Tolerance and +1,000 Critical Hit Resist for 5s on Stun, Knockdown, Airborne, Grab, Frost or Fear. Cooldown 150s.</p>
+ <p>New sets grant twice the extraction points and XP of Vigor or Magic and require twice the XP to level.</p>`,
+ `<h3>Combat Power check</h3><p>Global entry thresholds · CP only. Check tickets and unlocks in game.</p><div class="x2-fields"><label>XIAN · CP<input id="x2-main" inputmode="numeric" placeholder="180000"></label><label>X1AN · CP<input id="x2-alt" inputmode="numeric" placeholder="120000"></label></div>
+ <div id="x2-levels"></div><p>✓ meets CP · − shows missing CP. Dashes mean no reading.</p>
+ <h3>Odyle and guarantees</h3><p>One claim or two with Membership. Odyle now drops in Expedition cubes except Exploration. Normal and Hard share a guarantee per dungeon. Exploration stays separate. Missed cubes cap at 20. Some T3 Kina is bound. T1–3 Hard guarantees exclude weapons and guards.</p>
+ <p>Transcendence · 1 hour, shared guarantee per dungeon. Stage 1 of Deus and Arkanis awards Bound Kina. Submerged Life Temple has three stages, Epic and Unique Arcana and a 5-minute frenzy timer. Cradle of Nihility final boss · 5 minutes Normal, 4 minutes Hard with three revives on Hard.</p>
+ <div class="x2-box"><h3>Sanctuary · 8 shared points</h3><div class="x2-fields"><label>Points held<input id="x2-held" type="number" min="0" max="8" value="0"></label><label>Membership<select id="x2-member"><option value="1">No</option><option value="2">Yes</option></select></label></div><output id="x2-cubes"></output></div>`,
+ `<h3>Bakarma · weekly purchases</h3><p>Manual counts on this device. Resets Wednesday at 08:00 CET. Ascension Trial now shares 3 weekly entries across the server. Check your combined balance in Checklist.</p>
+ <div id="x2-week" class="x2-box"></div>
+ <p>Shugo · +2 keys per day. Radiant Odyle costs 250 Centuryroot Tokens each. Rift Stones cost 10,000 Kina each and expire 13 January. Lower and Outer Abyss each add 1 hour per character per week. Previous time carries over. Outer Abyss Commands · 12 per server.</p>
+ <h3>Before 13 January</h3><p>Use the first Wind Breeze energy batch by 08:00 CET. Shop and Morph energy have four-week cycles. Season 2 ends before maintenance on 10 March 2027.</p>
+ <h3>Growth Support · Ctrl + H</h3><p>Each route once per account. Exciting First Step at level 10, Taking Flight at 45, Slow But Steady at 45 with Membership. Premium costs 100,000 Kina per route. Brawler adds a fifth free character slot.</p>`,
+ `<h3>Exchange · minimum sale price</h3><p>Use the current adjusted limits from Exchange or World Exchange. Without them the grade floor alone cannot confirm a listing.</p>
+ <div class="x2-box"><label>Item grade<select id="x2-grade"><option value="40">Rare · 40 Quna</option><option value="200">Epic · 200 Quna</option><option value="1000">Unique · 1,000 Quna</option></select></label><div class="x2-fields"><label>Lower limit<input type="number" min="0" id="x2-low"></label><label>Upper limit<input type="number" min="0" id="x2-high"></label></div><output id="x2-range"></output></div>
+ <h3>Heroic upgrades</h3><p>T4 Unique · item level 98. Ancient Spirit · 110. Heroic crafts · 118 or Splendent 126. Keep Wise and Ebony Dragon pieces for Transfer Crafting until you check the recipe.</p><p>Unique to Heroic uses one Heroic Transfer Stone. Check the preview for your new level. Unique Amplification +5 converts to Heroic Enhancement +20. Two Unique Amplify Stones can be transmuted to one Heroic stone.</p>`];
+ let dialog,body,timer;
+ const get=id=>body.querySelector('#x2-'+id);
+ const num=id=>Number(get(id).value);
+ const valid=id=>get(id).value!==''&&get(id).checkValidity();
+ const fmt=n=>n.toLocaleString('en-US');
+ function show(i){
+  clearInterval(timer);
+  dialog.querySelectorAll('.x2-tabs button').forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+  body.innerHTML=sections[i]+'<a href="https://aion2.plaync.com/en-us/board/update/view?articleId=6b224500b91033e0fd9468f2" target="_blank" rel="noopener">Global patch notes · 16 Dec 2026 ↗</a>';
+  body.scrollTop=0;body.oninput=null;
+  if(i===0){
+   let phase=0,end=0;
+   const action=get('action'),clock=get('clock');
+   const tick=()=>{
+    const left=(end-performance.now())/1000;
+    if(left<=0){clearInterval(timer);action.disabled=true;clock.textContent='Window closed · reset to retry';return}
+    clock.textContent=(phase===1?'Resonance':'Scattershot')+' · '+left.toFixed(1)+'s';
+   };
+   action.onclick=()=>{
+    clearInterval(timer);
+    if(phase&&performance.now()>=end){tick();return}
+    if(++phase===3){action.disabled=true;clock.textContent='Chain complete · continue with Drill Dart';return}
+    get('time').disabled=true;end=performance.now()+1000*(phase===1?num('time'):3);
+    action.textContent=phase===1?'Explosive Arrow':'Arrow Scattershot';tick();timer=setInterval(tick,80);
+   };
+   get('clear').onclick=()=>show(0);
+  }
+  if(i===1)body.oninput=()=>{
+   const f=num('filters')-1,c=num('cards'),r=num('rolls');
+   get('cost').textContent=['cards','rolls'].every(valid)?fmt([10,30,50,70][f]*c+2*r)+' Mysterious Crystals · '+fmt([2,5,8,11][f]*1e6*c+1e5*r)+' Kina':'Use whole numbers from 0 to 9,999.';
+  };
+  if(i===2)body.oninput=()=>{
+   const result=(id,k)=>{
+    const text=get(id).value.trim().toLowerCase();
+    if(!text)return '—';
+    if(!/^(?:\d{1,8}|\d{1,3}(?:[., ]\d{3}){1,2}|\d{1,5}(?:[.,]\d{1,3})?k)$/.test(text))return '?';
+    const cp=text.endsWith('k')?Math.round(Number(text.slice(0,-1).replace(',','.'))*1000):Number(text.replace(/[., ]/g,''));
+    return cp>=k*1000?'✓':'−'+fmt(k*1000-cp);
+   };
+   get('levels').innerHTML='<div class="x2-row"><strong>Requirement</strong><b style="margin-left:auto">XIAN</b><b>X1AN</b></div>'+dungeons.map(([n,k])=>'<div class="x2-row"><span>'+n+' · '+(k?k+'K':'Free')+'</span><b style="margin-left:auto">'+result('main',k)+'</b><b>'+result('alt',k)+'</b></div>').join('');
+   get('cubes').textContent=valid('held')?'Cubes left · '+['Easy','Normal','Hard'].map((m,j)=>m+' '+Math.ceil((8-num('held'))/(2**j*num('member')))).join(' / '):'Enter 0–8 points.';
+  };
+  if(i===3){
+   const week=()=>Math.floor((Date.now()-Date.UTC(2026,11,16,7))/604800000);
+   const start=week(),key='xian.s2.bakarma.';let saved={};
+   try{const item=JSON.parse(localStorage.getItem(key));if(item?.week===start)saved=item.values||{}}catch{}
+   for(const [id,label,cap] of [['radiant','Radiant Odyle',3],['fissure','Fissure instant clears',28],['lower','Lower Rift Stones',6],['outer','Outer Rift Stones',2],['boss','Named bosses · XIAN',5]]){
+    const row=document.createElement('div');row.className='x2-row';
+    row.innerHTML='<span style="flex:1">'+label+'</span><button aria-label="Remove one '+label+'">−</button><b></b><button aria-label="Add one '+label+'">+</button>';
+    const [minus,plus]=row.querySelectorAll('button');
+    function update(delta){
+     if(delta&&start!==week())return show(3);
+     saved[id]=Math.min(cap,Math.max(0,(Number(saved[id])||0)+delta));
+     if(delta)try{localStorage.setItem(key,JSON.stringify({week:start,values:saved}))}catch{get('week').title='Storage unavailable'}
+     row.querySelector('b').textContent=saved[id]+' / '+cap;minus.disabled=!saved[id];plus.disabled=saved[id]>=cap;
+    }
+    minus.onclick=()=>update(-1);plus.onclick=()=>update(1);update(0);get('week').append(row);
+   }
+   timer=setInterval(()=>{if(start!==week())show(3)},1000);
+  }
+  if(i===4)body.oninput=()=>{
+   const l=Math.max(num('grade'),num('low')),h=num('high');
+   get('range').textContent=!get('low').checkValidity()||!get('high').checkValidity()?'Enter whole, non-negative limits.':get('high').value===''?'Minimum · '+fmt(l)+' Quna':l>h?'No valid price within these limits':fmt(l)+' – '+fmt(h)+' Quna';
+  };
+  body.oninput?.();
+ }
+ function open(i){
+  if(!dialog){
+   dialog=document.createElement('dialog');dialog.id='xian-season';dialog.setAttribute('aria-label','Season 2');
+   dialog.innerHTML='<header>Season 2<button aria-label="Close Season 2">Close</button></header><div class="x2-tabs"></div><div class="x2-body"></div>';
+   dialog.querySelector('button').onclick=()=>dialog.close();
+   dialog.addEventListener('close',()=>clearInterval(timer));
+   tabs.forEach((name,j)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>show(j);dialog.querySelector('.x2-tabs').append(b)});
+   body=dialog.lastElementChild;document.body.append(dialog);
+  }
+  show(i);dialog.showModal();
+ }
+ return {launcher(i){
+  const b=document.createElement('button');b.type='button';b.className='x2-open';b.innerHTML='Season 2<span>'+(i?'Weekly goals · Dungeon CP':'Ranger rotation · Arcana')+' ›</span>';b.onclick=()=>open(i);return b;
+ }};
+})();
+
+
 /* Public Global armory. All tabs use the selected character’s own Bakarma profile and details. */
 window.XianArmory = (() => {
   'use strict';
@@ -227,7 +374,7 @@ window.XianArmory = (() => {
     const refresh=iconButton('Refresh',base+'refresh.svg',()=>update(true));
     const nav=node('nav','arm-tablist');nav.setAttribute('aria-label','Character');
     const controls=tabs.map((name,i)=>{const b=button('',()=>show(name));const icon=node('span','arm-tab-icon');icon.style.maskImage='url('+base+'tab-'+tabIcons[i]+'.svg)';icon.setAttribute('aria-hidden','true');b.append(icon,document.createTextNode(name));nav.append(b);return b});
-    const actions=node('div','arm-tab-actions');actions.append(iconButton('Edit banner','assets/menu/settings.svg',()=>window.dispatchEvent(new Event('armory-edit-banner'))),refresh);bar.append(nav,actions);root.append(head,bar,views);
+    const actions=node('div','arm-tab-actions');actions.append(iconButton('Edit banner','assets/menu/settings.svg',()=>window.dispatchEvent(new Event('armory-edit-banner'))),refresh);bar.append(nav,actions);root.append(head,window.XianS2.launcher(0),bar,views);
     const tip=node('aside','arm-tip');tip.id='xian-armory-detail';tip.hidden=true;tip.tabIndex=0;document.body.append(tip);
     let anchor=null,pinned=false,timer,leaveTimer,drawId=0;
     const anchorSize=new ResizeObserver(()=>{if(anchor)place()});
@@ -525,7 +672,7 @@ window.XianArmory = (() => {
     function overview(){
       const layout=node('div','arm-overview');layout.dataset.layoutKey='character-overview';layout.dataset.defaultColumns='1';views.append(layout);
       const block=name=>section(name,layout);
-      const slots=[1,2,3,4,5,6,7,8,19,17,10,22,11,12,13,14,15,16,23,24,41,42,43,44,45];
+      const slots=[1,2,3,4,5,6,7,8,19,17,10,22,11,12,13,14,15,16,23,24,41,42,43,44,45,46];
       const position=x=>slots.includes(x.slotPos)?slots.indexOf(x.slotPos):slots.length;
       const gear=current.gear.slice().sort((a,b)=>position(a)-position(b));
       const equipment=grid(block('Equipment'),gear,'item');
@@ -732,7 +879,7 @@ window.XianArmory = (() => {
       const slots=Object.keys(ref.pieces),items=slots.map(key=>s.gear.find(x=>x.slotPosName===key)).filter(Boolean);
       const gridBox=node('div','arm-grid arm-rated-grid');labels.append(gridBox);
       const entries=items.map(x=>{const b=tile(x,'item');gridBox.append(b);return {x,b}});
-      const arcana=s.gear.filter(x=>ref.cards[x.slotPosName]);
+      const arcana=s.gear.filter(x=>ref.cards[x.slotPosName]||x.slotPos===46||/^(Arcana6|Scales)$/i.test(x.slotPosName));
       const all=[...entries,...arcana.map(x=>({x}))],results=new Map();
       const reports=node('div','arm-upgrade-reports'),message=node('p','arm-note');reports.dataset.defaultColumns='1';labels.append(message);views.append(reports);
       function apply(entry,result){
@@ -768,18 +915,24 @@ window.XianArmory = (() => {
         const unverified=entries.filter(e=>e.a?.needsReview);
         if(unverified.length){const c=section('Items to review',reports);info(c,'The available slot reference does not establish a useful next roll for these lines.');
           for(const e of unverified)recommendation(c,e,'·',false);}
-        const cards=section('Arcana',reports);info(cards,'Equipped cards compared by part with the highest-item-level Rangers in Korea.');const gallery=node('div','arm-arcana-gallery'),g=node('div','arm-arcana-grid');cards.append(gallery,g);
+        const cards=section('Arcana',reports);info(cards,'Historical KR samples only. Use Season 2 for current set effects and rotation.');const gallery=node('div','arm-arcana-gallery'),g=node('div','arm-arcana-grid');cards.append(gallery,g);
         const selected=arcana.some(x=>x.slotPos===arcanaSlot)?arcanaSlot:arcana[0]?.slotPos;
         function pick(pos){
           arcanaSlot=pos;
           gallery.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.slot)===pos)));
           g.querySelectorAll('.arm-arcana-report').forEach(c=>{c.hidden=Number(c.dataset.slot)!==pos});
         }
-        for(const x of arcana){const r=results.get(x),sample=ref.cards[x.slotPosName],block=node('article','arm-arcana-report');
+        for(const x of arcana){const r=results.get(x),sample=/Punish|Protect|Indomit/i.test(x.name)?null:ref.cards[x.slotPosName],block=node('article','arm-arcana-report');
           block.dataset.slot=x.slotPos;block.hidden=x.slotPos!==selected;
-          const select=tile(x,'item',sample.partName);select.dataset.slot=x.slotPos;select.setAttribute('aria-pressed',String(x.slotPos===selected));
+          const select=tile(x,'item',sample?.partName||(x.slotPos===46?'Scales':x.slotPosName));select.dataset.slot=x.slotPos;select.setAttribute('aria-pressed',String(x.slotPos===selected));
           select.onclick=()=>{closeTip();pick(x.slotPos)};gallery.append(select);
-          block.append(node('h3','',x.name));if(r){
+          block.append(node('h3','',x.name));
+          if(!sample){
+            block.append(node('p','','Season 2 · No verified benchmark for this card.'));
+            for(const t of r?.data?.subSkills||[])block.append(node('p','',t.name+' +'+t.level));
+            g.append(block);continue;
+          }
+          if(r){
             const observed=new Map([...sample.lines,...sample.best].map(t=>[t.name,t]));
             const skills=r.data.subSkills||[],best=new Set(sample.best.map(t=>t.name)),held=skills.filter(t=>best.has(t.name)).length;
             const matches=sample.id===x.id && sample.enchant===x.enchantLevel && skills.length===sample.lines.length && skills.every(t=>sample.lines.some(l=>l.name===t.name&&l.level===t.level));
@@ -3110,7 +3263,7 @@ window.XianAsk = { mount(main,sections,nav,armory) {
 const RU1={id:'mMjaSbaVTjc',channel:'BIGSKALA',lang:'ru',title:'AION 2 dungeon boss guide (Taiwan servers)'};
 const LUDRA={id:'tl1pHI-10D0',channel:'FRESHY',lang:'en',title:'Abyssal Forge: Ludra Sanctuary explained'};
 const V=(id,channel,title)=>({id,channel,lang:'en',title});
-const EXP=(explore,conquest,hard)=>[{id:'explore',label:'Exploration',req:explore,intro:'Exploration is the easier version: the same bosses with softer hits. The Conquest mechanics below still apply.'},{id:'normal',label:'Conquest',req:'Item level '+conquest},{id:'hard',label:'Hard',req:'Item level '+hard}];
+const EXP=(explore,conquest,hard)=>[{id:'explore',label:'Exploration',req:explore,intro:'Exploration is the easier version: the same bosses with softer hits. The Conquest mechanics below still apply.'},{id:'normal',label:'Conquest',req:CP(conquest+'K')},{id:'hard',label:'Hard',req:CP(hard+'K')}];
 const S={g:'guides',t:'aion2t',i:'inven',n:'nc',p:'preview',h:'hub',c:'chosun'};
 const CP=(v,planned)=>'Combat Power '+v+(planned?' (planned)':'');
 window.XianGuideData={
@@ -3132,12 +3285,12 @@ groups:[
 ],
 guides:[
 {id:'season-2',name:'Season 2 path',cat:'overview',bosses:[],sub:'Season 2 starts on EU/NA on 16 December 2026',source:{name:'NC\'s Season 2 Preview',url:'https://aion2.plaync.com/en-us/board/notice/view?articleId=6b1c01e04e6662e14249edd3'},
- intro:['From 16 December Expeditions, Transcendence, the Sanctuary and the Ascension Trial check Combat Power (CP) instead of item level. CP counts your whole character, Daevanion and Arcana included.','The first Season 2 dungeons open at 180K CP, which Season 1 content is enough to reach. NC kept the bars low on purpose so tanks and healers can join groups sooner.'],
+ intro:['From 16 December Expeditions, Transcendence, and the Ascension Trial check Combat Power (CP) instead of item level. CP counts your whole character, Daevanion and Arcana included.','The first Season 2 dungeons open at 180K CP, which Season 1 content is enough to reach. NC kept the bars low on purpose so tanks and healers can join groups sooner.'],
  roadmap:[
   {date:'2026-12-16',name:'Cradle of Nihility',type:'Expedition · first Season 2 gear',cp:'180K',guide:'cradle-of-nihility'},
-  {date:'2026-12-16',name:'Submerged Life Temple',type:'Transcendence · stages 1 and 2',cp:'180K',guide:'sunken-temple-of-life'},
+  {date:'2026-12-16',name:'Submerged Life Temple',type:'Transcendence · stages 1–3',cp:'180K',guide:'sunken-temple-of-life'},
   {date:'2026-12-16',name:'Brawler',type:'New class',text:'Gauntlet melee damage dealer. Hits build Rage; a full gauge unlocks Rampage. Every account gets a fifth free character slot.'},
-  {date:'2026-12-16',name:'Scales Arcana slot',type:'Sixth Arcana slot',text:'Run a four-piece and a two-piece set together. Five new set effects.'},
+  {date:'2026-12-16',name:'Scales Arcana slot',type:'Sixth Arcana slot',text:'Run a four-piece and a two-piece set together. Three new sets with two- and four-piece bonuses.'},
   {date:'2026-12-16',name:'Marchutan Daevanion board',type:'New board',text:'Weapon damage boost and tolerance; fragments unlock about 70% of the board.'},
   {date:'2026-12-23',name:'Dying Dramata\'s Nest',type:'Expedition',cp:'180K',guide:'dying-dramatas-nest'},
   {date:'2026-12-30',name:'Middle Abyss',type:'Abyss PvP on the ground',cp:'~200K*',text:'No flying; new boss Enraged Guardian Lord Nahma.'},
@@ -3148,10 +3301,10 @@ guides:[
   {date:'2027-01-27',name:'Chalice of Muspel',type:'Sanctuary raid · 10 players',cp:'280K*',guide:'chalice-of-muspel'},
   {date:'2027-02-03',name:'Mirror of Scarlet Desire',type:'Transcendence · stages 1 and 2',cp:'240K*',guide:'mirror-of-scarlet-desire'}
  ],
- tips:['Characters, gear, Arcana, wings, skins, dungeon tickets and charged Odyle Energy carry over.','Oath Coins and Daeva Pass Shop Coins reset: spend them before 16 December. Season 2 coins last until 10 March 2027.','Coupon SEASON2CELEBRATION works from 11 December until the 10 March 2027 maintenance (bound items, including an Abyssal Forge Reward Voucher).','Growth Support (three per account) helps a new or existing character catch up; support gear matches Urugugu/Vakron and Fire Temple/Horn Den gear.','Normal and Hard Expeditions now put the Odyle in the cube reward, so there is nothing left to gather after a clear.','Heroic gear (Cradle and later) enhances to +20; you can transfer Unique gear into it.']},
+ tips:['Characters, gear, Arcana, wings, skins, dungeon tickets and charged Odyle Energy carry over.','Season 2 coins last until 10 March 2027.','Coupon SEASON2CELEBRATION works from 11 December until the 10 March 2027 maintenance (bound items, including an Abyssal Forge Reward Voucher).','Growth Support (three per account) helps a new or existing character catch up; support gear matches Urugugu/Vakron and Fire Temple/Horn Den gear.','Normal and Hard Expeditions now put the Odyle in the cube reward, so there is nothing left to gather after a clear.','Heroic gear (Cradle and later) enhances to +20; you can transfer Unique gear into it.']},
 // ───────────── EXPEDITION ─────────────
 {id:'krao-cave',name:'Krao Cave',cat:'expedition',season:1,players:5,video:V('WNiBZXjgIxg','Somonul Gaming','Krao Cave Conquest guide: every boss explained'),sources:[S.g,S.t,S.h],
- modes:EXP('Level 20 · item level 200',700,2600),
+ modes:EXP('No CP minimum',40,120),
  intro:'A short starter expedition. The first two bosses only punish standing in fire; the final boss, Ultimate Berk, is the real check: learn his rocks and his stagger bar.',
  bosses:[
   {name:'Neglected Gadioton',icon:'gadioton',at:'0:17',summary:'Lava pools, a straight laser and falling rocks. Keep him turned away from the group and walk out of every pool straight away.',
@@ -3169,7 +3322,7 @@ guides:[
   ]}
  ]},
 {id:'draupnir',name:'Draupnir',cat:'expedition',season:1,players:5,video:V('YqttC451ZG8','Player Ay','The Draupnir Hard mode expedition guide'),mvideo:RU1,sources:[S.g,S.t,S.h],
- modes:EXP('Level 45 · item level 700',700,2600),
+ modes:EXP('Combat Power 40K',40,120),
  intro:'Two easy bosses lead to Transcendent Bakarma. His ring jumps and the stagger right after them decide the run.',
  bosses:[
   {name:'Predator Saraswati',icon:'saraswati',at:'1:00',summary:'Poison pools appear under players. Leave them right away; standing in poison adds up quickly.',mechanics:[]},
@@ -3184,7 +3337,7 @@ guides:[
   ]}
  ]},
 {id:'urugugu-canyon',name:'Urugugu Canyon',cat:'expedition',season:1,players:5,video:V('wIqZ1HJYt3o','Player Ay','The Urugugu Canyon expedition guide'),mvideo:RU1,sources:[S.g,S.t,S.h],
- modes:EXP('Level 28 · item level 300',1400,2700),
+ modes:EXP('No CP minimum',60,120),
  intro:'Three bosses. The middle one is simple; the first punishes greedy damage and the final bird punishes standing in front of it.',
  bosses:[
   {name:'Guardian Captain Raur',icon:'2310206',at:'0:36',mechanics:[
@@ -3198,7 +3351,7 @@ guides:[
   ]}
  ]},
 {id:'vakron-sky-island',name:'Vakron Sky Island',cat:'expedition',season:1,players:5,video:V('9CzHIEc5YgE','Player Ay','The definitive Vakron Sky Island expedition guide'),mvideo:RU1,sources:[S.g,S.t,S.h],
- modes:EXP('Level 45 · item level 1400',1400,2700),
+ modes:EXP('Combat Power 60K',60,120),
  intro:'The whole island puts a cold debuff on you that builds up to three stacks. Clear it at a fountain or spirit stone before it peaks.',
  prep:['At three stacks you are rooted and take damage; healers and supports can break the roots.','On Hard, three stacks kill you. Clean your stacks between pulls.','After the second boss, carry the four element spheres in flight mode to the statue with the same element to open the path.'],
  bosses:[
@@ -3219,7 +3372,7 @@ guides:[
   ]}
  ]},
 {id:'fire-temple',name:'Fire Temple',cat:'expedition',season:1,players:5,video:V('dtqdQaFOdxM','AzuriteTV','Fire Temple guide (Conquest Normal & Hard)'),mvideo:RU1,sources:[S.g,S.t,S.h],
- modes:EXP('Level 35 · item level 500',2100,2800),
+ modes:EXP('No CP minimum',80,120),
  intro:'The most farmed expedition. Lots of burning debuffs, so bring cleanse.',
  prep:['Carry yellow potions to remove debuffs.','Chanters and Clerics: put a cleanse on your bar.','Two coolant consoles on the way are optional.'],
  bosses:[
@@ -3234,7 +3387,7 @@ guides:[
   ]}
  ]},
 {id:'ferocious-horn-den',name:'Ferocious Horn Den',cat:'expedition',season:1,players:5,video:V('faFkrnmjZa8','Player Ay','The Ferocious Horn Den expedition guide'),mvideo:RU1,sources:[S.g,S.t,S.h],
- modes:EXP('Level 45 · item level 2100',2100,2800),
+ modes:EXP('Combat Power 80K',80,120),
  intro:'A farm spot for armour pieces. The last boss needs one player to aim his attacks into an orb.',
  bosses:[
   {name:'Watchdog Kwapo',icon:'2310908',at:'0:34',mechanics:[
@@ -3251,8 +3404,8 @@ guides:[
   ]}
  ]},
 // ───────────── TRANSCENDENCE ─────────────
-{id:'deus-research-base',name:'Deus Research Base',cat:'transcendence',season:1,players:5,req:'Item level 1600 – 2500',video:V('kzQ7HukR_Gg','Player Ay','The definitive Deus Research Base Transcendence guide'),mvideo:RU1,sources:[S.g,S.t,S.h],
- intro:'Kill mobs and bosses for points; enough points open the way to the final boss. Stages 1 to 4 need item level 1600, 1900, 2200 and 2500 and add affixes.',
+{id:'deus-research-base',name:'Deus Research Base',cat:'transcendence',season:1,players:5,req:'Combat Power 60K / 100K',video:V('kzQ7HukR_Gg','Player Ay','The definitive Deus Research Base Transcendence guide'),mvideo:RU1,sources:[S.g,S.t,S.h],
+ intro:'Kill mobs and bosses for points; enough points open the way to the final boss. Stages 1 and 2 require 60K and 100K Combat Power. Stage 1 grants Bound Kina.',
  prep:['Clear the starting mobs and everything at the first teleporter.','Avoid purple puddles.','A debuff on every boss builds to three stacks and then explodes on the whole group: spread out when you get close to three.'],
  bosses:[
   {name:'Gelcos',icon:'2320616',at:'1:39',mechanics:[
@@ -3265,7 +3418,7 @@ guides:[
    {name:'Stagger the copies',tag:'wipe',at:'17:32',text:'Copies rush through like a train. A red thread punishes going too far. Then a stagger bar spawns while wind blows melee away: close the gap with skills and break the bar. If it holds, the run fails. On the highest stage she also enrages after about five minutes.'}
   ]}
  ]},
-{id:'shattered-arkanis',name:'Shattered Arkanis',cat:'transcendence',season:1,players:5,req:'Item level 1600 – 2500',video:V('YcP5QFGEnaQ','Player Ay','The definitive Shattered Arkanis Transcendence guide'),mvideo:RU1,sources:[S.g,S.t,S.h],
+{id:'shattered-arkanis',name:'Shattered Arkanis',cat:'transcendence',season:1,players:5,req:'Combat Power 60K / 100K',video:V('YcP5QFGEnaQ','Player Ay','The definitive Shattered Arkanis Transcendence guide'),mvideo:RU1,sources:[S.g,S.t,S.h],
  intro:'Clear the mobs after the gates open and keep moving; most of them deal magic damage. Activate the obelisk so a wipe does not send you back to the start. The rotating walls hit hard: the safest place is in the middle, by the pillar they come from.',
  bosses:[
   {name:'Siliator of Deceit',icon:'2330707',at:'1:47',mechanics:[
@@ -3283,8 +3436,8 @@ guides:[
  ]},
 // ───────────── SANCTUARY ─────────────
 {id:'ludra',name:'Abyssal Forge: Ludra',cat:'sanctuary',season:1,players:10,video:LUDRA,sources:[S.g,S.t,S.h],
- modes:[{id:'easy',label:'Easy',req:'Item level 2800',intro:'Easy keeps the same mechanics with less damage.'},{id:'normal',label:'Normal',req:'Item level 2800'},{id:'hard',label:'Hard',req:'Item level 3000'}],
- intro:'A 10-player raid (two parties of five). After the first boss the raid splits: one group fights Rahu while the other clears three platforms (their crystal buffs the boss group). For Ketu the groups swap. Everyone fights Ludra together.',
+ modes:[{id:'easy',label:'Easy',req:'Confirm in Sanctuary',intro:'Easy keeps the same mechanics with less damage.'},{id:'normal',label:'Normal',req:'Confirm in Sanctuary'},{id:'hard',label:'Hard',req:'Confirm in Sanctuary'}],
+ intro:'All modes share an 8-point guarantee. Easy, Normal and Hard grant 1, 2 and 4 points per cube, doubled with Membership. A 10-player raid (two parties of five). After the first boss the raid splits: one group fights Rahu while the other clears three platforms (their crystal buffs the boss group). For Ketu the groups swap. Everyone fights Ludra together.',
  prep:['Bring a Cleric for resurrections and a Ranger for Ketu\'s spirit phase.','Three puddles on Rahu wipe his group.','Ludra\'s grid phases kill anyone who is not in the safe square.'],
  bosses:[
   {name:'Central Abyss Fusion Reactor',icon:'reactor',role:'Boss 1',at:'0:13',mechanics:[
@@ -3322,10 +3475,10 @@ guides:[
  ]},
 // ───────────── SEASON 2 (dates and Combat Power from NC's Season 2 Preview, 11 Dec 2026; mechanics mostly from the Korean version) ─────────────
 {id:'cradle-of-nihility',name:'Cradle of Nihility',cat:'expedition',season:2,opens:'2026-12-16',video:V('4rE31zu_kMw','BoredAF','Cradle of Nihility guide: Conquest & Hard'),sources:[S.p,S.t,S.c],
- modes:[{id:'normal',label:'Normal',req:CP('180K')},{id:'hard',label:'Hard',req:CP('220K'),intro:'Hard limits revives and enrages after 240 seconds: bring a party that can finish the fight in time.'}],
+ modes:[{id:'normal',label:'Normal',req:CP('180K'),intro:'Final boss frenzy after 5 minutes.'},{id:'hard',label:'Hard',req:CP('220K'),intro:'Hard allows three final boss revives and enrages after 240 seconds: bring a party that can finish the fight in time.'}],
  intro:'Season 2 expedition with three bosses and a new unique weapon. The final boss, Afflicted Bakarma, is a different fight from Draupnir\'s Transcendent Bakarma.',
- note:'Opens 16 December with both modes. Combat Power comes from NC\'s Season 2 Preview; the mechanics are from the Korean version and may be tuned on EU/NA.',
- prep:['Drops: Afflicted Bakarma Unique weapons and accessories, Heroic Ancient Spirit gear (bound), Dead Ego Wings (tradeable). Hard has a higher Heroic drop rate.'],
+ note:'Both difficulties grant a Marchutan Fragment. Normal and Hard share a guarantee. Thresholds follow the 16 December Global update, the mechanics are from the Korean version and may be tuned on EU/NA.',
+ prep:['Drops: Afflicted Bakarma Unique weapons and accessories, Heroic Ancient Spirit gear (bound), Dead Ego Wings (tradeable). Use the guaranteed Substance Change Voucher for an Ancient Treasure Selection Chest via Morph.'],
  bosses:[
   {name:'Multiverse Veltiras',icon:'veltiras',at:'0:06',mechanics:[
    {name:'Blue orbs and beams',tag:'wipe',text:'Blue orbs fill up and explode. Two explosions on the same player are lethal. When an orb is nearly full, jump away from it, or take the beam it fires instead of the blast.'},
@@ -3369,7 +3522,7 @@ guides:[
 {id:'sunken-temple-of-life',name:'Submerged Life Temple',cat:'transcendence',season:2,opens:'2026-12-16',req:'Combat Power 180K – 240K',video:V('4KSaqgaT2KU','BurstsMMO','New Transcendence guide (Submerged Life Temple)'),sources:[S.p,S.i],
  intro:'Season 2 Transcendence dungeon in three stages, with a lot of damage over time. Ride the updraft after the first boss and glide into an updraft to reach the final boss.',
  prep:['Bring healing potions that cure status effects, and stamina drinks.','Higher stages: hitting the boss builds stacks that fire projectiles; blue crystals send waves that trap players in bubbles.','Highest stage (Korean version): killing elite enemies spawns a poison sac that follows players.'],
- note:'Stage 1 needs 180K, stage 2 210K and stage 3 240K Combat Power. Stages 1 and 2 open on 16 December, stage 3 later. Rewards are Legendary or Unique Arcana; higher stages raise the Unique odds. Stage details below come from the Korean version.',
+ note:'Stage 1 needs 180K, stage 2 210K and stage 3 240K Combat Power. All three stages open on 16 December. Rewards are Epic or Unique Arcana; higher stages raise the Unique odds. Stage details below come from the Korean version.',
  bosses:[
   {name:'Singing Ellyde',icon:'ellyde',at:'0:39',mechanics:[
    {name:'Safe spots in order',tag:'warn',text:'Three blasts go off one after another, and the safe spots light up in the same order. Remember the order, then step into each safe spot in turn.'},
@@ -3555,10 +3708,10 @@ window.XianGuides = { mount(main,sections,nav,before) {
  // Adapted from Allyria’s supplied Global PvE guide. Load the chapters only when requested.
  data.guides.push({
   id:'ranger',name:'Ranger',cat:'characters',icon:'assets/armory/combat-ranger.webp',
-  source:'assets/armory/ranger-guide.json',author:'Allyria',updated:'13 Dec 2026',
+  source:'assets/armory/ranger-guide.json',author:'Allyria · XIAN S2 notes',updated:'16 Dec 2026',
   chapters:[
    ['overview','Overview'],['skills','Skills & Traits'],['stigmas','Stigmas'],
-   ['boards','Daevanion Boards'],['rotation','Rotation & Macros'],['gear','Gear & Stats'],
+   ['boards','Daevanion Boards'],['rotation','Season 2 rotation'],['gear','Gear & Stats'],
    ['account','Progression Systems'],['damage','Damage Formula'],['showcase','Showcase'],['changelog','Changelog']
   ]
  });
