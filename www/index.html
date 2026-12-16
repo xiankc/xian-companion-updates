@@ -3402,7 +3402,12 @@ function trackNewsArrivals(items){
  }else{
   const known=new Set(newsNotificationState.knownIds||[]);
   const unread=new Set(newsNotificationState.unreadIds||[]);
-  ids.forEach(id=>{if(!known.has(id))unread.add(id);});
+  const firstEvents=![...known].some(id=>id.startsWith('nc-event-'));
+  const cutoff=Date.now()/1000-86400;
+  ids.forEach((id,i)=>{
+   if(firstEvents&&id.startsWith('nc-event-')&&items[i].date<cutoff)return;
+   if(!known.has(id))unread.add(id);
+  });
   newsNotificationState.knownIds=Array.from(new Set([...known,...ids])).slice(-120);
   newsNotificationState.unreadIds=Array.from(unread);
  }
@@ -3516,7 +3521,7 @@ function openNewsReader(item){
  if(original)$('newsReaderOriginal').href=original;
  $('newsReaderSource').textContent=item.feed||'AION 2 Global';
  dialog.dataset.article=newsNotificationKey(item);
- if(window.XianAppNews&&/^nc-(notice|update)-[0-9a-f]{24}$/.test(item.id)){
+ if(window.XianAppNews&&/^nc-(notice|update|event)-[0-9a-f]{24}$/.test(item.id)){
    fetch('news-api.php?article='+encodeURIComponent(item.id)).then(r=>r.ok?r.json():null).then(data=>{
      if(data?.content&&dialog.open&&dialog.dataset.article===item.id)$('newsReaderContent').innerHTML=renderBody(data.content,item.summary);
    }).catch(()=>{});
@@ -3562,7 +3567,7 @@ async function refreshNews(manual=false){
  const status=$('newsUpdatedAt');
  if(status)status.textContent='Checking official feed…';
  try{
-  const url='news-api.php'+(manual?'?refresh=1&':'?')+'_='+Date.now();
+  const url='news-api.php?events=all&'+(manual?'refresh=1&':'')+'_='+Date.now();
   const response=await fetch(url,{cache:'no-store'});
   const data=await response.json();
   if(!response.ok||!data.ok||!Array.isArray(data.items))throw new Error(data.error||'News feed unavailable');

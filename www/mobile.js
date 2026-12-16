@@ -143,7 +143,7 @@ function phoneSettings(){
  const ai=el('span','mobile-tab-icon');ai.style.setProperty('--icon','url("assets/menu/activity.svg")');
  const sw=el('input');sw.type='checkbox';sw.className='app-switch';sw.checked=newsAlertsOn();sw.setAttribute('aria-label','News alerts');
  sw.onchange=async()=>{if(sw.checked===newsAlertsOn())return;await toggleNewsAlerts();sw.checked=newsAlertsOn()};
- const txt=el('span','mobile-settings-text');txt.append(el('span','','News alerts'),el('small','','A notification for new AION 2 posts'));
+ const txt=el('span','mobile-settings-text');txt.append(el('span','','News alerts'),el('small','','Official events, patch notes and announcements'));
  alerts.append(ai,txt,sw);
  box.replaceChildren(
   el('h3','mobile-settings-title','Phone'),
@@ -349,7 +349,21 @@ const newsBadgeSource=new MutationObserver(updateNewsBadges);
 function watchNewsBadge(){const b=document.getElementById('newsNavBadge');if(b&&!b.dataset.mobileWatched){b.dataset.mobileWatched='1';newsBadgeSource.observe(b,{attributes:true,childList:true,characterData:true,subtree:true})}updateNewsBadges()}
 plugins.XianNews?.takePending?.().then(r=>{if(r?.page)go(r.page)}).catch(()=>{});
 document.addEventListener('resume',()=>plugins.XianNews?.takePending?.().then(r=>{if(r?.page)go(r.page)}).catch(()=>{}));
-if(newsAlertsOn())plugins.XianNews?.configure?.({enabled:true}).catch(()=>{});
+// Enable the existing background worker for new events. Keep an explicit opt-out.
+async function startNewsAlerts(){
+ if(!native||!plugins.XianNews||localStorage.getItem(NEWS_ALERTS_KEY)==='off')return;
+ if(!newsAlertsOn()){
+  const allowed=await ensureNotifications();
+  if(localStorage.getItem(NEWS_ALERTS_KEY)!=null)return;
+  if(!allowed){localStorage.setItem(NEWS_ALERTS_KEY,'off');return}
+ }
+ await plugins.XianNews.configure({enabled:true});
+ if(localStorage.getItem(NEWS_ALERTS_KEY)==='off')return;
+ localStorage.setItem(NEWS_ALERTS_KEY,'on');
+ const sw=document.querySelector('.mobile-settings-panel input[aria-label="News alerts"]');
+ if(sw)sw.checked=true;
+}
+startNewsAlerts().catch(()=>{});
 LN?.addListener?.('localNotificationActionPerformed',e=>{const page=e?.notification?.extra?.page;if(page)go(page)});setInterval(watchNewsBadge,30000);
 async function toggleNewsAlerts(){
  if(newsAlertsOn()){localStorage.setItem(NEWS_ALERTS_KEY,'off');plugins.XianNews?.configure?.({enabled:false}).catch?.(()=>{});showDialog('News alerts off','You will no longer get a phone notification for new AION 2 news.');return}
