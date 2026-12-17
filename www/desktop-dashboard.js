@@ -328,8 +328,8 @@ window.XianS2=(()=>{
 /* Public Global armory. All tabs use the selected character’s own Bakarma profile and details. */
 window.XianArmory = (() => {
   'use strict';
-  const base='assets/armory/', tabs=['Overview','Arcana','Pantheon','Daevanion','Upgrades','Skills','Titles','History','Alts'];
-  const tabIcons=['layout-grid','cards','temple','network','trending-up','zap','crown','history','users'];
+  const base='assets/armory/', tabs=['Overview','Stats','Arcana','Pantheon','Genus Insight','Daevanion','Upgrades','Skills','Titles','History','Alts'];
+  const tabIcons=['layout-grid','trending-up','cards','temple','users','network','trending-up','zap','crown','history','users'];
   const date=at=>new Date(at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
   const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
   const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el};
@@ -761,14 +761,337 @@ window.XianArmory = (() => {
     let skillNotes={},reference;
     function titleRows(){return current.titles.titleList.map(x=>({...x,summary:x.equipCategory+' · '+x.ownedCount+' / '+x.totalCount,notes:['Equipped · '+x.ownedPercent+'% of category collected',...(x.equipStatList||[]).map(t=>t.desc),...(x.statList||[]).map(t=>'Collection · '+t.desc)]}))}
     function boardRows(){return current.boards.map(x=>({...x,summary:x.openNodeCount+' / '+x.totalNodeCount+' nodes · '+x.openPercent+'%',notes:[x.open?'Board unlocked':'Board locked']}))}
+    let genusPreset=3,genusIndex=0,allApplied=false,stopInsight=()=>{};
+    function insightPage(){
+      const host=section('Genus Insight'),store=window.XianContent;
+      host.id='arm-genus-insight';host.classList.add('gi-host');
+      const names=['Cogni','Fera','Natura','Varian','Special'],grades=['Common','Rare','Epic','Unique','Heroic'];
+      const colors=['#c8c9cd','#48db81','#47aeff','#ffd75b','#ff912e'],shards=['#47baff','#fa5250','#48d640','#ffb52e','#22daca'];
+      // Line emblems for the five account genera, reused at both sizes.
+      const paths=[
+        'M9 10Q18 19 32 19T55 10L50 34Q48 46 32 54Q16 46 14 34ZM13 21L32 32L51 21M17 25Q15 40 29 34M47 25Q49 40 35 34M27 37L32 45L37 37M23 15L32 7L41 15',
+        'M6 9L22 18L32 12L42 18L58 9L51 31L46 42L32 55L18 42L13 31ZM13 17L23 22L28 38L17 30M51 17L41 22L36 38L47 30M25 42L32 40L39 42L32 49ZM32 15V31',
+        'M32 54V19M32 7Q16 20 32 33Q48 20 32 7ZM32 42Q28 21 9 21Q12 42 32 42Q36 21 55 21Q52 42 32 42ZM21 55Q30 55 32 47Q34 55 43 55',
+        'M32 5L39 14L51 13L50 25L59 32L50 39L51 51L39 50L32 59L25 50L13 51L14 39L5 32L14 25L13 13L25 14ZM32 17A15 15 0 1 1 31 17Q48 37 25 43',
+        'M32 5L39 24L58 31L39 39L32 59L25 39L6 31L25 24ZM25 24L11 11L17 27M39 24L53 11L47 27M25 39L11 53L17 36M39 39L53 53L47 36M32 25L38 32L32 39L26 32Z'
+      ];
+      function emblem(j,cls=''){
+        const mark=node('span',cls);
+        mark.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[j]+'"/></svg>';
+        return mark;
+      }
+
+      const top=node('div','gi-top'),presets=node('div','xp-tabs gi-tabs'),counters=node('div','gi-counters');
+      const layout=node('div','gi-layout'),rail=node('div','gi-rail'),dial=node('div','gi-dial'),detail=node('div','gi-detail');
+      const bottom=node('div','gi-foot'),notice=node('small','arm-note'),file=node('input');
+      file.type='file';file.accept='.json';file.hidden=true;
+      top.append(presets,counters);layout.append(rail,dial,detail);
+      const reset=button('Import reading',()=>file.click());
+      bottom.append(node('small','arm-note','Account-wide · Entries and locks are editable here. Changes stay outside the game.'),reset,file);
+      host.append(top,layout,bottom,notice);
+      const id=(g=genusIndex)=>genusPreset+'_'+g;
+      const read=k=>store.insight(k),lines=g=>read(id(g))||Array(9).fill(null);
+      const level=g=>read('level_'+g)?.n;
+      const save=(k,value)=>store.saveInsight(k,value);
+      const icon=(locked,label)=>{
+        const b=button('',null);b.className='gi-lock';b.setAttribute('aria-label',label);
+        b.setAttribute('aria-pressed',String(locked));
+        b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="12" rx="3"/><path d="'+(locked?'M8 10V7a4 4 0 0 1 8 0v3':'M8 10V7a4 4 0 0 1 8 0')+'M12 14v4"/></svg>';return b;
+      };
+      function selectTab(group,options,selected,change){
+        group.replaceChildren();
+        options.forEach((text,i)=>{
+          const b=button(text,()=>{
+            if(i===selected)return;
+            const prev=group.children[selected],dx=prev.offsetLeft-b.offsetLeft,scale=prev.offsetWidth/b.offsetWidth;
+            change(i);render();
+            const next=group.children[i];
+            if(next&&!matchMedia('(prefers-reduced-motion: reduce)').matches)next.animate([{transform:'translateX('+dx+'px) scaleX('+scale+')'},{transform:'none'}],{pseudoElement:'::after',duration:220,easing:'ease-out'});
+            next?.focus({preventScroll:true});
+          });
+          b.setAttribute('aria-pressed',String(i===selected));group.append(b);
+        });
+      }
+      const modes=node('div','xp-tabs gi-tabs');
+      let dialog;
+      function edit(title,fields,commit,clear){
+        const d=dialog=node('dialog','gi-editor'),form=node('form'),actions=node('div','gi-foot'),error=node('small');
+        const cancel=button('Cancel',()=>d.close()),submit=button('Save',null);
+        submit.type='submit';form.append(node('h2','',title));
+        fields.forEach(([text,input])=>{const label=node('label','',text);label.append(input);form.append(label)});
+        if(clear)actions.append(button('Clear',()=>{clear();d.close();render()}));
+        actions.append(cancel,submit);form.append(error,actions);d.append(form);
+        form.onsubmit=e=>{e.preventDefault();try{commit();d.close();render()}catch{error.textContent='Check your entry and try again.'}};
+        d.onclose=()=>{d.remove();if(dialog===d)dialog=null};
+        document.body.append(d);d.showModal();
+      }
+      function number(value,max,min=0,step=1){
+        const el=node('input');el.type='number';el.min=min;el.max=max;el.step=step;el.required=true;el.value=value??'';return el;
+      }
+      function setCount(key,title,value,max,min){
+        const input=number(value,max,min);
+        edit(title,[['Account value',input]],()=>save(key,{n:input.valueAsNumber}),()=>save(key,{n:null}));
+      }
+      function editSlot(i){
+        const group=id(),list=lines(),old=list[i],stat=node('input'),value=number(old?.value,10000000,0,.01);
+        const grade=node('select'),unit=node('select'),suggest=node('datalist');
+        stat.required=true;stat.maxLength=60;stat.value=old?.stat||'';stat.placeholder='Effect name';
+        suggest.id='gi-options';stat.setAttribute('list',suggest.id);
+        const options=['Max Attack','Min Attack','Critical Hit','Critical Hit Resist','Front Attack Critical Hit','Back Attack Critical Hit','Accuracy','Evasion','HP','MP','Penetration','PvE Defense','PvE Attack','PvE Damage Boost','Damage Boost','Weapon Damage Boost','Double Chance','Perfect Chance','Multi-hit Chance','Status Effect Chance','Endurance Penetration','Regeneration Penetration',...['Attack','Defense','Damage Boost','Critical Hit','Critical Hit Resist','Block'].map(t=>names[genusIndex]+' '+t)];
+        options.sort().forEach(x=>suggest.append(new Option(x,x)));
+        grades.forEach((x,j)=>grade.append(new Option(x,j)));grade.value=old?.grade??0;
+        unit.append(new Option('Points','p'),new Option('Percent','%'));unit.value=old?.percent?'%':'p';
+        edit(names[genusIndex]+' · Slot '+(i+1),[['Effect',stat],['Value',value],['Unit',unit],['Grade',grade]],()=>{
+          list[i]={stat:stat.value.trim(),value:value.valueAsNumber,percent:unit.value==='%',grade:+grade.value,locked:old?.locked||false};
+          save(group,list);
+        },old?()=>{list[i]=null;save(group,list)}:null);
+        stat.after(suggest);
+      }
+      function crystal(k){
+        const title=k===5?'Universal':names[k],key='crystal_'+k,manual=read(key)?.n;
+        const stock=store.calculator()?.stock,rows=stock?.Rows?.filter(x=>x.Item===531900004+k);
+        const amount=manual??(rows?.length?rows.reduce((n,r)=>n+r.Amount,0):null);
+        const b=button('',()=>setCount(key,title+' Soul Crystals',amount,2147483647,0));
+        b.className='gi-crystal';
+        const jewel=node('img');jewel.alt='';jewel.src='assets/atlas/soul-'+(531900004+k)+'.png';
+        b.title=title+' Soul Crystals · '+(manual!=null?'Manual count':amount!=null?'Storage only · '+date(stock.At):'Set count');
+        b.append(jewel,node('span','',title),node('b','',amount?.toLocaleString('en-US')??'—'),node('small','',manual!=null?'Manual':amount!=null?'Storage':'Set count'));
+        return b;
+      }
+      function render(){
+        const g=genusIndex,lv=level(g),list=lines();
+        selectTab(presets,['1','2','3','4','5'],genusPreset-1,i=>genusPreset=i+1);
+        counters.replaceChildren(crystal(g),crystal(5));
+        rail.replaceChildren();
+        names.forEach((name,j)=>{
+          const b=button('',()=>{genusIndex=j;allApplied=false;render()});
+          b.className='gi-genus';b.setAttribute('aria-pressed',String(j===g));
+          const dots=node('span','gi-dots');
+          for(const row of lines(j)){const dot=node('i');if(row)dot.style.background=colors[row.grade];dots.append(dot)}
+          const copy=node('span');copy.append(node('strong','',name),dots);
+          b.append(emblem(j,'gi-seal'),copy);rail.append(b);
+        });
+        dial.replaceChildren();dial.style.setProperty('--tone',shards[g]);
+        const center=node('div','gi-center');
+        center.append(emblem(g),node('strong','',names[g]),node('small','',lv?'Lv. '+lv:'Set level'));
+        dial.append(center);
+        list.forEach((row,i)=>{
+          const a=(-104-i*33)*Math.PI/180,b=button(String(i+1),()=>editSlot(i));
+          b.className='gi-orb';b.style.left=50+44*Math.cos(a)+'%';b.style.top=50+44*Math.sin(a)+'%';
+          b.style.setProperty('--tone',row?colors[row.grade]:'#546271');
+          b.title='Slot '+(i+1)+' · '+(row?row.stat+' '+row.value+(row.percent?'%':''):'Add effect');
+          b.setAttribute('aria-label',b.title);dial.append(b);
+        });
+        selectTab(modes,['Insight Info','All Applied Effects'],+allApplied,i=>allApplied=!!i);
+        detail.replaceChildren(modes);
+        if(allApplied){
+          const sums=new Map();
+          for(let j=0;j<names.length;j++)for(const row of lines(j))if(row){
+            const key=row.stat.toLowerCase()+'|'+row.percent;
+            const item=sums.get(key)||{...row,value:0};item.value+=row.value;sums.set(key,item);
+          }
+          detail.append(node('small','arm-note','Recorded effects across all five genera · Preset '+genusPreset));
+          for(const row of sums.values()){
+            const line=node('div','gi-line');line.append(node('span','',row.stat),node('b','',Number(row.value.toFixed(2))+(row.percent?'%':'')));detail.append(line);
+          }
+          if(!sums.size)detail.append(node('p','','No effects recorded yet.'));
+          return;
+        }
+        const heading=node('div','gi-heading');
+        heading.append(node('strong','',names[g]+' Insight'),button(lv?'Lv. '+lv+(lv===10?' (MAX)':''):'Set level',()=>setCount('level_'+g,names[g]+' Insight',lv,10,1)));
+        const bar=node('progress');bar.max=10;bar.value=lv||0;bar.setAttribute('aria-label','Genus level');
+        detail.append(heading,bar,node('h3','','Analysis Effect'));
+        list.forEach((row,i)=>{
+          const line=node('div','gi-line'),lock=icon(!!row?.locked,'Lock slot '+(i+1)),name=button(row?.stat||'Add effect · '+(i+1),()=>editSlot(i));
+          lock.disabled=!row;
+          lock.onclick=()=>{row.locked=!row.locked;save(id(),list);render()};
+          name.className='gi-effect';name.style.setProperty('--tone',row?colors[row.grade]:'#98aaba');
+          name.title=row?grades[row.grade]+' · Edit':'Enter your analysis result';
+          line.append(lock,name,node('b','',row?row.value+(row.percent?'%':''):'—'));detail.append(line);
+        });
+      }
+      file.onchange=async()=>{
+        const f=file.files[0];file.value='';if(!f)return;
+        try{
+          if(f.size>16384)throw Error();
+          const x=JSON.parse(await f.text()),g=names.indexOf(x.genus);
+          if(g<0||!Number.isInteger(x.preset)||x.preset<1||x.preset>5||!Array.isArray(x.rows)||x.rows.length!==9||
+            !Number.isInteger(x.level)||x.level<1||x.level>10||![x.crystals,x.universal].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=2147483647))throw Error();
+          edit('Import '+x.genus+' · Preset '+x.preset,[['Replace nine effects, level and crystal counts with this saved reading?',node('span')]],()=>{
+            save(x.preset+'_'+g,x.rows);save('level_'+g,{n:x.level});save('crystal_'+g,{n:x.crystals});save('crystal_5',{n:x.universal});
+            genusPreset=x.preset;genusIndex=g;allApplied=false;notice.textContent='Imported reading · Update manual values when they change.';
+          });
+        }catch{notice.textContent='Invalid Genus Insight file.'}
+      };
+      const update=()=>{if(!dialog)render()};
+      for(const event of ['xian-insight','xian-calculator'])window.addEventListener(event,update);
+      stopInsight=()=>{dialog?.close();for(const event of ['xian-insight','xian-calculator'])window.removeEventListener(event,update)};
+      render();
+    }
+
+
+
+    function slidingTabs(labels,start,change){
+      const bar=node('div','xp-tabs gi-tabs');
+      labels.forEach((text,i)=>{
+        const b=button(text,()=>{
+          const prev=bar.querySelector('[aria-pressed=true]');
+          if(prev===b)return;
+          prev.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');
+          if(!matchMedia('(prefers-reduced-motion: reduce)').matches)b.animate([{transform:'translateX('+(prev.offsetLeft-b.offsetLeft)+'px) scaleX('+prev.offsetWidth/b.offsetWidth+')'},{transform:'none'}],{pseudoElement:'::after',duration:220,easing:'ease-out'});
+          change(i);
+        });
+        b.setAttribute('aria-pressed',String(i===start));bar.append(b);
+      });
+      return bar;
+    }
+    function equipmentPage(card,gear){
+      const setKey=i=>'equipment-set-'+i,gearNames=gear.map(x=>x.name);
+      const slot2=gearNames.some(x=>/^(Devotion Rune|Fighting Spirit Belt|Fierce (Battle )?Amulet)$/i.test(x));
+      const slot1=gearNames.some(x=>/^(Clash Rune|Noble Belt|Revelation Amulet)$/i.test(x));
+      const guess=slot2?1:slot1?0:null;
+      const snapshot={at:current.at,gear,companions:current.companions};
+      const sets=[read(setKey(0)),read(setKey(1))];
+      if(guess!==null&&(!sets[guess]||Date.parse(sets[guess].at)<Date.parse(current.at))){
+        sets[guess]=snapshot;store(setKey(guess),snapshot);
+      }
+      const top=node('div','gi-top'),body=node('div'),desc=node('small','arm-note');
+      const labels=['PvE','PvP'];
+      let selected=guess??0;
+      const tabs=slidingTabs(labels,selected,i=>{selected=i;draw()});
+      top.append(tabs,desc);card.append(top,body);
+      function draw(){
+        body.replaceChildren();
+        const observed=sets[selected],source=observed||snapshot;
+        desc.textContent='Slot '+(selected+1)+' · '+(observed?'Saved profile · '+date(source.at):selected?'PvP preview · Suggested swaps':'Current profile · Slot unverified');
+        const choices={17:['Fighting Spirit Belt','Icon_Acc_Belt_C_021','Belt'],22:['Fierce Battle Amulet','Icon_Equip_EB_EmblemD_MI_abyssshop_L_u_002','Amulet'],23:['Devotion Rune','Icon_Acc_Rune_R_004','Rune 1'],24:['Devotion Rune','Icon_Acc_Rune_R_004','Rune 2']};
+        const items=source.gear.map(x=>{
+          const swap=choices[x.slotPos];
+          if(observed||!selected||!swap)return x;
+          return {name:swap[0],icon:'https://assets.playnccdn.com/static-aion2-gamedata/resources/'+swap[1]+'.png',summary:swap[2]+' · Preview',grade:x.slotPos>=23?'Special':'Unique',preview:true};
+        });
+        const equipment=node('div','arm-grid');body.append(equipment);
+        for(const x of items)equipment.append(x.preview?tile(x):tile(x,'item'));
+        if(!items.some(x=>Number(x.slotPos)===46||x.slotPosName==='Arcana6'||/^Scales\b/i.test(x.name))){
+          const empty=button('',()=>show('Arcana'));empty.className='arm-tile gi-scales';
+          const copy=node('span','arm-tile-copy');copy.append(node('strong','arm-name','Scales'),node('small','','Arcana 6 · Not on profile'));
+          empty.append(node('span','arm-tile-art','⚖'),copy);equipment.append(empty);
+        }
+        for(const key of ['wing','pet']){const x=source.companions?.[key];if(x?.name)equipment.append(tile({...x,summary:key==='wing'?'Wings':'Pet · Lv. '+x.level}))}
+        const footer=node('div','gi-foot');
+        const text=node('small','arm-note','NCSoft shows one set. Slots are inferred from runes, belt and amulet. Refresh while wearing a set to record it.');
+        const assign=button('Save current profile as '+labels[selected],()=>{
+          if(assign.dataset.confirm!=='yes'){
+            assign.dataset.confirm='yes';assign.textContent='Confirm slot '+(selected+1);
+            text.textContent='Use the published profile from '+date(current.at)+' · '+gear.filter(x=>choices[x.slotPos]).map(x=>x.name).join(' · ')+'?';return;
+          }
+          sets[selected]=snapshot;store(setKey(selected),snapshot);draw();
+        });
+        footer.append(text,assign);body.append(footer);
+      }
+      draw();
+    }
+    function statsPage(){
+      const host=section('Stats'),owner=who,profile=current;
+      if(!profile){info(host,'Waiting for the character profile.');return}
+      const content=node('div','st-body'),entry=node('input'),status=node('small','arm-note');
+      const groups={
+        'Main Stats':['Attack','Defense','Accuracy','Evasion','Critical Hit','Critical Hit Resist','HP','MP','Combat Speed','Move Speed'],
+        'Combat':['Penetration','Power Shard Damage','Critical Attack','Critical Damage Defense','Back Attack','Back Defense','Front Attack','Front Defense','Damage Boost','Damage Tolerance','Weapon Damage Boost','Critical Damage Boost','Critical Damage Tolerance'],
+        'Hit Detection':['Multi-Hit Chance','Back Attack Critical Hit','Back Attack Critical Hit Resist','Front Attack Critical Hit','Front Attack Critical Hit Resist','Block Penetration','Block','Endurance Penetration','Endurance','Restoration Penetration','Restoration','Perfect Chance','Perfect Resist','Double Chance','Double Resist'],
+        'PvE':['PvE Attack','PvE Defense','PvE Damage Boost','PvE Damage Tolerance','Boss Damage Boost'],
+        'PvP':['PvP Attack','PvP Defense','PvP Damage Boost','PvP Damage Tolerance'],
+        'Recovery & movement':['HP Recovery','MP Recovery','MP Cost Reduction','Cooldown Reduction','Stamina','Flight Speed','Mount Ground Move Speed','Mount Sprint Stamina Cost Reduction Rate']};
+      const key='stat-reading-v1',num=/^[+-]?\d{1,9}([.,]\d{1,3})?%?$/;
+      let saved=read(key,owner)||{},page=0,available=true;
+      const rows=profile.stats.filter(x=>x.type!=='ItemLevel');
+      function drawGrid(container,labels,filter){
+        const grid=node('div','st-grid');
+        for(const name of labels){
+          const value=saved[name];
+          if(filter&&value==null)continue;
+          const line=node('div');line.append(node('span','',name),node('b','',value??'—'));grid.append(line);
+        }
+        container.append(grid);return grid.childElementCount;
+      }
+      function draw(){
+        content.replaceChildren();
+        status.textContent=Object.keys(saved).length?'Additional values · Saved reading for '+(owner||'XIAN')+' · Not live':'Combat values are absent from the public profile. Import or enter an in-game reading.';
+        if(page===0){
+          const wheel=node('div','st-wheel'),center=node('i');
+          wheel.append(center);
+          const inner=['STR','DEX','AGI','WIS','INT','CON'],outer=['Destruction','Death','Wisdom','Destiny','Space','Time','Life','Illusion','Freedom','Justice'];
+          for(const [j,key] of [...inner,...outer].entries()){
+            const stat=rows.find(x=>x.type===key),inside=j<6;
+            const angle=(inside?j*60-90:(j-6)*36-72)*Math.PI/180,r=inside?22:40;
+            const b=node('button','st-point '+(inside?'st-inner':'st-outer')),icon=node('img');
+            b.type='button';b.style.left=50+r*Math.cos(angle)+'%';b.style.top=50+r*Math.sin(angle)+'%';
+            const name=stat?.name||key;
+            icon.src=base+'stat-'+(inside?'':'lords-')+key.toLowerCase()+'.webp';icon.alt='';
+            b.setAttribute('aria-label',name+' '+(stat?.value??'—'));
+            b.append(icon);if(inside)b.append(node('span','',name));b.append(node('b','',stat?.value??'—'));
+            bind(b,{name,summary:String(stat?.value??'—'),notes:stat?.statSecondList||[]});wheel.append(b);
+          }
+          const side=node('div');side.append(node('h3','','In-game values'));drawGrid(side,groups['Main Stats'],false);
+          side.append(node('p','arm-note','Wheel · NCSoft profile · '+date(profile.at)+' · Hover or tap an icon for effects.'));
+          const columns=node('div','st-columns');columns.append(wheel,side);content.append(columns);
+        }else{
+          const toggle=node('label','st-toggle'),box=node('input');box.type='checkbox';box.checked=available;
+          box.onchange=()=>{available=box.checked;draw()};toggle.append(box,' Show available stats only');content.append(toggle);
+          let found=0;
+          for(const [name,labels] of Object.entries(groups).slice(1)){
+            const group=node('details','xp-plan st-group');group.open=true;group.append(node('summary','',name));
+            const n=drawGrid(group,labels,available);if(n){content.append(group);found+=n}
+          }
+          if(!found)info(content,'No substats recorded. Turn off the filter to see the categories.');
+        }
+      }
+      const footer=node('div','gi-foot');
+      entry.type='file';entry.accept='.json';entry.hidden=true;
+      const labels=Object.values(groups).flat();
+      function storeValues(values){
+        const next={};
+        for(const k of labels)if(values[k]!=null&&values[k]!==''){
+          const s=String(values[k]).trim().replace(',','.');
+          if(!num.test(s))throw Error();next[k]=s;
+        }
+        store(key,next,owner);saved=next;draw();
+      }
+      entry.onchange=async()=>{
+        const f=entry.files[0];entry.value='';if(!f)return;
+        try{
+          if(f.size>16000)throw Error();const v=JSON.parse(await f.text());
+          if(v.character!==(owner||'XIAN')||!v.values||!labels.some(k=>Object.hasOwn(v.values,k)))throw Error();
+          storeValues({...saved,...v.values});
+        }catch{status.textContent='Check the file and character name.'}
+      };
+      const edit=button('Edit values',()=>{
+        const dialog=node('dialog','gi-editor'),form=node('form'),fields=[];
+        for(const [group,list] of Object.entries(groups)){
+          form.append(node('h3','',group));
+          for(const k of list){
+            const label=node('label','',k),input=node('input');input.value=saved[k]??'';input.placeholder='Value or %';
+            input.pattern='[+\\-]?[0-9]{1,9}([.,][0-9]{1,3})?%?';label.append(input);form.append(label);fields.push([k,input]);
+          }
+        }
+        const actions=node('div','gi-foot st-save'),save=button('Save',null);save.type='submit';
+        actions.append(button('Cancel',()=>dialog.close()),save);form.prepend(actions);
+        form.onsubmit=e=>{e.preventDefault();storeValues(Object.fromEntries(fields.map(([k,x])=>[k,x.value])));dialog.close()};
+        dialog.append(form);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
+        stopInsight=()=>dialog.close();
+      });
+      footer.append(status,edit,button('Import stats',()=>entry.click()),entry);
+      host.append(slidingTabs(['Main Stats','Sub Stats'],0,i=>{page=i;draw()}),content,footer);draw();
+    }
+
+
     function overview(){
       const layout=node('div','arm-overview');layout.dataset.layoutKey='character-overview';layout.dataset.defaultColumns='1';views.append(layout);
       const block=name=>section(name,layout);
       const slots=[1,2,3,4,5,6,7,8,19,17,10,22,11,12,13,14,15,16,23,24,41,42,43,44,45,46];
       const position=x=>slots.includes(x.slotPos)?slots.indexOf(x.slotPos):slots.length;
       const gear=current.gear.slice().sort((a,b)=>position(a)-position(b));
-      const equipment=grid(block('Equipment'),gear,'item');
-      for(const key of ['wing','pet']){const x=current.companions[key];if(x?.name)equipment.append(tile({...x,summary:key==='wing'?'Wings':'Pet · Lv. '+x.level}))}
+      equipmentPage(block('Equipment'),gear);
       const appearances=current.appearance.map(x=>({...x,summary:'Appearance · '+slot(x)}));if(current.companions.wingSkin?.name)appearances.push({...current.companions.wingSkin,summary:'Appearance · Wings'});grid(block('Appearance'),appearances);
       const attrs=block('Attributes'),basic=current.stats.filter(x=>x.type!=='ItemLevel');
       for(const [label,rows] of [['Attributes',basic.slice(0,6)],['Divine stats',basic.slice(6)]]){
@@ -1558,12 +1881,15 @@ window.XianArmory = (() => {
     }
 
     function show(name){
+      stopInsight();stopInsight=()=>{};
       panSync.watch(()=>{});
       if(panPicker){panPicker.close();panPicker.remove();panPicker=null}
       if(name==='Alts'&&active===name&&views.querySelector('.rr-armory'))return;
       active=name;root.classList.toggle('arm-show-alts',name==='Alts');version++;closeTip();views.replaceChildren();
       controls.forEach((b,i)=>b.setAttribute('aria-pressed',String(tabs[i]===name)));if(name==='Alts'){window.XianRoster.armory(views,img);return}
       if(name==='Arcana')return arcanaPage();
+      if(name==='Genus Insight')return insightPage();
+      if(name==='Stats')return statsPage();
       if(name==='Pantheon')return void pantheonPage();
       if(!current)return;
       if(name==='Overview')overview();
@@ -1686,7 +2012,7 @@ window.XianArmory = (() => {
       if(!who){current=valid(cached)&&Date.parse(cached.at)>Date.parse(seed.at)?cached:seed;statusText=current===seed?'Bundled NCSOFT profile':'Saved NCSOFT profile'}
       else{current=valid(cached)?cached:null;statusText='Saved NCSOFT profile'}
       root.dataset.armoryCharacter=who||'';
-      if(current){hero();show(active)}else{showLocalAlt(true);if(active==='Pantheon'||active==='Arcana')show(active);else views.replaceChildren()}
+      if(current){hero();show(active)}else{showLocalAlt(true);if(['Pantheon','Arcana','Genus Insight','Stats'].includes(active))show(active);else views.replaceChildren()}
       // Switching shows the stored copy at once. It is fetched again only when older than 15 minutes
       // (the background refresh usually keeps it newer), and then redrawn only if something changed.
       busy=false;refresh.disabled=false;await update(false);
@@ -2939,9 +3265,57 @@ window.XianPetAtlas = (() => {
       for(const type of ['scroll','resize','hashchange'])window.addEventListener(type,()=>{if(!menu.hidden)close()},{passive:true});
       paint();
     }
+    let checkOnEntry=false;
+    const petLabels={str:'Might',accuracy:'Accuracy Bonus',evasion:'Evasion Bonus',dex:'Dexterity',spmax:'Stamina',con:'Constitution',groundvehiclespeed:'Mount Ground Move Speed',agi:'Precision',critical:'Critical Hit',vehiclesprintcost:'Mount Sprint Stamina Cost Reduction Rate',criticalresist:'Critical Hit Resist',hpmax:'HP'};
+    function petSummary(){
+      const page=pages.pets,box=page.querySelector('.gi-owned');
+      if(!collection?.size){box.textContent='Waiting for your pet collection.';return}
+      const totals={},levels={},sources={},changes=[];
+      for(const p of data.pets){
+        // Count only learned levels. Extra souls can make a level available before it is learned.
+        const level=levels[p.id]=collection.get(p.id)?.level||0;
+        const tier=p.stats.find(t=>t.level===level);
+        for(const s of tier?.stats||[]){
+          totals[s.id]=(totals[s.id]||0)+s.value;
+          sources[s.id]=genus[p.genus][0];
+        }
+      }
+      const statText=(k,n)=>k==='vehiclesprintcost'?(n/100).toFixed(1)+'%':k==='spmax'?String(n/100):String(n);
+      box.innerHTML='<h2>All Owned Effects</h2><p>All learned pets · Independent of farming filters and Genus Insight.</p><div>'+Object.entries(petLabels).map(([k,name])=>'<div><span>'+name+'<small>'+escape(sources[k])+'</small></span><b>'+statText(k,totals[k]||0)+'</b></div>').join('')+'</div>';
+      if(!checkOnEntry||page.querySelector('dialog[open]'))return;
+      checkOnEntry=false;
+      const key='xian.pet.levels.v1.'+(info.collectionKey||'main');
+      let old;
+      try{old=JSON.parse(localStorage.getItem(key))}catch{}
+      if(old)for(const p of data.pets){
+        const prev=old[p.id]||0,next=levels[p.id];
+        if(next>prev)changes.push({p,prev,next});
+        levels[p.id]=Math.max(next,prev);
+      }
+      try{localStorage.setItem(key,JSON.stringify(levels))}catch{}
+      if(!changes.length)return;
+      const dialog=page.querySelector('dialog');
+      dialog.firstChild.innerHTML='<h2 id="pet-gains">Pet progress</h2><p>Since your last visit</p><div class="gi-gains">'+changes.map(({p,prev,next})=>'<div>'+pic(p)+'<div><strong>'+escape(p.name)+'</strong><span>'+ (prev?'Lv. '+prev:'New')+' → <b>Lv. '+next+'</b></span><i role="progressbar" aria-label="'+escape(p.name)+'" aria-valuenow="'+next+'" aria-valuemin="0" aria-valuemax="3"><i style="--from:'+prev/3+';--to:'+next/3+'"></i></i></div></div>').join('')+'</div>';
+      dialog.setAttribute('aria-labelledby','pet-gains');
+      dialog.addEventListener('close',()=>dialog.removeAttribute('aria-labelledby'),{once:true});
+      dialog.showModal();
+    }
+    function petTabs(page){
+      const tabs=page.querySelector('.gi-pet-tabs');
+      tabs.onclick=e=>{
+        const target=e.target.closest('button');if(!target)return;
+        const last=tabs.querySelector('[aria-pressed=true]'),dx=last.offsetLeft-target.offsetLeft;
+        last.setAttribute('aria-pressed','false');target.setAttribute('aria-pressed','true');
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches)target.animate([{transform:'translateX('+dx+'px) scaleX('+last.offsetWidth/target.offsetWidth+')'},{transform:'none'}],{pseudoElement:'::after',duration:220,easing:'ease-out'});
+        page.classList.toggle('gi-effects-tab',target===tabs.lastElementChild);
+      };
+    }
+
+
     function setup(){
       const page=pages.pets;
-      page.innerHTML='<header class="at-header"><div><h1>Pets</h1><p>Your pet levels, souls and farming locations.</p></div><div class="at-header-actions"><span class="at-status"></span><button type="button" class="btn" data-help aria-label="How it works">'+svg('help')+'</button><a class="btn at-primary" href="#map">'+svg('map')+' Open the map</a></div></header><div class="at-columns"><aside class="at-filters"></aside><div class="at-content"><div class="at-list-toolbar"><div class="at-summary"></div><div class="at-tools"><input type="search" placeholder="Search pets or monsters" aria-label="Search pets or monsters"><select aria-label="Sort pets">'+[['closest','Closest to done'],['level','Monster level'],['spawns','Most spawns'],['name','Name']].map(x=>opt(...x)).join('')+'</select></div></div><div class="at-table"></div></div></div><dialog class="at-dialog"><div></div><button class="btn" autofocus>Close</button></dialog>';
+      page.innerHTML='<header class="at-header"><div><h1>Pets</h1><p>Your pet levels, souls and farming locations.</p></div><div class="at-header-actions"><span class="at-status"></span><button type="button" class="btn" data-help aria-label="How it works">'+svg('help')+'</button><a class="btn at-primary" href="#map">'+svg('map')+' Open the map</a></div></header><div class="gi-pet-tabs"><button class="btn" aria-pressed="true">Pets</button><button class="btn" aria-pressed="false">All Owned Effects</button></div><div class="gi-owned"></div><div class="at-columns"><aside class="at-filters"></aside><div class="at-content"><div class="at-list-toolbar"><div class="at-summary"></div><div class="at-tools"><input type="search" placeholder="Search pets or monsters" aria-label="Search pets or monsters"><select aria-label="Sort pets">'+[['closest','Closest to done'],['level','Monster level'],['spawns','Most spawns'],['name','Name']].map(x=>opt(...x)).join('')+'</select></div></div><div class="at-table"></div></div></div><dialog class="at-dialog"><div></div><button class="btn" autofocus>Close</button></dialog>';
+      petTabs(page);
       const dialog=page.querySelector('dialog');dialog.querySelector('button').onclick=()=>dialog.close();
       const show=html=>{dialog.firstChild.innerHTML=html;dialog.showModal()};
       page.querySelector('[data-help]').onclick=()=>show('<h2>How it works</h2><p>Choose a target level and the sources you farm. Unlocking a pet takes 5 souls, followed by 25 for level 2 and 75 for level 3. Progress includes souls already collected.</p><p>The collection syncs from your paired Windows app. Select a pet for its monsters or use the map button to track its spawns.</p>');
@@ -3035,10 +3409,15 @@ window.XianPetAtlas = (() => {
       const complete=done(cfg.phase);
       pages.pets.querySelector('.at-summary').innerHTML=svg('pets')+'<div><div class="at-goal-label"><b>Every pet to Lv. '+cfg.phase+'</b><span>'+(collection?(selected.length-complete)+' pets needed · '+selected.reduce((n,p)=>n+state(p).left,0)+' souls':'')+'</span></div><div class="at-goal-progress"><progress aria-label="Pet collection progress" value="'+complete+'" max="'+(selected.length||1)+'"></progress><small>'+count(complete,selected.length)+'</small></div></div>';
       if(mobile)foldFilters(owned);
-      table();
+      table();petSummary();
     }
     function open(id){
-      const previous=active;active=id;if(id!=='map')tracker?.close();if(!['pets','map'].includes(id))return;
+      const previous=active;active=id;
+      if(previous!==id){
+        checkOnEntry=id==='pets';
+        if(!checkOnEntry)pages.pets.querySelector('dialog[open]')?.close();
+      }
+      if(id!=='map')tracker?.close();if(!['pets','map'].includes(id))return;
       if(previous!==id)window.chrome?.webview?.postMessage({action:'atlas-pets'});
       if(data){if(id==='pets')render();else tracker.open();return}
       if(loading)return;

@@ -4317,7 +4317,7 @@ const api={nextSelected,ordered,bossOrder,countdown,iconKey};if(typeof module===
 const bridge=window.chrome?.webview||window.XianMobileBridge,send=(action,data={})=>bridge?.postMessage({action,...data});
 const el=(t,text,cls)=>{const n=document.createElement(t);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const btn=(text,fn,parent)=>{const n=el('button',text,'btn');n.type='button';n.onclick=fn;parent?.append(n);return n};
-const storage='xian-alert-workspace-v1',defaults={volume:.6,seconds:10,notifyWhileClosed:true,floating:false,textScale:100,iconSize:30,shadow:0,cubeAlerts:true,hiddenCubes:true,cubeSound:"chime",largeCubes:true,largeCubeSound:"beacon",items:{}};
+const storage='xian-alert-workspace-v1',defaults={volume:.6,seconds:10,shugoEntry:true,notifyWhileClosed:true,floating:false,textScale:100,iconSize:30,shadow:0,cubeAlerts:true,hiddenCubes:true,cubeSound:"chime",largeCubes:true,largeCubeSound:"beacon",items:{}};
 let prefs;try{prefs={...defaults,...JSON.parse(localStorage.getItem(storage)||'{}')}}catch{prefs={...defaults}}prefs.items??={};
 // Red and gold one-key cubes used to share the same alert switch.
 prefs.goldenCubes??=prefs.hiddenCubes;
@@ -4368,12 +4368,19 @@ function bossReminder(item,now){
  const boss=!item.test&&catalogue.bosses.find(b=>alertId(b)===item.alertId);
  return window.XianBossData.reminder(item,boss?bossStatus(boss,now):null,now);
 }
+function shugoEntry(t,now){
+ return prefs.shugoEntry&&t.alertId==='event:shugo'&&now>=t.startAt&&now<t.startAt+180000;
+}
 function createPopup(t,now,phase){if(t.kind==='boss'&&bossReminder(t,now).expired)return;const key=t.alertId+':'+t.startAt,fired=key+':'+phase;if(state.alertFired[fired]||state.alertDismissed[key])return;state.alertFired[fired]=true;const cfg=itemCfg(t.alertId),existing=state.alertPopups.find(x=>x.key===key);if(existing){existing.wasActive=!!t.active;existing.displayUntil=now+prefs.seconds*1000;}else state.alertPopups.push({key,alertId:t.alertId,name:t.name,icon:t.icon,kind:t.kind,startAt:t.startAt,endAt:t.endAt||null,closeAt:Number(t.startAt)+(t.kind==='boss'?30:20)*60000,wasActive:!!t.active,displayUntil:now+prefs.seconds*1000});state.alertPopups=state.alertPopups.slice(-10);if(state.alertSettings.soundEnabled!==false)play(cfg.sound,t.name);save();}
 
-processSelectedAlerts=function(targets,now){currentAlertTargets=targets;currentAlertTargets=targetList();for(const t of currentAlertTargets){if(skipShugo(t.alertId,now)||!checked(t.alertId)||!Number.isFinite(t.startAt)||!prefs.notifyWhileClosed&&!gameRunning)continue;const c=itemCfg(t.alertId),remaining=t.startAt-now;if(remaining>0&&c.leadMinutes.some(m=>remaining<=m*60000))createPopup(t,now,'lead-'+c.leadMinutes.filter(m=>remaining<=m*60000).sort((a,b)=>a-b)[0]);else if(t.active||remaining<=0&&remaining>-1500){if(c.atStart)createPopup(t,now,'start');}}
+processSelectedAlerts=function(targets,now){currentAlertTargets=targets;currentAlertTargets=targetList();for(const t of currentAlertTargets){if(skipShugo(t.alertId,now)||!checked(t.alertId)||!Number.isFinite(t.startAt)||!prefs.notifyWhileClosed&&!gameRunning)continue;const c=itemCfg(t.alertId),remaining=t.startAt-now;if(remaining>0&&c.leadMinutes.some(m=>remaining<=m*60000))createPopup(t,now,'lead-'+c.leadMinutes.filter(m=>remaining<=m*60000).sort((a,b)=>a-b)[0]);else if(t.active||remaining<=0&&remaining>-1500){if(c.atStart||shugoEntry(t,now))createPopup(t,now,'start');}}
  const popups=state.alertPopups.filter(x=>{
   if(skipShugo(x.alertId,now))return false;
   if(x.kind==='boss'&&bossReminder(x,now).expired)return false;
+  if(shugoEntry(x,now)){
+   x.wasActive=true;x.displayUntil=x.endAt=x.startAt+180000;
+   return true;
+  }
   if(holding&&x.displayUntil)x.displayUntil=now+prefs.seconds*1000;
   return !x.displayUntil||x.displayUntil>now;
  });
@@ -4518,6 +4525,12 @@ function buildSettings(){
  globalDialog=el('dialog',undefined,'dashboard-customize-dialog app-alert-dialog');const head=el('header',undefined,'app-alert-settings-header');head.append(el('h2','Alert settings'));btn('×',()=>globalDialog.close(),head).setAttribute('aria-label','Close alert settings');globalDialog.append(head);
  const volume=el('input');volume.type='range';volume.min=0;volume.max=100;volume.value=prefs.volume*100;volume.setAttribute('aria-label','Alert volume');const value=el('output',volume.value+'%');volume.oninput=()=>{prefs.volume=Number(volume.value)/100;value.textContent=volume.value+'%';persist()};const vr=el('div',undefined,'app-volume');vr.append(volume,value);globalDialog.append(settingRow('Volume',vr));
  globalDialog.append(settingRow('Show alerts for',select('Alert display duration',[5,10,15,30,60,120,300,600].map(n=>[n,n<60?n+' seconds':n/60+(n===60?' minute':' minutes')]),prefs.seconds,v=>{prefs.seconds=Number(v);persist()})));
+ globalDialog.append(settingRow('Shugo · Keep open during entry (3 min)',switcher('Shugo entry countdown',prefs.shugoEntry,v=>{
+  prefs.shugoEntry=v;persist();
+  const now=Date.now();
+  for(const x of state.alertPopups)if(x.alertId==='event:shugo'&&now>=x.startAt)x.displayUntil=v?x.startAt+180000:now+prefs.seconds*1000;
+  save();renderAlertPopups(now);mirror();
+ })));
  globalDialog.append(settingRow('Notify while the game is closed',switcher('Notify while the game is closed',prefs.notifyWhileClosed,v=>{prefs.notifyWhileClosed=v;persist()})));
  globalDialog.append(settingRow('Detached desktop alerts · always on top',switcher('Detached desktop alerts',prefs.floating,v=>{prefs.floating=v;persist();mirror()})));
  globalDialog.append(
@@ -4565,7 +4578,7 @@ function buildSettings(){
  }
  const boss=kind==='boss'||kind==='stack',id=boss?'boss:watcher-kaira':'event:'+kind;
  const d=ALERT_ITEM_DEFS.find(d=>d.id===id),icon=boss?assetUrl(bossPortrait(d)):EVENT_ICONS[kind];
- if(kind!=='stack'||!cubeAlertEnabled(look))play(itemCfg(id).sound,d.name);state.alertPopups.push({key:'test:'+now,alertId:'test:'+id,name:d.name,kind:d.kind,startAt:now+300000,closeAt:now+600000,displayUntil:now+prefs.seconds*1000,icon,test:true,presentationId:id});state.alertPopups=state.alertPopups.slice(-10);save();renderAlertPopups(now);mirror()},globalDialog);test.id='app-test-alert';globalDialog.append(el('p','Drag the test alert to place it. A test cube opens after 4 seconds and clears 8 seconds later.','app-card-help'));const footer=el('div',undefined,'app-alert-footer');footer.append(test);btn('Done',()=>globalDialog.close(),footer);globalDialog.append(footer);document.body.append(globalDialog);
+ if(kind!=='stack'||!cubeAlertEnabled(look))play(itemCfg(id).sound,d.name);state.alertPopups.push({key:'test:'+now,alertId:'test:'+id,name:d.name,kind:d.kind,...(kind==='shugo'&&prefs.shugoEntry?{startAt:now,wasActive:true,closeAt:now+180000,endAt:now+180000,displayUntil:now+180000}:{startAt:now+300000,closeAt:now+600000,displayUntil:now+prefs.seconds*1000}),icon,test:true,presentationId:id});state.alertPopups=state.alertPopups.slice(-10);save();renderAlertPopups(now);mirror()},globalDialog);test.id='app-test-alert';globalDialog.append(el('p','Drag the test alert to place it. A test cube opens after 4 seconds and clears 8 seconds later.','app-card-help'));const footer=el('div',undefined,'app-alert-footer');footer.append(test);btn('Done',()=>globalDialog.close(),footer);globalDialog.append(footer);document.body.append(globalDialog);
  updateCubeControls();
 }
 function definitions(){return [...ALERT_ITEM_DEFS,...catalogue.bosses.filter(b=>checked('catalog:'+b.id)||alertGroups.has('catalog:'+b.id)).map(b=>({id:'catalog:'+b.id,name:b.name,kind:'boss'})),...[['reset:daily','Daily Reset'],['reset:weekly','Weekly Reset']].map(([id,name])=>({id,name,kind:'event'}))]}
@@ -5026,6 +5039,28 @@ window.XianContent=(()=>{
   return true;
  }
  // Only the main account's validated collection reaches the private roster.
+ // Each account preset/genus is an independent record so editing Fera cannot overwrite Cogni.
+ const insightId=id=>/^xian_genus_(?:[1-5]_[0-4]|level_[0-4]|crystal_[0-5])$/.test(id);
+ function insightValue(id,v){
+  if(!insightId(id))return;
+  if(id.includes('_level_')||id.includes('_crystal_')){
+   const level=id.includes('_level_');
+   if(v&&(v.n===null||Number.isSafeInteger(v.n)&&v.n>=(level?1:0)&&v.n<=(level?10:2147483647)))return {n:v.n};
+   return;
+  }
+  if(!Array.isArray(v)||v.length!==9)return;
+  const rows=[];
+  for(const x of v){
+   if(x===null){rows.push(null);continue}
+   if(!x||typeof x.stat!=='string'||!/^[\p{L}\d +().’'/-]{1,60}$/u.test(x.stat)||!x.stat.trim()||
+      !Number.isFinite(x.value)||x.value<0||x.value>10000000||
+      !Number.isInteger(x.grade)||x.grade<0||x.grade>4||typeof x.locked!=='boolean'||typeof x.percent!=='boolean')return;
+   rows.push({stat:x.stat.trim(),value:x.value,percent:x.percent,grade:x.grade,locked:x.locked});
+  }
+  return rows;
+ }
+
+
  function petSnapshot(value){
   if(!Number.isSafeInteger(value?.at)||value.at<=0||value.at>8640000000000000||!Array.isArray(value.entries)||!value.entries.length||value.entries.length>1024)return;
   const seen=new Set(),entries=[];
@@ -5085,6 +5120,7 @@ window.XianContent=(()=>{
  function decode(item){
   try{
    const value=JSON.parse(item.data.body);
+   if(insightId(item.id))return insightValue(item.id,value);
    if(calcRecord(item.id))return calcValue(item.id,value);
    if(item.id===profileId&&Array.isArray(value?.order))return rosterSnapshot(value);
    if(item.id===ticketsId&&value&&typeof value==='object'&&!Array.isArray(value))return ticketPhotos(value);
@@ -5106,7 +5142,7 @@ window.XianContent=(()=>{
  }
  function make(id,value,updatedAt){
   const html=id===libraryId?value.map(image=>'<img data-note-image="'+image+'">').join(''):(id===guideId||id===ticketsId)?Object.values(value).filter(v=>v.image).map(v=>'<img data-note-image="'+v.image+'">').join(''):'';
-  return {id,updatedAt,data:{title:calcRecord(id)?'Calculator':id===ticketsId?'Home card pictures':id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
+  return {id,updatedAt,data:{title:insightId(id)?'Genus Insight':calcRecord(id)?'Calculator':id===ticketsId?'Home card pictures':id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
  }
  function receive(items,removed){
   const next=new Map(records);
@@ -5114,7 +5150,7 @@ window.XianContent=(()=>{
   for(const row of items){
    const value=decode(row);
    if(!value||!Number.isSafeInteger(row.updatedAt))continue;
-   if(calcRecord(row.id)&&next.get(row.id)?.updatedAt>=row.updatedAt)continue;
+   if((insightId(row.id)||calcRecord(row.id))&&next.get(row.id)?.updatedAt>=row.updatedAt)continue;
    if(row.id===ticketsId&&next.get(ticketsId)?.updatedAt>=row.updatedAt)continue;
    if(row.id===profileId&&next.has(profileId)){
     if(next.get(profileId).updatedAt>row.updatedAt)continue;
@@ -5127,7 +5163,9 @@ window.XianContent=(()=>{
   const oldTickets=records.get(ticketsId),ticketsChanged=oldTickets!==next.get(ticketsId);
   const changed=records.get(guideId)!==next.get(guideId);
   const calcChanged=calcKeys.some(id=>records.get(id)!==next.get(id));
+  const genusChanged=items.some(row=>insightId(row.id)&&records.get(row.id)!==next.get(row.id))||removed.some(insightId);
   records.clear();for(const [id,item] of next)records.set(id,item);
+  if(genusChanged)window.dispatchEvent(new Event('xian-insight'));
   if(calcChanged)window.dispatchEvent(new Event('xian-calculator'));
   if(profile)window.dispatchEvent(new Event('xian-private-roster'));
   if(ticketsChanged){
@@ -5157,6 +5195,12 @@ window.XianContent=(()=>{
  });
  return {
   calculator,publishStorage,changeCalculator,
+  insight:k=>read('xian_genus_'+k),
+  saveInsight(k,v){
+   const id='xian_genus_'+k,value=insightValue(id,v);
+   if(!value)throw Error('Invalid Genus Insight entry');
+   write(id,value);
+  },
   hydrate(img){return noteImages.show(img)},
   storePhoto:blob=>noteImages.put(blob),
   release(id){noteImages.discard({html:'<img data-note-image="'+id+'">'},state).catch(()=>{})},
@@ -5195,7 +5239,7 @@ window.XianContent=(()=>{
    if(signature(next)!==signature(old))write(profileId,next);
   },
   accept(items,removed){
-   const meta=id=>calcRecord(id)||id===orderId||id===guideId||id===profileId||id===libraryId||id===ticketsId;
+   const meta=id=>insightId(id)||calcRecord(id)||id===orderId||id===guideId||id===profileId||id===libraryId||id===ticketsId;
    const incoming=items.filter(r=>meta(r.id)),deleted=removed.filter(meta);
    if(incoming.length||deleted.length)receive(incoming,deleted);
    return items.filter(r=>!meta(r.id));
