@@ -744,6 +744,64 @@ html[data-desktop-app] .app-menu-move svg{width:15px;height:15px;fill:none;strok
 .app-phone-note[data-mode=warning]{color:#e5c07b!important}
 .app-phone-note[data-mode=success]{color:#7fd3a8!important}
 
+/* Default disclosure for plain lists. Existing dedicated chevrons keep their own geometry. */
+html[data-desktop-app] details>summary{list-style:none;cursor:pointer}
+html[data-desktop-app] details>summary::-webkit-details-marker{display:none}
+html[data-desktop-app] details>summary::marker{content:""}
+:where(html[data-desktop-app]) details:not(:where(.xp-plan,.at-boss,.at-settings-group,.arm-recommend,.ask-setup,.ask-usage,.gd-group,.app-lead-picker,.app-meter-layout,.upgrade-card,.mobile-banner-section,.pet-section,[data-group],.mobile-ask-extra,.at-table>details,.rr-gear details,.sv-card details,.rg-content details,#tk-editor details,html[data-mobile-app] .farm-card details))>summary:not(:where(.progress-plan-summary,:has(.arm-chevron,.mobile-chevron,.chevron,[class$="-chev"],[class$="-chevron"])))::before{
+ content:"";display:inline-block;flex:none;box-sizing:border-box;width:.52em;height:.52em;border:solid currentColor;border-width:0 1.65px 1.65px 0;
+ margin:0 .87em .12em .12em;transform:rotate(var(--xc-angle,-45deg));transition:transform .18s ease;vertical-align:middle
+}
+details>summary{--xc-angle:-45deg}
+details[open]>summary{--xc-angle:45deg}
+html[data-desktop-app] .dashboard-customize-dialog:has(.xc-tabs){width:min(580px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;box-sizing:border-box}
+html[data-desktop-app] .dashboard-customize-dialog .xc-tabs{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0 0 16px;padding:3px;background:rgba(127,153,180,.085);border-radius:9px
+}
+html[data-desktop-app] .dashboard-customize-dialog .xc-tabs>button{
+ position:relative;isolation:isolate;min-width:0!important;min-height:34px!important;height:auto!important;padding:7px 3px!important;
+ background:none!important;box-shadow:none!important;border:none!important;color:inherit!important;font-size:13px!important;font-weight:600;line-height:1.28;white-space:normal!important
+}
+html[data-desktop-app] .dashboard-customize-dialog .xc-tabs>button[aria-pressed=true]{color:white!important}
+.xc-tabs>button[aria-pressed=true]::after{
+ content:"";position:absolute;inset:0;transform-origin:left center;z-index:-1;background:#217fcf;border-radius:6px;pointer-events:none
+}
+.xc-tabs>button:hover{color:#93cdff!important}
+.xc-version,.xc-topic>summary{display:flex;align-items:center;font-size:14px;line-height:1.4}
+.xc-version>small,.xc-topic>summary>small{margin-left:auto;padding-left:7px;color:#a8b7c8;font-size:11.5px}
+.xc-version>strong{font-size:16px}
+.xc-summary,.xc-item p{margin:6px 0 3px;font-size:13px;line-height:1.55;color:#c4cbd3}
+.xc-topics{margin:14px 0 10px;border-block:1px solid rgba(139,160,182,.24)}
+.xc-topic+.xc-topic{border-top:1px solid rgba(139,160,182,.22)}
+.xc-topic>summary{padding:12px 3px;min-height:44px;box-sizing:border-box}
+.xc-topic[open]>summary,.xc-topic>summary:hover{color:#85caff}
+.xc-item{margin:0 0 13px 10px;padding:1px 5px 1px 15px;border-left:1px solid rgba(110,182,242,.38);font-size:13px;line-height:1.45}
+html[data-desktop-app] .dashboard-customize-dialog button.xc-jump{
+ display:inline-flex;align-items:center;gap:9px;color:#89caff!important;background:none!important;
+ border:0!important;box-shadow:none!important;padding:4px 3px 4px 0!important;min-height:30px;font:600 13px/1.35 "Segoe UI",sans-serif!important
+}
+.xc-jump::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+.xc-jump:hover{text-decoration:underline}
+.xc-tabs button:focus-visible,.xc-topic>summary:focus-visible,.xc-jump:focus-visible{outline:2px solid #78bfff;outline-offset:-1px}
+@media(max-width:500px){
+ html[data-desktop-app] .dashboard-customize-dialog .xc-tabs>button{font-size:12px!important;min-height:40px!important}
+ .xc-topic>summary{min-height:48px}.xc-topic>summary>small{display:none}
+ .xc-item{margin-left:4px;padding-left:12px}
+ html[data-desktop-app] .dashboard-customize-dialog button.xc-jump{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){html[data-desktop-app] details>summary::before{transition:none!important}}
+
+html[data-desktop-app] :is(.daily-count-tools,.drop-detail)>summary::after{content:none!important}
+html[data-desktop-app] :is(.extra-tool-accordion,.gathering-profile-details)>summary>:is(i,.details-toggle){display:none}
+html[data-desktop-app] :is(.extra-tool-accordion,.gathering-profile-details)>summary{justify-content:flex-start;gap:0}
+html[data-desktop-app] body :is(.mobile-sk,.dc-sk)>summary{position:relative;padding-inline-end:18px!important}
+html[data-desktop-app] body :is(.mobile-sk,.dc-sk)>summary::before{position:absolute;right:4px;top:calc(50% - .32em);margin:0}
+.xc-tabs>button{margin:0!important}
+html[data-mobile-app] .dashboard-customize-dialog:has(.xc-tabs){max-height:calc(100dvh - 40px)!important;overflow-y:auto;scrollbar-width:thin}
+html[data-mobile-app] .dashboard-customize-dialog:has(.xc-tabs) .editor-modal-header h2{margin-block:0!important}
+/* Keep the More sheet above equipment previews, including keyboard navigation. */
+html[data-mobile-app] body:has(.mobile-sheet:not([hidden]))>.arm-tip{visibility:hidden!important;pointer-events:none!important}
+
 #character{margin-top:0;container-type:inline-size;min-width:0;--arm-line:#334b60;--arm-muted:#a9bacb}
 .arm-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:18px;padding:25px clamp(15px,2vw,31px);min-height:165px;background:#162a3c;border:1px solid var(--arm-line);border-radius:17px}
 .arm-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#142638f5 3%,#162b40ad 51%,#132435dc),url('assets/armory/hero.webp') center 37%/cover}
@@ -1307,13 +1365,14 @@ html[data-dashboard-theme=questlog] .at-layer-list [data-layer]:checked::after{c
  #character .st-wheel .st-point{background:transparent!important;color:#f1f5fc!important;box-shadow:none!important;border:none!important;min-height:0!important;padding:0!important;line-height:1.13!important}
  #character .st-wheel .st-inner span{color:#8de2ef!important;font-weight:600;letter-spacing:0}
  #character .st-wheel .st-point b{color:#f4f7fc!important;font-size:clamp(11px,2.7cqw,15px)!important;font-weight:600!important;font-variant-numeric:tabular-nums;letter-spacing:.01em}
- #character .st-wheel .st-point img{object-fit:contain;filter:brightness(3.2) sepia(.22) drop-shadow(0 0 0 #f8eadd) drop-shadow(0 1px 2px #000b)!important}
- #character .st-wheel .st-point:is(:hover,:focus-visible) img{filter:brightness(3.6) drop-shadow(0 0 0 white) drop-shadow(0 0 6px #68c4ffab)!important;transform:translateY(-1px)}
+ #character .st-wheel .st-point img{object-fit:contain;filter:brightness(3.2) sepia(.22) drop-shadow(0 0 0 #f8eadd)!important;transition:none!important}
+ /* Keep the same pixels under the pointer. Highlight the value independently. */
+ #character .st-wheel .st-point:is(:hover,:focus-visible) b{color:#8ed2ff!important;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 }
 .st-spark{transform-origin:300px 300px;filter:drop-shadow(0 0 4px #bdefff) drop-shadow(0 0 10px #5eccff)}
 @media(prefers-reduced-motion:no-preference){
  .st-spark{animation:st-sparkle 3.4s ease-in-out infinite}
- .st-point img{transition:filter .2s,transform .2s}
+ .st-point b{transition:color .16s ease}
 }
 @keyframes st-sparkle{0%,100%{opacity:.82;transform:scale(.8)}45%{opacity:1;transform:scale(1.05)}59%{opacity:.94;transform:scale(.93)}70%{opacity:1;transform:scale(1)}}
 .st-point{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.45cqw;cursor:pointer;font-size:clamp(10px,2.85cqw,16px);font-weight:600;min-width:0;text-shadow:0 1px 3px #000;white-space:nowrap;line-height:1.13;padding:0;border:none;background:transparent}
@@ -2211,8 +2270,8 @@ dialog.supply-dialog[open]{display:flex;flex-direction:column;gap:10px}
 .ask-options label:has(input:checked){color:var(--ask-accent);border-color:color-mix(in srgb,var(--ask-accent) 50%,var(--ask-line));background:color-mix(in srgb,var(--ask-accent) 10%,transparent)}
 .ask-options input[type=checkbox]{width:13px;height:13px;margin:0;accent-color:var(--ask-accent)}
 #ask-xian .ask-options select{max-width:130px;min-height:28px;font-size:.82em;border-radius:999px;padding:2px 28px 2px 10px;cursor:pointer;background-position:right 9px center}
-.ask-send{width:34px;height:34px;border-radius:50%;border:0;display:grid;place-items:center;padding:0;cursor:pointer;background:var(--ask-accent);color:#071823;transition:transform .1s,opacity .15s}
-.ask-send:hover:not(:disabled){transform:scale(1.05)}
+.ask-send{width:34px;height:34px;border-radius:50%;border:0;display:grid;place-items:center;padding:0;cursor:pointer;background:var(--ask-accent);color:#071823;transition:opacity .15s}
+.ask-send:hover:not(:disabled){outline:1px solid var(--ask-accent);outline-offset:2px}
 .ask-send svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 /* Stop: an 11 px rounded square, optically centred in the 34 px button. */
 .ask-stop svg{fill:currentColor;stroke:none;width:16px;height:16px}

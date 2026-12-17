@@ -210,7 +210,151 @@ function ensureExtraTexts(){for(const spec of prefs.extraTexts||[]){if(!spec.id?
 actionIcon(button('Add text',()=>{dialogStart('Add text block');const title=el('input');title.type='text';title.placeholder='Title';title.setAttribute('aria-label','New text title');const content=el('textarea');content.placeholder='Description';content.setAttribute('aria-label','New text description');dialog.append(title,content);button('Add text',()=>{const section=[...main.querySelectorAll(':scope>section')].find(s=>getComputedStyle(s).display!=='none');if(!section)return;prefs.extraTexts??=[];prefs.extraTexts.push({id:'app-text-'+Date.now().toString(36),section:section.id,title:title.value||'Text',content:content.value});save('Added text block');scan();dialog.close()},dialog).classList.add('editor-save');dialogEnd()},customize),'M4 5h12M10 5v15M6 20h8M19 13v8M15 17h8').classList.add('editor-customize');
 
 function revertEdit(entry){const next=structuredClone(prefs),plain=v=>v&&typeof v==='object'&&!Array.isArray(v);function change(a,b,target){for(const key of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){if(['__proto__','prototype','constructor'].includes(key)||JSON.stringify(a?.[key])===JSON.stringify(b?.[key]))continue;if(plain(a?.[key])||plain(b?.[key])){if(!plain(target[key]))target[key]={};change(plain(a?.[key])?a[key]:{},plain(b?.[key])?b[key]:{},target[key]);if(!Object.keys(target[key]).length)delete target[key]}else if(a&&Object.hasOwn(a,key))target[key]=structuredClone(a[key]);else delete target[key]}}change(entry.before,entry.after,next);restorePrefs(next,'Reverted '+entry.label)}
-function openChangelog(tab='release'){dialogStart('Changelog');const tabs=el('div',undefined,'app-history-tabs');button('App updates',()=>openChangelog('release'),tabs);button('My edits',()=>openChangelog('edits'),tabs);button('Deleted items',()=>openChangelog('removed'),tabs);dialog.append(tabs);if(tab==='release'){dialog.append(el('h3','XIAN Companion '+window.XianVersionLabel),el('p',window.XianReleaseSummary));const earlier=el('details');earlier.append(el('summary','Earlier updates'));const ul=el('ul');for(const t of ['Windows compositor now draws the main app frame; pixel-tested single-pixel popup borders.','Merchant discount and Seen percentages removed; item names have more room.','Skin login ordering supports reselecting characters; reception and rejection status shown in settings.','White aligned merchant text, aligned header controls and clean centered discount labels.','Initial skin collection survives login ticket ordering; later session boundaries still clear ownership.','Smoother window corners and inset rounded close-button hover.','Connection recovery: secondary sockets preserve identity, reordered game data recovers safely and stopped capture retries automatically.','Merchant TEST popup stays visible through game-session changes.','Merchant purchases remove items immediately after server confirmation; packed stock flags fixed.','Merchant supports alts locally; character uploads remain main-only.','Sharp native text, measured discount chips and XIAN blue branding; popup hides when the game cursor disappears.','Black Market: compact draggable native popup with lock, original images, genus colours, ownership and recommendation details.','Complete stock and confirmed-purchase updates go directly to the local popup; unknown ownership remains unknown.','All 1,114 original icons are bundled for 1,118 merchant items and 213 pets. Extras includes a synthetic Test popup and ownership filters.','Clean popup close cross, smooth alpha corners and transparent gaps; grouped cards remain draggable.','Longer alert durations: 1, 2, 5 or 10 minutes; readable selection summary and spaced settings buttons.','Smooth app corner coverage without a hard inner clip.','Matching alert icon frames with padded event artwork; a symmetric one-pixel app outline.','Home bosses sort after community readings; Merchant stays last and event status/countdown stacks align together.','Compact desktop alert cards: no header, smaller portrait, timer below the title and a quiet close cross with an arrow cursor.','Event Alerts sort by next start within each group; warning-time pickers close after a choice, outside click or Escape.','Desktop-only alerts with boss portraits, clearer countdowns and selectable boss/Shugo/Battlefield tests.','Selected event and boss countdowns in the menu, matching Questlog rounding.','Aligned Home timers, distinct smaller reset icons and refined input focus.','White update progress text and a compact rounded hover.','Field Bosses: stable alert switches, styled Asmodian filter and inset sort arrow.','Field Bosses and Event Alerts: continuous one-pixel table borders and boss portraits.','Compact update status beside the connection indicator.','App updates now download from a separate public package channel; source code and personal settings remain private.','Field Bosses: 61 Elyos bosses with community timers, portraits, drops and maps.','Event Alerts: per-item sounds, multiple warning times, volume and detached desktop alerts.','In-app update checks, verified packages, automatic restart and recovery.','Ticket artwork fills the whole card, including after moving cards to custom rows or editing their text size.','Visible one-pixel window outline, double-click title bar to maximize or restore, and drag blank backgrounds.','Changelog and other dialogs open above App connection and return you to that page after closing.','Remove empty rows, extra text and widgets with red trash buttons; live widgets ask for confirmation.','Recover removed items through Undo or the highlighted Deleted items history.','Transparent extra text, clearer editor icons and evenly padded ticket cards with full-cover backgrounds.','Compact hero clocks stay at the bottom with dividers centered in their gaps.'])ul.append(el('li',t));earlier.append(ul);dialog.append(earlier)}else{dialog.append(el('p','Last 50 local edits: text, layout, menu, crop and image versions. Connection secrets and game values are never included.'));if(!history.length)dialog.append(el('p','Your next customization will appear here.'));for(const entry of [...history].reverse().filter(e=>tab!=='removed'||e.label?.startsWith('Removed '))){const row=el('div',undefined,'app-history-entry');if(entry.label?.startsWith('Removed ')){row.classList.add('app-history-removal');row.append(el('b',entry.label.includes('live')?'LIVE WIDGET · RECOVERABLE':'REMOVED · RECOVERABLE','app-history-removal-label'))}row.append(el('strong',entry.label),el('small',new Date(entry.at).toLocaleString()));const changed=[...new Set([...Object.keys(entry.before),...Object.keys(entry.after)])].filter(k=>JSON.stringify(entry.before[k])!==JSON.stringify(entry.after[k]));row.append(el('p','Changed: '+changed.join(', ')));const details=el('details'),summary=el('summary','Before / after');details.append(summary);for(const k of changed){const pre=el('pre',k+'\nBefore: '+JSON.stringify(entry.before[k]??null,null,2)+'\nAfter: '+JSON.stringify(entry.after[k]??null,null,2));details.append(pre)}row.append(details);button(entry.label?.startsWith('Removed ')?'Restore this item':'Revert this edit',()=>{revertEdit(entry);openChangelog(tab)},row);dialog.append(row)}}dialogEnd()}
+// Changelog destinations are app-owned, never parsed from remote release text.
+const changeLogPhone=document.documentElement.hasAttribute('data-mobile-app');
+const changeLogTopics=[
+ ['Genus Insight','Characters',[
+  ['Game reading','Start the Windows Companion before signing in to AION 2. Open any of the five account presets on Windows or a paired phone. Check the reading time after a reroll.','character','Genus Insight'],
+  ['Roll, Best and MAX','Tap Best for the ranges by grade. A full board (9/9) can still have room for improvement. MAX marks the best known roll for that effect and slot.','character','Genus Insight'],
+  ['Effects and crystals','All Applied Effects adds up the recorded groups. Check the genus and Universal crystals, or use Manual entries for locks. Login readings do not include locks.','character','Genus Insight']]],
+ ['Pets','Collection',[
+  ['Level-up alerts','Preview level-up shows two example pets with their progress bars. The preview leaves your real alerts untouched.','pets'],
+  ['All Owned Effects','Review the twelve bonuses from learned pets, grouped by stat. The colors match the genus filters. Farming filters do not affect these totals.','pets',null,'owned']]],
+ ['Pantheon','Characters',[
+  ['Your board and effects','Inspect all 17 positions, rarity backgrounds and blue bonus percentages. Select an effect to highlight its sources.','character','Pantheon'],
+  ['Ranger upgrades','Open Ranger upgrades from its title. Compare green gains and red losses per swap, with percentage changes and unbound Kinah prices. Artworks favor Illusion, Wisdom and Life. Statues favor Freedom, Space and Death. Kaisinel is the Season 2 Colossus target.','character','Pantheon','swaps'],
+  ['Planner 1','Compare the plan with your latest game preset. Green shows gains and red shows losses. Missing Bakarma prices are listed separately.','character','Pantheon']]],
+ ['Stats and equipment','Characters',[
+  ['Stats wheel','Point to an icon to highlight its value without blurring the icon, or open Sub Stats. Windows and your paired phone use the same recorded character data.','character','Stats'],
+  ['PvE and PvP equipment','Slot 1 is PvE and slot 2 is PvP. Equip the set in game, then use Refresh & save. Check the runes before confirming. Saved gear stays on this device.','character','Overview','equipment'],
+  ['Arcana','Scales is the sixth slot. Skill icons and checkmarks show bonuses and the set tiers that meet the card count.','character','Arcana']]],
+ ['Home and Checklist','Progress',[
+  ['Abyss and Season Points','Open Abyss Points for your weekly progress and limit. Season Points shows your Oath Coin balance. The rank notice clears when a rank arrives.','overview'],
+  ['Daily Kinah','Check your bound Kinah earned today and your weekly Abyss Points limit.','checklist'],
+  ...changeLogPhone?[]:[['Card backgrounds','Hover over a Home card to zoom from the center. Your chosen crop and position stay in place.','overview']]]],
+ ['News and guides','Season 2',[
+  ['Season 2 shortcuts','Open Season 2 on News. Click or tap the shaded area outside the guide to close it.','news'],
+  ['Ranger guide','Check the revised skill chains, stigma priorities and Resonance cue, then practice the burst rotation.','guides']]],
+ ...changeLogPhone?[]:[['Combat and alerts','Windows',[
+  ['Combat Meter','The last attempt stays visible after a wipe or boss reset. New attempts restart the damage counter and timer.','combat-meter'],
+  ['Shugo and Hidden Cubes','Entry timers turn green when open and red for the final 30 seconds. Shugo shows base and bonus keys. Keep Invasion and Rift visible during entry in Event Alerts settings. Cube alerts with missing directions update when your position is known.','settings']]]]
+];
+const logView={open:new Set(),top:0,focus:null};
+let logNavigation;
+function visitChange(page,tab,part){
+ const scroll=dialog.querySelector('.layout-scroll')||dialog;
+ logView.top=scroll.scrollTop;
+ logView.focus=[...scroll.querySelectorAll('.xc-jump')].indexOf(document.activeElement);
+ dialog.close();
+ logNavigation?.();
+ if(page==='settings'){document.getElementById('openSettings')?.click();return}
+ if(location.hash==='#'+page)window.dispatchEvent(new HashChangeEvent('hashchange'));
+ else location.hash=page;
+ if(!tab&&!part&&page!=='guides')return;
+ // Profile, atlas and Pantheon load asynchronously. Stop when leaving this destination.
+ let picked=false;
+ const observer=new MutationObserver(visit);
+ const cancel=()=>{observer.disconnect();clearTimeout(limit);window.removeEventListener('hashchange',visit);logNavigation=null};
+ const limit=setTimeout(cancel,6500);logNavigation=cancel;
+ function visit(){
+  if(location.hash!=='#'+page)return cancel();
+  const host=document.getElementById(page);
+  if(!host||host.classList.contains('desktop-page-hidden'))return;
+  if(tab){
+   const b=[...host.querySelectorAll('.arm-tablist button')].find(x=>x.textContent.trim()===tab);
+   if(!b)return;
+   if(!picked){picked=true;b.click()}
+   if(b.getAttribute('aria-pressed')!=='true')return cancel();
+  }
+  let target=host.querySelector('.arm-tabs');
+  if(page==='guides'){
+   target=host.querySelector('[data-guide-key="ranger"]');
+   if(!target)return;
+   target.click();
+   target=null;
+  }
+  if(part==='owned'){
+   target=host.querySelector('.gi-pet-tabs button:last-child');
+   if(!target)return;
+   if(target.getAttribute('aria-pressed')!=='true')target.click();
+  }
+  if(part==='swaps'){
+   target=host.querySelector('#arm-pantheon-ranger-upgrades .xp-plan');
+   if(!target)return;
+   target.open=true;
+  }
+  if(part==='equipment'){
+   target=host.querySelector('#arm-overview-equipment')||host.querySelector('.gi-scales')?.closest('article');
+   if(!target)return;
+  }
+  cancel();
+  if(target)target.scrollIntoView({block:part==='swaps'||part==='equipment'?'center':'start',behavior:'instant'});
+ }
+ window.addEventListener('hashchange',visit);
+ observer.observe(main,{subtree:true,childList:true});
+ requestAnimationFrame(visit);
+}
+function changeLogList(){
+ const header=el('div',undefined,'xc-version');
+ header.append(el('strong',changeLogPhone?'XIAN · Android':'XIAN Companion '+(window.XianVersionLabel||'')),el('small',changeLogPhone?window.XIAN_MOBILE?.webVersion:'Season 2'));
+ dialog.append(header);
+ if(!changeLogPhone&&window.XianReleaseSummary)dialog.append(el('p',window.XianReleaseSummary,'xc-summary'));
+ const list=el('div',undefined,'xc-topics');dialog.append(list);
+ for(const [name,section,items] of changeLogTopics){
+  const group=el('details',undefined,'xc-topic'),head=el('summary');
+  head.append(el('strong',name),el('small',section));group.append(head);list.append(group);
+  group.open=logView.open.has(name);
+  group.ontoggle=()=>{if(group.isConnected){if(group.open)logView.open.add(name);else logView.open.delete(name)}};
+  for(const [title,copy,page,tab,part] of items){
+   const item=el('div',undefined,'xc-item');
+   const label=part==='owned'?'All Owned Effects':part==='swaps'?'Ranger upgrades':part==='equipment'?'Equipment':tab||({news:'News',overview:'Home',checklist:'Checklist',guides:'Ranger guide',pets:'Pets','combat-meter':'Combat Meter',settings:'Settings'})[page];
+   item.append(el('strong',title),el('p',copy));group.append(item);
+   const link=button('Open '+label,()=>visitChange(page,tab,part),item);
+   link.className='xc-jump';link.setAttribute('aria-label','Open '+label+' · '+title);
+  }
+ }
+}
+function changeLogTabs(tab){
+ const tabs=el('div',undefined,'app-history-tabs xc-tabs');
+ tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Changelog views');
+ const labels=[['release','App updates'],['edits','My edits'],['removed','Deleted items']];
+ for(const [key,label] of labels){
+  const b=button(label,()=>{
+   if(key===tab)return;
+   const last=tabs.querySelector('[aria-pressed=true]').getBoundingClientRect();
+   if(tab==='release')logView.top=(dialog.querySelector('.layout-scroll')||dialog).scrollTop;
+   openChangelog(key);
+   const next=dialog.querySelector('.xc-tabs [aria-pressed=true]'),rect=next.getBoundingClientRect();
+   next.focus({preventScroll:true});
+   if(rect.width&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    next.animate([{transform:'translateX('+(last.left-rect.left)+'px) scaleX('+last.width/rect.width+')'},{transform:'none'}],{duration:210,easing:'cubic-bezier(.22,.75,.22,1)',pseudoElement:'::after'});
+  },tabs);
+  b.setAttribute('aria-pressed',String(tab===key));
+ }
+ tabs.onkeydown=e=>{
+  const n=['ArrowLeft','ArrowRight','Home','End'].indexOf(e.key);
+  if(n<0)return;
+  e.preventDefault();
+  const i=[...tabs.children].indexOf(e.target),count=tabs.childElementCount;
+  tabs.children[n===2?0:n===3?count-1:(i+count+(n===0?-1:1))%count].click();
+ };
+ dialog.append(tabs);
+}
+function keepLogPosition(tab){
+ const body=dialog.querySelector('.layout-scroll')||dialog;
+ if(tab==='release'){
+  if(logView.focus!=null)body.querySelectorAll('.xc-jump')[logView.focus]?.focus({preventScroll:true});
+  body.scrollTop=logView.top;
+ }
+}
+function openChangelog(tab='release'){
+ dialogStart('Changelog');changeLogTabs(tab);
+ if(tab==='release'){
+  changeLogList();
+  const earlier=el('details');earlier.append(el('summary','Earlier updates'));const ul=el('ul');for(const t of ['Windows compositor now draws the main app frame; pixel-tested single-pixel popup borders.','Merchant discount and Seen percentages removed; item names have more room.','Skin login ordering supports reselecting characters; reception and rejection status shown in settings.','White aligned merchant text, aligned header controls and clean centered discount labels.','Initial skin collection survives login ticket ordering; later session boundaries still clear ownership.','Smoother window corners and inset rounded close-button hover.','Connection recovery: secondary sockets preserve identity, reordered game data recovers safely and stopped capture retries automatically.','Merchant TEST popup stays visible through game-session changes.','Merchant purchases remove items immediately after server confirmation; packed stock flags fixed.','Merchant supports alts locally; character uploads remain main-only.','Sharp native text, measured discount chips and XIAN blue branding; popup hides when the game cursor disappears.','Black Market: compact draggable native popup with lock, original images, genus colours, ownership and recommendation details.','Complete stock and confirmed-purchase updates go directly to the local popup; unknown ownership remains unknown.','All 1,114 original icons are bundled for 1,118 merchant items and 213 pets. Extras includes a synthetic Test popup and ownership filters.','Clean popup close cross, smooth alpha corners and transparent gaps; grouped cards remain draggable.','Longer alert durations: 1, 2, 5 or 10 minutes; readable selection summary and spaced settings buttons.','Smooth app corner coverage without a hard inner clip.','Matching alert icon frames with padded event artwork; a symmetric one-pixel app outline.','Home bosses sort after community readings; Merchant stays last and event status/countdown stacks align together.','Compact desktop alert cards: no header, smaller portrait, timer below the title and a quiet close cross with an arrow cursor.','Event Alerts sort by next start within each group; warning-time pickers close after a choice, outside click or Escape.','Desktop-only alerts with boss portraits, clearer countdowns and selectable boss/Shugo/Battlefield tests.','Selected event and boss countdowns in the menu, matching Questlog rounding.','Aligned Home timers, distinct smaller reset icons and refined input focus.','White update progress text and a compact rounded hover.','Field Bosses: stable alert switches, styled Asmodian filter and inset sort arrow.','Field Bosses and Event Alerts: continuous one-pixel table borders and boss portraits.','Compact update status beside the connection indicator.','App updates now download from a separate public package channel; source code and personal settings remain private.','Field Bosses: 61 Elyos bosses with community timers, portraits, drops and maps.','Event Alerts: per-item sounds, multiple warning times, volume and detached desktop alerts.','In-app update checks, verified packages, automatic restart and recovery.','Ticket artwork fills the whole card, including after moving cards to custom rows or editing their text size.','Visible one-pixel window outline, double-click title bar to maximize or restore, and drag blank backgrounds.','Changelog and other dialogs open above App connection and return you to that page after closing.','Remove empty rows, extra text and widgets with red trash buttons; live widgets ask for confirmation.','Recover removed items through Undo or the highlighted Deleted items history.','Transparent extra text, clearer editor icons and evenly padded ticket cards with full-cover backgrounds.','Compact hero clocks stay at the bottom with dividers centered in their gaps.'])ul.append(el('li',t));earlier.append(ul);dialog.append(earlier)}else{dialog.append(el('p','Last 50 local edits: text, layout, menu, crop and image versions. Connection secrets and game values are never included.'));if(!history.length)dialog.append(el('p','Your next customization will appear here.'));for(const entry of [...history].reverse().filter(e=>tab!=='removed'||e.label?.startsWith('Removed '))){const row=el('div',undefined,'app-history-entry');if(entry.label?.startsWith('Removed ')){row.classList.add('app-history-removal');row.append(el('b',entry.label.includes('live')?'LIVE WIDGET · RECOVERABLE':'REMOVED · RECOVERABLE','app-history-removal-label'))}row.append(el('strong',entry.label),el('small',new Date(entry.at).toLocaleString()));const changed=[...new Set([...Object.keys(entry.before),...Object.keys(entry.after)])].filter(k=>JSON.stringify(entry.before[k])!==JSON.stringify(entry.after[k]));row.append(el('p','Changed: '+changed.join(', ')));const details=el('details'),summary=el('summary','Before / after');details.append(summary);for(const k of changed){const pre=el('pre',k+'\nBefore: '+JSON.stringify(entry.before[k]??null,null,2)+'\nAfter: '+JSON.stringify(entry.after[k]??null,null,2));details.append(pre)}row.append(details);button(entry.label?.startsWith('Removed ')?'Restore this item':'Revert this edit',()=>{revertEdit(entry);openChangelog(tab)},row);dialog.append(row)}}dialogEnd();keepLogPosition(tab);
+}
+window.XianOpenChangelog=()=>openChangelog();
+
 const bottom=document.querySelector('.desktop-menu-bottom');if(bottom){const changes=button('◷',()=>openChangelog(),bottom);changes.title='Changelog and my edits';changes.setAttribute('aria-label','Changelog and my edits');changes.className='app-changelog-button'}
 // Soft removal affects the layout only. Original modules and their live values remain.
 prefs.deletedWidgets??={};prefs.deletedRows??={};

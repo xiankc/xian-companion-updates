@@ -1023,8 +1023,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
 .meter>span{transition:width .45s cubic-bezier(.2,.8,.2,1),filter .3s ease}
 .meter>span[style*="width: 100"],.meter>span[style*="width:100"]{filter:drop-shadow(0 0 5px #65d7ce88)}
 .daily-count-gauge[style*="--gather-pct:100"]{animation:gatherPulse 1.4s ease-in-out infinite}
-.home-gather-icon,.recommendation-material-icon img{transition:transform .25s ease,filter .25s ease}
-.home-gather-recommendation:hover .home-gather-icon,.market-recommendation:hover .recommendation-material-icon img{transform:translateY(-2px) scale(1.04);filter:drop-shadow(0 3px 7px #5ad4ce55)}
+.home-gather-recommendation:hover .home-gather-icon,.market-recommendation:hover .recommendation-material-icon img{outline:1px solid #6fbded;outline-offset:2px}
 .where-area-row{display:flex;align-items:center;gap:8px}
 .where-area-row span{flex:1;min-width:0}
 
@@ -4317,7 +4316,7 @@ const api={nextSelected,ordered,bossOrder,countdown,iconKey};if(typeof module===
 const bridge=window.chrome?.webview||window.XianMobileBridge,send=(action,data={})=>bridge?.postMessage({action,...data});
 const el=(t,text,cls)=>{const n=document.createElement(t);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const btn=(text,fn,parent)=>{const n=el('button',text,'btn');n.type='button';n.onclick=fn;parent?.append(n);return n};
-const storage='xian-alert-workspace-v1',defaults={volume:.6,seconds:10,shugoEntry:true,notifyWhileClosed:true,floating:false,textScale:100,iconSize:30,shadow:0,cubeAlerts:true,hiddenCubes:true,cubeSound:"chime",largeCubes:true,largeCubeSound:"beacon",items:{}};
+const storage='xian-alert-workspace-v1',defaults={volume:.6,seconds:10,shugoEntry:true,portalEntry:true,notifyWhileClosed:true,floating:false,textScale:100,iconSize:30,shadow:0,cubeAlerts:true,hiddenCubes:true,cubeSound:"chime",largeCubes:true,largeCubeSound:"beacon",items:{}};
 let prefs;try{prefs={...defaults,...JSON.parse(localStorage.getItem(storage)||'{}')}}catch{prefs={...defaults}}prefs.items??={};
 // Red and gold one-key cubes used to share the same alert switch.
 prefs.goldenCubes??=prefs.hiddenCubes;
@@ -4329,6 +4328,12 @@ if(!prefs.desktopOnly){prefs.floating=true;prefs.desktopOnly=true;}
 prefs.volume=Math.max(0,Math.min(1,Number(prefs.volume)||0));prefs.seconds=[5,10,15,30,60,120,300,600].includes(prefs.seconds)?prefs.seconds:10;
 function persist(){localStorage.setItem(storage,JSON.stringify(prefs));send('alert-window',{enabled:!!prefs.floating,position:prefs.position,popupWidth:prefs.popupWidth,textScale:prefs.textScale,iconSize:prefs.iconSize,shadow:prefs.shadow});mirror.last=null;}
 function currentKeys(now){return window.XianHomeKeys.currentShugo(now,nextDailyReset)}
+function shugoCaption(keys,open){
+ const count=(keys?.estimated?'~':'')+(keys?.count??'—');
+ const bonus=keys?.extra?' (+'+keys.extra+')':'';
+ // The native popup reserves space for the countdown and inserts its own separator.
+ return 'Keys '+count+bonus+(open?'':' · Starts in');
+}
 function skipShugo(id,now){return id==='event:shugo'&&!window.XianHomeKeys.eligible(now,nextDailyReset)}
 let catalogue={bosses:[],maps:[]},feed=null,feedError='',gameRunning=false,holding=false,server=1316,filter=0,asmodian=false,sort='status',query='',expanded=new Set(),audio;
 try{feed=window.XianBossData.snapshot(JSON.parse(localStorage.getItem('xian-community-bosses-v1')||'null'),server)}catch{}
@@ -4368,17 +4373,30 @@ function bossReminder(item,now){
  const boss=!item.test&&catalogue.bosses.find(b=>alertId(b)===item.alertId);
  return window.XianBossData.reminder(item,boss?bossStatus(boss,now):null,now);
 }
+function portalEntry(t){
+ return t.alertId==='event:rift'||t.alertId==='event:invasion';
+}
+function entryTimer(item,now){
+ // Only the scheduled end is an entry deadline. closeAt can be a cosmetic popup timeout.
+ const id=item.presentationId||item.alertId;
+ if(item.kind!=='event'||!id?.startsWith('event:')||id==='event:blackcloud'||!Number.isFinite(item.startAt)||!Number.isFinite(item.endAt)||now<item.startAt||item.endAt<=now)return '';
+ return item.endAt-now<=30000?'urgent':'open';
+}
 function shugoEntry(t,now){
  return prefs.shugoEntry&&t.alertId==='event:shugo'&&now>=t.startAt&&now<t.startAt+180000;
 }
-function createPopup(t,now,phase){if(t.kind==='boss'&&bossReminder(t,now).expired)return;const key=t.alertId+':'+t.startAt,fired=key+':'+phase;if(state.alertFired[fired]||state.alertDismissed[key])return;state.alertFired[fired]=true;const cfg=itemCfg(t.alertId),existing=state.alertPopups.find(x=>x.key===key);if(existing){existing.wasActive=!!t.active;existing.displayUntil=now+prefs.seconds*1000;}else state.alertPopups.push({key,alertId:t.alertId,name:t.name,icon:t.icon,kind:t.kind,startAt:t.startAt,endAt:t.endAt||null,closeAt:Number(t.startAt)+(t.kind==='boss'?30:20)*60000,wasActive:!!t.active,displayUntil:now+prefs.seconds*1000});state.alertPopups=state.alertPopups.slice(-10);if(state.alertSettings.soundEnabled!==false)play(cfg.sound,t.name);save();}
+function createPopup(t,now,phase){if(t.kind==='boss'&&bossReminder(t,now).expired)return;const key=t.alertId+':'+t.startAt,fired=key+':'+phase;if(state.alertFired[fired]||state.alertDismissed[key])return;state.alertFired[fired]=true;const cfg=itemCfg(t.alertId),existing=state.alertPopups.find(x=>x.key===key);if(existing){existing.wasActive=!!t.active;if(t.endAt)existing.endAt=t.endAt;existing.displayUntil=now+prefs.seconds*1000;}else state.alertPopups.push({key,alertId:t.alertId,name:t.name,icon:t.icon,kind:t.kind,startAt:t.startAt,endAt:t.endAt||null,closeAt:Number(t.startAt)+(t.kind==='boss'?30:20)*60000,wasActive:!!t.active,displayUntil:now+prefs.seconds*1000});state.alertPopups=state.alertPopups.slice(-10);if(state.alertSettings.soundEnabled!==false)play(cfg.sound,t.name);save();}
 
-processSelectedAlerts=function(targets,now){currentAlertTargets=targets;currentAlertTargets=targetList();for(const t of currentAlertTargets){if(skipShugo(t.alertId,now)||!checked(t.alertId)||!Number.isFinite(t.startAt)||!prefs.notifyWhileClosed&&!gameRunning)continue;const c=itemCfg(t.alertId),remaining=t.startAt-now;if(remaining>0&&c.leadMinutes.some(m=>remaining<=m*60000))createPopup(t,now,'lead-'+c.leadMinutes.filter(m=>remaining<=m*60000).sort((a,b)=>a-b)[0]);else if(t.active||remaining<=0&&remaining>-1500){if(c.atStart||shugoEntry(t,now))createPopup(t,now,'start');}}
+processSelectedAlerts=function(targets,now){currentAlertTargets=targets;currentAlertTargets=targetList();for(const t of currentAlertTargets){if(skipShugo(t.alertId,now)||!checked(t.alertId)||!Number.isFinite(t.startAt)||!prefs.notifyWhileClosed&&!gameRunning)continue;const c=itemCfg(t.alertId),remaining=t.startAt-now;if(remaining>0&&c.leadMinutes.some(m=>remaining<=m*60000))createPopup(t,now,'lead-'+c.leadMinutes.filter(m=>remaining<=m*60000).sort((a,b)=>a-b)[0]);else if(t.active||remaining<=0&&remaining>-1500){if(c.atStart||shugoEntry(t,now)||(prefs.portalEntry&&portalEntry(t)&&t.active&&t.endAt>now))createPopup(t,now,'start');}}
  const popups=state.alertPopups.filter(x=>{
   if(skipShugo(x.alertId,now))return false;
   if(x.kind==='boss'&&bossReminder(x,now).expired)return false;
   if(shugoEntry(x,now)){
    x.wasActive=true;x.displayUntil=x.endAt=x.startAt+180000;
+   return true;
+  }
+  if(prefs.portalEntry&&portalEntry(x)&&x.startAt<=now&&x.endAt>now){
+   x.wasActive=true;x.displayUntil=x.endAt;
    return true;
   }
   if(holding&&x.displayUntil)x.displayUntil=now+prefs.seconds*1000;
@@ -4525,6 +4543,12 @@ function buildSettings(){
  globalDialog=el('dialog',undefined,'dashboard-customize-dialog app-alert-dialog');const head=el('header',undefined,'app-alert-settings-header');head.append(el('h2','Alert settings'));btn('×',()=>globalDialog.close(),head).setAttribute('aria-label','Close alert settings');globalDialog.append(head);
  const volume=el('input');volume.type='range';volume.min=0;volume.max=100;volume.value=prefs.volume*100;volume.setAttribute('aria-label','Alert volume');const value=el('output',volume.value+'%');volume.oninput=()=>{prefs.volume=Number(volume.value)/100;value.textContent=volume.value+'%';persist()};const vr=el('div',undefined,'app-volume');vr.append(volume,value);globalDialog.append(settingRow('Volume',vr));
  globalDialog.append(settingRow('Show alerts for',select('Alert display duration',[5,10,15,30,60,120,300,600].map(n=>[n,n<60?n+' seconds':n/60+(n===60?' minute':' minutes')]),prefs.seconds,v=>{prefs.seconds=Number(v);persist()})));
+ globalDialog.append(settingRow('Invasion and Rift · Keep open during entry',switcher('Invasion and Rift entry countdown',prefs.portalEntry,v=>{
+  prefs.portalEntry=v;persist();
+  const now=Date.now();
+  for(const x of state.alertPopups)if(portalEntry(x)&&x.startAt<=now&&now<x.endAt)x.displayUntil=v?x.endAt:now+prefs.seconds*1000;
+  save();renderAlertPopups(now);mirror();
+ })));
  globalDialog.append(settingRow('Shugo · Keep open during entry (3 min)',switcher('Shugo entry countdown',prefs.shugoEntry,v=>{
   prefs.shugoEntry=v;persist();
   const now=Date.now();
@@ -4559,7 +4583,7 @@ function buildSettings(){
  largeStatus=el('p','5 eligible keys required · Verteron and Altgard','app-card-help');globalDialog.append(largeStatus);
  globalDialog.append(el('p','Drag the detached window to any monitor. Position is remembered. Exclusive fullscreen games may cover desktop windows.','app-card-help'));
  const testLooks={cube:'red','gold-cube':'gold','large-cube':'large',stack:'red'};
- const testChoice=select('Test alert type',[['boss','Watcher Kaira (boss)'],['shugo','Shugo Festival'],['battlefield','Battlefield'],['cube','Hidden Cube (red)'],['gold-cube','Golden Hidden Cube'],['large-cube','Large Hidden Cube · compass'],['stack','Stack · boss and Hidden Cube']],prefs.testChoice||'boss',v=>{prefs.testChoice=v;persist();updateCubeControls()});
+ const testChoice=select('Test alert type',[['boss','Watcher Kaira (boss)'],['shugo','Shugo Festival'],['invasion','Dimensional Invasion'],['rift','Spacetime Rift'],['battlefield','Battlefield'],['cube','Hidden Cube (red)'],['gold-cube','Golden Hidden Cube'],['large-cube','Large Hidden Cube · compass'],['stack','Stack · boss and Hidden Cube']],prefs.testChoice||'boss',v=>{prefs.testChoice=v;persist();updateCubeControls()});
  globalDialog.append(settingRow('Test alert',testChoice));
  function updateCubeControls(){
   for(const control of typeControls)control.disabled=!prefs.cubeAlerts;
@@ -4576,9 +4600,10 @@ function buildSettings(){
   demoCubes=[{demoKey:'cube:test:'+look,look,spawned:true,point:{world:1010,x:4000,y:4000},seenAt:now-4000,opensAt:now+4000}];
   play(prefs.cubeSound,look==='gold'?'Golden Hidden Cube':'Hidden Cube');if(kind!=='stack'){mirror();return}
  }
+ const sampleMs=kind==='shugo'&&prefs.shugoEntry?180000:kind==='invasion'?180000:kind==='rift'?600000:0;
  const boss=kind==='boss'||kind==='stack',id=boss?'boss:watcher-kaira':'event:'+kind;
  const d=ALERT_ITEM_DEFS.find(d=>d.id===id),icon=boss?assetUrl(bossPortrait(d)):EVENT_ICONS[kind];
- if(kind!=='stack'||!cubeAlertEnabled(look))play(itemCfg(id).sound,d.name);state.alertPopups.push({key:'test:'+now,alertId:'test:'+id,name:d.name,kind:d.kind,...(kind==='shugo'&&prefs.shugoEntry?{startAt:now,wasActive:true,closeAt:now+180000,endAt:now+180000,displayUntil:now+180000}:{startAt:now+300000,closeAt:now+600000,displayUntil:now+prefs.seconds*1000}),icon,test:true,presentationId:id});state.alertPopups=state.alertPopups.slice(-10);save();renderAlertPopups(now);mirror()},globalDialog);test.id='app-test-alert';globalDialog.append(el('p','Drag the test alert to place it. A test cube opens after 4 seconds and clears 8 seconds later.','app-card-help'));const footer=el('div',undefined,'app-alert-footer');footer.append(test);btn('Done',()=>globalDialog.close(),footer);globalDialog.append(footer);document.body.append(globalDialog);
+ if(kind!=='stack'||!cubeAlertEnabled(look))play(itemCfg(id).sound,d.name);state.alertPopups.push({key:'test:'+now,alertId:'test:'+id,name:d.name,kind:d.kind,...(sampleMs?{startAt:now,wasActive:true,closeAt:now+sampleMs,endAt:now+sampleMs,displayUntil:now+sampleMs}:{startAt:now+300000,closeAt:now+600000,displayUntil:now+prefs.seconds*1000}),icon,test:true,presentationId:id});state.alertPopups=state.alertPopups.slice(-10);save();renderAlertPopups(now);mirror()},globalDialog);test.id='app-test-alert';globalDialog.append(el('p','Drag the test alert to place it. A test cube opens after 4 seconds and clears 8 seconds later.','app-card-help'));const footer=el('div',undefined,'app-alert-footer');footer.append(test);btn('Done',()=>globalDialog.close(),footer);globalDialog.append(footer);document.body.append(globalDialog);
  updateCubeControls();
 }
 function definitions(){return [...ALERT_ITEM_DEFS,...catalogue.bosses.filter(b=>checked('catalog:'+b.id)||alertGroups.has('catalog:'+b.id)).map(b=>({id:'catalog:'+b.id,name:b.name,kind:'boss'})),...[['reset:daily','Daily Reset'],['reset:weekly','Weekly Reset']].map(([id,name])=>({id,name,kind:'event'}))]}
@@ -4627,12 +4652,21 @@ function setup(){
  setInterval(()=>{updateCounters();for(const n of document.querySelectorAll('[data-boss-status]')){const b=catalogue.bosses.find(b=>String(b.id)===n.dataset.bossStatus);if(b)n.textContent=statusText(bossStatus(b))}processSelectedAlerts(currentAlertTargets,Date.now());if(statusNode)statusNode.textContent=(feedError||feed)?'Community source · '+(feedError||'last checked '+age(feed.fetchedAt))+' · your newer map readings take priority':'Waiting for public boss feed…'},1000);
 }
 function mirror(){
- if(!bridge||!prefs.floating)return;
+ const floating=bridge&&prefs.floating;
  const now=Date.now(),events=[];
  for(const toast of document.querySelectorAll('.alert-toast')){
   const item=state.alertPopups[Number(toast.dataset.alertToast)];
-  if(!item||skipShugo(item.alertId,now)||(!item.test&&!itemCfg(item.alertId).notify))continue;
-  const status=toast.querySelector('.alert-toast-state');
+  if(!item)continue;
+  const status=toast.querySelector('.alert-toast-state'),counter=toast.querySelector('.alert-toast-countdown');
+  const open=status?.classList.contains('is-open'),tone=open?entryTimer(item,now):'';
+  if(counter){
+   if(tone){
+    counter.style.setProperty('color',tone==='urgent'?'#ff8087':'#6de59e','important');
+    // Match the visible 00:30 boundary even when a tick arrives between seconds.
+    counter.textContent=shortCountdown(Math.ceil((item.endAt-now)/1000)*1000);
+   }else counter.style.removeProperty('color');
+  }
+  if(!floating||skipShugo(item.alertId,now)||(!item.test&&!itemCfg(item.alertId).notify))continue;
   let deadline=Number(item.startAt);
   if(status?.classList.contains('is-open')){
    const target=currentAlertTargets.find(t=>t.alertId===item.alertId&&Number(t.startAt)===deadline);
@@ -4642,12 +4676,13 @@ function mirror(){
   const boss=item.kind==='boss'?bossReminder(item,now):null;
   if(boss?.expired)continue;
   if(boss?.label)deadline=Number(item.startAt);
-  const keys=item.alertId==='event:shugo'?currentKeys(now):null;
-  const keyLabel=item.alertId==='event:shugo'?(keys?.estimated?'Est. keys ':'Keys owned ')+(keys?.count??'—')+(keys?.extra?' + '+keys.extra+' extra':'')+' · ':'';
-  events.push({deadline,key:item.key,title:item.name,kind:item.kind,label:boss?.label||keyLabel+(status?.textContent||''),
-   timer:boss?.label?'':toast.querySelector('.alert-toast-countdown')?.textContent||'',
+  const shugo=(item.presentationId||item.alertId)==='event:shugo';
+  const label=shugo?shugoCaption(item.test?{count:6,extra:9}:currentKeys(now),open):tone?'Entry closes in':status?.textContent||'';
+  events.push({deadline,key:item.key,title:item.name,kind:item.kind,label:boss?.label||label,
+   timer:boss?.label?'':counter?.textContent||'',tone,
    iconKey:window.XianAlertPresentation.iconKey({...item,alertId:item.presentationId||item.alertId}),test:!!item.test});
  }
+ if(!floating)return;
  const cubes=cubeCards(now);
  events.sort((a,b)=>a.deadline-b.deadline);
  const list=cubes.concat(events.slice(0,8-cubes.length));

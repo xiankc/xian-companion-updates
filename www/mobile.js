@@ -129,6 +129,7 @@ function renderSheet(){
  pencil.setAttribute('viewBox','0 0 24 24');pencil.setAttribute('aria-hidden','true');
  pencil.innerHTML='<path d="M13 6 18 11M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
  bottom.append(row('Edit',pencil,()=>{closeSheet();window.XianMobile.editPage()}));
+ bottom.append(row('Changelog','url("assets/menu/layers.svg")',()=>{closeSheet();window.XianOpenChangelog()}));
  bottom.append(row('Check for updates','url("assets/menu/activity.svg")',()=>{closeSheet();checkForUpdate(true)},'V'+cfg.appVersion));
  sheet.append(list,bottom);
 }

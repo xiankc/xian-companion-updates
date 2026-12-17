@@ -313,7 +313,22 @@ window.XianS2=(()=>{
    dialog=document.createElement('dialog');dialog.id='xian-season';dialog.setAttribute('aria-label','Season 2');
    dialog.innerHTML='<header>Season 2<button aria-label="Close Season 2">Close</button></header><div class="x2-tabs"></div><div class="x2-body"></div>';
    dialog.querySelector('button').onclick=()=>dialog.close();
-   dialog.addEventListener('close',()=>clearInterval(timer));
+   // A native dialog reports backdrop clicks on itself, including clicks on its own padding.
+   const outside=e=>{
+    if(e.target!==dialog)return false;
+    const r=dialog.getBoundingClientRect();
+    return e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom;
+   };
+   let press;
+   dialog.addEventListener('pointerdown',e=>{
+    press=e.isPrimary&&e.button===0&&outside(e)?{x:e.clientX,y:e.clientY}:null;
+   });
+   dialog.addEventListener('pointercancel',()=>{press=null});
+   dialog.addEventListener('click',e=>{
+    const start=press;press=null;
+    if(start&&outside(e)&&Math.hypot(start.x-e.clientX,start.y-e.clientY)<10)dialog.close();
+   });
+   dialog.addEventListener('close',()=>{press=null;clearInterval(timer)});
    tabs.forEach((name,j)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>show(j);dialog.querySelector('.x2-tabs').append(b)});
    body=dialog.lastElementChild;document.body.append(dialog);
   }
@@ -2048,15 +2063,27 @@ window.XianArmory = (() => {
       }
       const effects=x=>x.unknown?'Unknown decoration · Stats pending':Object.entries(x.stats).map(([k,n])=>k+' +'+n).join(' · ');
       const describe=(x,label)=>{caption.replaceChildren(node('strong','',x?.name||label),node('span','',x?effects(x):'Select a slot to place a decoration.'))};
-      const planner=section('Ranger upgrades'),panel=node('details','xp-plan'),summary=node('summary','','Compare upgrades · Bakarma Elyos');
+      const planner=section('Ranger upgrades'),panel=node('details','xp-plan xp-upgrades'),summary=node('summary');
+      summary.append(planner.querySelector('h2'));
       gallery.before(planner);
-      const controls=node('div','xp-filter'),picks=node('div'),offers=node('div','xp-offers'),status=node('small','xp-message');
+      const controls=node('div','xp-filter'),picks=node('div','xp-picks'),offers=node('div','xp-offers'),status=node('small','xp-message');
+      status.setAttribute('role','status');
+      offers.setAttribute('aria-label','Suggested replacements');
+      offers.setAttribute('role','list');
       const select=label=>{const el=node('select');el.setAttribute('aria-label',label);controls.append(el);return el};
       const focus=select('Ranger priority'),out=select('Replace slot'),order=select('Price filter');
       focus.append(new Option('Ranger · PvE','all'),new Option('Cooldown reduction','Illusion'),new Option('Double Chance','Wisdom'));
       order.append(new Option('Best gains','all'),new Option('Lowest price first','price'));
       const refresh=button('Refresh prices',()=>loadAsks(true));
       controls.append(refresh);panel.append(summary,controls,status,picks,offers);planner.append(panel);
+      const priorities=node('small','xp-priorities');
+      panel.append(priorities);
+      function kinah(amount){
+        const value=node('span','xp-kinah'),coin=node('img');
+        coin.src='assets/checklist/kina.png';coin.alt='Unbound Kinah';coin.title=coin.alt;
+        value.append(coin,fmt(amount));
+        return value;
+      }
       const price=x=>{const q=asks.get(x.itemId);return q&&q.at>=Date.now()-86400000?q:null};
       let showCost=null;
       let asks=new Map(),loading=false,loaded=false,failed=false,compare=()=>{},scope;
@@ -2133,15 +2160,30 @@ window.XianArmory = (() => {
           out.value='';compare();
         }
         function deltaLine(d){
-          const line=node('div','xp-changes');
-          for(const [stat,n] of Object.entries(d))if(n)line.append(node('span',n<0?'xp-loss':'xp-gain',stat+' '+(n>0?'+':'')+n));
+          const line=node('div','xp-changes'),points=node('div','xp-points'),bonuses=node('div','xp-bonuses');
+          const changes=Object.entries(d).filter(([,n])=>n).sort((a,b)=>b[1]-a[1]);
+          // Show the net change versus the item being replaced, before character caps.
+          for(const [stat,n] of changes){
+            const cls=n>0?'xp-gain':'xp-loss',sign=n>0?'+':'−';
+            const effects=pantheonStats[stat].split(' · '),percentage=sign+pct(Math.abs(n));
+            const chip=node('span',cls);
+            chip.append(node('b','',sign+Math.abs(n)),stat);
+            chip.title=effects.map(effect=>effect+' '+percentage).join(' · ');
+            points.append(chip);
+            // Give the Ranger's primary bonuses a permanent label, also on touch screens.
+            const main=stat==='Wisdom'?effects[1]:effects[0];
+            const effect=node('span','',main+' ');
+            effect.append(node('b',cls,percentage));bonuses.append(effect);
+          }
+          if(!changes.length)line.append(node('small','','No stat change'));
+          else line.append(points,bonuses);
           return line;
         }
         function swap(i,before,after){
           const pair=node('div','xp-swap');
           for(const [x,title] of [[before,'Current'],[after,'Upgrade']]){
             const piece=node('div'),copy=node('span');
-            const heading=title==='Current'?label(i):type(i)===0&&x.stats.Destiny&&!x.stats.Life?'Upgrade · Filler':'Upgrade';
+            const heading=title==='Current'?label(i):'Upgrade';
             copy.append(node('small','',heading),node('strong','',x?.name||'Empty'));
             if(x)piece.title=effects(x);
             piece.append(art(x,type(i)),copy);
@@ -2157,8 +2199,9 @@ window.XianArmory = (() => {
         }
         function row(i,x,added){
           const q=price(x),el=node('div','xp-trade'),cost=node('div','xp-cost');
-          cost.append(node('strong','xp-ask',q?fmt(q.price)+' Kinah':'No verified price'));
-          if(q)cost.append(node('small','',date(q.at)));
+          if(!added)el.setAttribute('role','listitem');
+          if(q)cost.append(kinah(q.price),node('small','',date(q.at)));
+          else cost.append(node('small','xp-no-price',loading?'Checking price…':'No verified price'));
           const action=button(added?'Remove':'Add',()=>choose(i,added?null:x));
           action.title=(added?'Remove ':'Select ')+x.name;
           el.append(swap(i,board[i],x),deltaLine(changes(x,board[i])),cost,action);
@@ -2206,8 +2249,8 @@ window.XianArmory = (() => {
         compare=()=>{
           offers.replaceChildren();picks.replaceChildren();
           if(partial){status.textContent='Complete the board identification before comparing swaps.';return}
-          status.textContent=(loading?'Refreshing… ':failed?'Market unavailable. Check saved timestamps. ':!loaded?'':'Active asks up to 24h old. ')+
-            (focus.value==='all'?'Artworks: Illusion + Wisdom with Life before Destiny. Statues: Freedom + Space + Death, then Freedom + Space. Colossus: Kaisinel.':'Ranked by '+focus.value+' gain.')+' One swap per slot. Shortlist saved on this device.';
+          status.textContent='Bakarma · Elyos · '+(loading?'Checking prices…':failed?'Market unavailable. Check saved timestamps.':'Asking prices up to 24h old');
+          priorities.textContent=(focus.value==='all'?'Artworks favor Illusion and Wisdom with Life before Destiny. Statues favor Freedom, Space and Death. Colossus target is Kaisinel.':'Ranked by '+focus.value+' gain.')+' Changes are per swap, before caps. Selections stay on this device.';
           if(chosen.size){
             const actions=node('div','xp-actions');
             let cost=0,missing=0;
@@ -2217,11 +2260,15 @@ window.XianArmory = (() => {
               for(const [k,n] of Object.entries(changes(x,board[i])))delta[k]+=n;
               picks.append(row(i,x,true));
             }
+            const total=node('strong','xp-total',chosen.size+' selected · ');
+            if(missing===chosen.size)total.append('Price unknown');
+            else{
+              total.append(kinah(cost));
+              if(missing)total.append(' + '+missing+' unpriced');
+            }
+            actions.append(total,button('Save to Planner 1',saveSelection));
             const base=board.reduce((sum,x)=>sum+(x?.stats.Illusion||0),0);
-            actions.append(node('strong','',chosen.size+' selected · '+(missing?missing===chosen.size?'Price unknown':fmt(cost)+' Kinah + '+missing+' unpriced':fmt(cost)+' Kinah')),
-              button('Save to Planner 1',saveSelection));
-            picks.prepend(actions,deltaLine(delta),node('small','xp-ask','Cooldown reduction '+pct(base)+' → '+pct(base+delta.Illusion)));
-
+            picks.prepend(actions,deltaLine(delta),node('small','xp-reduction','Cooldown reduction '+pct(base)+' → '+pct(base+delta.Illusion)));
           }
           const list=recommendations();
           offers.append(...list.map(({i,x})=>row(i,x,false)));
@@ -2262,12 +2309,15 @@ window.XianArmory = (() => {
           for(const x of added){
             const q=x.custom?null:price(x),row=node('div');
             if(q)total+=q.price;else missing++;
-            row.append(node('span','',x.name),node('b','',q?fmt(q.price):'Unpriced'));
+            row.append(node('span','',x.name),q?kinah(q.price):node('b','','Unpriced'));
             if(q)row.title='Bakarma Elyos · '+date(q.at);
             rows.append(row);
           }
-          summary.textContent=loading?'Checking Bakarma…':missing===added.length?'Price unknown · '+missing+' unpriced':
-            (missing?'Subtotal':'Estimated cost')+' · '+fmt(total)+' Kinah'+(missing?' + '+missing+' unpriced':'');
+          if(loading||missing===added.length)summary.textContent=loading?'Checking Bakarma…':'Price unknown · '+missing+' unpriced';
+          else{
+            summary.replaceChildren(missing?'Subtotal':'Estimated cost',kinah(total));
+            if(missing)summary.append('+ '+missing+' unpriced');
+          }
           hint.textContent=(failed?'Market unavailable. ':'')+'Bakarma Elyos · Listings ≤ 24h · Excludes saved game pieces.';
         };
         showCost();
