@@ -1556,7 +1556,47 @@ window.XianArmory = (() => {
           if(x&&rec.from===(board[i]?.name||'')&&!used(type(i),x))chosen.set(i,x);
         }
         const changes=(n,o)=>Object.fromEntries(Object.keys(pantheonStats).map(stat=>[stat,(n?.stats[stat]||0)-(o?.stats[stat]||0)]));
-        const scoreDiff=d=>focus.value==='all'?['Illusion','Wisdom','Death','Freedom','Time','Destruction'].reduce((sum,k)=>sum+d[k],0):d[focus.value];
+        // Tiers represent Ranger preferences, not damage estimates.
+        function priority(k,x){
+          const s=x?.stats||{};
+          if(k===0){
+            const pair=s.Illusion&&s.Wisdom;
+            return {tier:pair?(s.Life?2:s.Destiny?1:0):0,points:(s.Illusion||0)+(s.Wisdom||0)};
+          }
+          if(k===1){
+            const pair=s.Freedom&&s.Space;
+            const tier=pair&&s.Death?3:pair?2:s.Death&&(s.Freedom||s.Space)?1:0;
+            return {tier,points:(s.Freedom||0)+(s.Space||0)+(s.Death||0)};
+          }
+          return {tier:x?.displayId===5001?1:0,points:0}; // Season 2: Kaisinel only.
+        }
+        function recommendations(){
+          const candidates=[],specific=focus.value!=='all',priced=order.value==='price';
+          for(const [i,current] of board.entries()){
+            if(chosen.has(i)||(out.value!==''&&i!==+out.value))continue;
+            const k=type(i),before=priority(k,current);
+            for(const x of catalogs[k]){
+              if(used(k,x)||priced&&!price(x))continue;
+              const after=priority(k,x);
+              if(!after.tier||k===1&&x.grade<3)continue;
+              const gain=after.points-before.points,tierGain=after.tier-before.tier;
+              // Never sacrifice the main pair for a third line, or trade Life for filler.
+              if(gain<0||tierGain<0||!gain&&!tierGain)continue;
+              const focusGain=specific?changes(x,current)[focus.value]:0;
+              if(specific&&focusGain<=0)continue;
+              candidates.push({i,x,k,gain,tier:after.tier,tierGain,focusGain,cost:price(x)?.price??Infinity});
+            }
+          }
+          candidates.sort((a,b)=>(priced?a.cost-b.cost:0)||b.focusGain-a.focusGain||
+            b.tierGain-a.tierGain||b.tier-a.tier||b.gain-a.gain||a.cost-b.cost||a.i-b.i||a.x.name.localeCompare(b.x.name));
+          // Allocate each replacement and each source once, including existing picks.
+          const slots=new Set(),targets=new Set();
+          return candidates.filter(({i,x,k})=>{
+            const target=k+'|'+x.name;
+            if(slots.has(i)||targets.has(target))return false;
+            slots.add(i);targets.add(target);return true;
+          });
+        }
         const pack=x=>x?.custom?x:x?.name||null;
         function choose(i,x){
           if(x)chosen.set(i,x);else chosen.delete(i);
@@ -1572,9 +1612,16 @@ window.XianArmory = (() => {
           const pair=node('div','xp-swap');
           for(const [x,title] of [[before,'Current'],[after,'Upgrade']]){
             const piece=node('div'),copy=node('span');
-            copy.append(node('small','',title),node('strong','',x?.name||'Empty · '+label(i)));
+            const heading=title==='Current'?label(i):type(i)===0&&x.stats.Destiny&&!x.stats.Life?'Upgrade · Filler':'Upgrade';
+            copy.append(node('small','',heading),node('strong','',x?.name||'Empty'));
+            if(x)piece.title=effects(x);
             piece.append(art(x,type(i)),copy);
-            if(title==='Upgrade')pair.append(node('span','xp-arrow','→'));
+            if(title==='Upgrade'){
+              const arrow=node('span','xp-arrow');
+              arrow.setAttribute('aria-label','Replace with');
+              arrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>';
+              pair.append(arrow);
+            }
             pair.append(piece);
           }
           return pair;
@@ -1631,7 +1678,7 @@ window.XianArmory = (() => {
           offers.replaceChildren();picks.replaceChildren();
           if(partial){status.textContent='Complete the board identification before comparing swaps.';return}
           status.textContent=(loading?'Refreshing… ':failed?'Market unavailable. Check saved timestamps. ':!loaded?'':'Active asks up to 24h old. ')+
-            (focus.value==='all'?'Equal points for Illusion, Wisdom, Death, Freedom, Time and Destruction.':'Ranked by '+focus.value+' gain.')+' Stat comparison only. Shortlist saved on this device.';
+            (focus.value==='all'?'Artworks: Illusion + Wisdom with Life before Destiny. Statues: Freedom + Space + Death, then Freedom + Space. Colossus: Kaisinel.':'Ranked by '+focus.value+' gain.')+' One swap per slot. Shortlist saved on this device.';
           if(chosen.size){
             const actions=node('div','xp-actions');
             let cost=0,missing=0;
@@ -1647,18 +1694,7 @@ window.XianArmory = (() => {
             picks.prepend(actions,deltaLine(delta),node('small','xp-ask','Cooldown reduction '+pct(base)+' → '+pct(base+delta.Illusion)));
 
           }
-          const list=[];
-          for(const [k,group] of catalogs.entries()){
-            const slots=board.map((x,i)=>i).filter(i=>type(i)===k&&!chosen.has(i)&&(out.value===''||i===+out.value));
-            if(!slots.length)continue;
-            for(const x of group){
-              if(used(k,x)||order.value==='price'&&!price(x))continue;
-              const options=slots.map(i=>({i,gain:scoreDiff(changes(x,board[i])),total:Object.values(changes(x,board[i])).reduce((a,b)=>a+b,0)}));
-              const best=options.sort((a,b)=>b.gain-a.gain||b.total-a.total)[0];
-              if(best.gain>0)list.push({...best,x,cost:price(x)?.price||Infinity});
-            }
-          }
-          list.sort((a,b)=>(order.value==='price'?a.cost-b.cost:0)||b.gain-a.gain||a.cost-b.cost||b.total-a.total||a.x.name.localeCompare(b.x.name));
+          const list=recommendations();
           offers.append(...list.map(({i,x})=>row(i,x,false)));
           offers.scrollTop=0;
           if(!list.length)offers.append(node('small','','No upgrades for these filters.'));
@@ -3277,11 +3313,12 @@ window.XianPetAtlas = (() => {
         const tier=p.stats.find(t=>t.level===level);
         for(const s of tier?.stats||[]){
           totals[s.id]=(totals[s.id]||0)+s.value;
-          sources[s.id]=genus[p.genus][0];
+          sources[s.id]=genus[p.genus];
         }
       }
+      const sourceLabel=pair=>pair?'<small style="--genus:'+pair[1]+'">'+escape(pair[0])+'</small>':'';
       const statText=(k,n)=>k==='vehiclesprintcost'?(n/100).toFixed(1)+'%':k==='spmax'?String(n/100):String(n);
-      box.innerHTML='<h2>All Owned Effects</h2><p>All learned pets · Independent of farming filters and Genus Insight.</p><div>'+Object.entries(petLabels).map(([k,name])=>'<div><span>'+name+'<small>'+escape(sources[k])+'</small></span><b>'+statText(k,totals[k]||0)+'</b></div>').join('')+'</div>';
+      box.innerHTML='<h2>All Owned Effects</h2><p>All learned pets · Independent of farming filters and Genus Insight.</p><div>'+Object.entries(petLabels).map(([k,name])=>'<div><span>'+name+sourceLabel(sources[k])+'</span><b>'+statText(k,totals[k]||0)+'</b></div>').join('')+'</div>';
       if(!checkOnEntry||page.querySelector('dialog[open]'))return;
       checkOnEntry=false;
       const key='xian.pet.levels.v1.'+(info.collectionKey||'main');

@@ -908,7 +908,7 @@ html[data-desktop-app] body .app main>section:is(#pets,#map).at-page{margin:0!im
 .at-filter-mark{box-sizing:border-box;width:14px;height:14px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--at-muted)}
 .at-filters button[aria-pressed=true]{background:color-mix(in srgb,var(--genus) 12%,transparent)}
 .at-filters button[aria-pressed=true] .at-filter-mark{border-color:var(--genus);background:var(--genus)}
-.at-filters button[aria-pressed=true] .at-filter-mark::after{content:'';width:7px;height:4px;box-sizing:content-box;border:solid #102131;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.at-filters button[aria-pressed=true] .at-filter-mark::after{content:'';width:5px;height:2.5px;box-sizing:content-box;border:solid #102131;border-width:0 0 2px 2px;transform:translateY(-.75px) rotate(-45deg)}
 .at-filters button[data-genus] span,.at-name small{color:var(--genus)}.at-filters small,.at-filters p b{margin-left:auto;color:var(--at-muted);font-variant-numeric:tabular-nums}
 .at-filters p{display:flex;margin:6px;font-size:11px}.at-filters .at-reset{color:var(--at-accent);font-size:11px}.at-content{min-width:0;container-type:inline-size}
 .at-list-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;margin-bottom:10px}
@@ -923,7 +923,8 @@ html[data-desktop-app] body .app main>section:is(#pets,#map).at-page{margin:0!im
 .at-row>span,.at-name strong,.at-name small,.at-result b,.at-result small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .at-row.at-labels{border-top:0;min-height:30px;background:#172e41}.at-name{display:flex;text-align:left;align-items:center;gap:9px;min-width:0;padding:0}.at-name>span,.at-target>span{min-width:0}.at-name small,.at-name strong,.at-result b,.at-result small{display:block}.at-name small{font-size:10px;margin-top:2px}
 .at-portrait{width:31px;height:31px;flex:none;border-radius:5px;background:#101e2a;border:1px solid color-mix(in srgb,var(--genus,#6d839a) 50%,#283848);object-fit:contain}
-.at-souls progress{width:35%;vertical-align:middle}.at-souls em{color:#76e0a7;font-style:normal}.at-table summary{padding:10px 12px;border-top:1px solid var(--at-line);color:#83c6f3;font-weight:650}.at-table summary small{font-weight:400;margin-left:6px;color:#c0d3df}.at-table>p,.at-results>p{padding:8px;color:var(--at-muted)}
+.at-souls progress{width:35%;vertical-align:middle}.at-souls em{color:#76e0a7;font-style:normal}
+.at-table summary{padding:10px 12px;border-top:1px solid var(--at-line);color:#83c6f3;font-weight:650}.at-table summary small{font-weight:400;margin-left:6px;color:#c0d3df}.at-table>p,.at-results>p{padding:8px;color:var(--at-muted)}
 .at-dialog{max-width:min(440px,88vw);color:#eef7ff;background:#14293c;border:1px solid var(--at-line);border-radius:12px;padding:20px}.at-dialog::backdrop{background:#040d17b0}.at-dialog header{display:flex;align-items:center;gap:12px}.at-dialog h2{margin:0}.at-dialog .btn{margin:8px 5px 0 0}
 .at-map-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(275px,28%,360px);gap:6px;height:calc(100dvh - 76px);min-height:430px}.at-map-stage{position:relative;min-width:0;background:#101d29}.at-map-stage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}.at-map-stage canvas:active{cursor:grabbing}
 .at-worlds,.at-layer-tools,.at-zoom,.at-boss,.at-hit,.at-reopen{position:absolute}.at-worlds{top:10px;left:10px;display:grid;gap:5px;width:min(210px,54%)}.at-worlds select,.at-layer-tools .btn,.at-reopen,.at-boss,.at-zoom,.at-layer-list{background-color:#102233f5;box-shadow:0 2px 6px #08142066}
@@ -1247,7 +1248,7 @@ html[data-dashboard-theme=questlog] .at-layer-list [data-layer]:checked::after{c
 .gi-owned>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 28px}
 .gi-owned>div>div,.gi-gains>div,.gi-top,.gi-heading,.gi-foot,.gi-line,.gi-counters{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .gi-owned>div>div,.gi-gains>div{border-bottom:1px solid #ffffff18;padding:11px 0;color:#b9dbe3}
-.gi-owned small{display:block;margin-top:3px}
+.gi-owned small{display:block;margin-top:3px;color:var(--genus,#a7bac8)}
 .gi-owned b,.gi-gains b{color:#fff;font-variant-numeric:tabular-nums}
 .gi-gains{width:min(360px,68vw);max-height:54vh;overflow:auto;padding-right:6px}
 .gi-gains img{height:46px;width:46px}.gi-gains>div>div{flex:1}

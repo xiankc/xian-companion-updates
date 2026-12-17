@@ -1680,9 +1680,9 @@ html[data-mobile-app] .mobile-bsheet .mobile-banner-thumb{min-height:0!important
 .xp-plan .xp-message{margin-bottom:16px}.xp-plan .xp-message+div>small:last-of-type{margin-bottom:14px}.xp-plan .xp-ask{color:#f2cc84}
 .xp-offers{margin-top:12px;max-height:380px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:6px}
 .xp-trade{display:grid;grid-template-columns:minmax(0,1fr) minmax(142px,auto) 82px;grid-template-areas:"pair cost action" "delta cost action";gap:9px 16px;align-items:center;border-top:1px solid #ffffff18;padding:16px 0;font-size:13px}
-.xp-swap{grid-area:pair;display:grid;grid-template-columns:1fr 22px 1fr;gap:10px;align-items:center;min-width:0}
+.xp-swap{grid-area:pair;display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:10px;align-items:center;min-width:0}
 .xp-swap>div{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;line-height:1.35}
-.xp-swap strong{display:block;color:#f1f3f6}.xp-arrow{color:#a8d7ff;font-size:20px;text-align:center}
+.xp-swap strong{display:block;color:#f1f3f6}.xp-arrow{color:#a8d7ff;display:grid;place-items:center;place-self:center;width:100%}.xp-arrow svg{display:block;width:100%;max-width:22px;aspect-ratio:1}
 .xp-cost{grid-area:cost;text-align:right;font-variant-numeric:tabular-nums}
 .xp-cost .xp-ask{font-size:13px}.xp-cost small{margin-top:4px}
 .xp-trade .btn{grid-area:action}.xp-trade .btn,.xp-actions .btn{font-size:12px!important}
@@ -1695,8 +1695,8 @@ html[data-mobile-app] .mobile-bsheet .mobile-banner-thumb{min-height:0!important
 .xp-review{overflow:auto;scrollbar-width:thin;padding-right:10px}
 .xp-review>div{display:grid;gap:3px;padding:8px 0;border-top:1px solid #ffffff18;overflow-wrap:anywhere}
 .xp-review small{color:#a8d7ff}
-@media(max-width:850px){.xp-trade{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pair pair" "delta delta" "cost action";gap:11px 6px}.xp-cost{text-align:left}.xp-swap{gap:6px;grid-template-columns:1fr 17px 1fr}.xp-swap>div{gap:7px}.xp-trade .btn{padding:7px 12px!important}}
-@media(max-width:520px){.xp-swap>div{flex-direction:column;align-items:flex-start;height:100%}.xp-swap>div>span:last-child{width:100%}.xp-arrow{align-self:start;padding-top:6px}}
+@media(max-width:850px){.xp-trade{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pair pair" "delta delta" "cost action";gap:11px 6px}.xp-cost{text-align:left}.xp-swap{gap:6px;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr)}.xp-swap>div{gap:7px}.xp-trade .btn{padding:7px 12px!important}}
+@media(max-width:520px){.xp-swap>div{flex-direction:column;align-items:flex-start;height:100%}.xp-swap>div>span:last-child{width:100%}}
 
 @media(prefers-reduced-motion:reduce){.xp-filter .btn,.xp-wheel .xp-slot{transition:none}.xp-filter .btn:active{transform:none}}
 
