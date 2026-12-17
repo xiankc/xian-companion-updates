@@ -456,7 +456,7 @@ window.XianArmory = (() => {
     const tip=node('aside','arm-tip');tip.id='xian-armory-detail';tip.hidden=true;tip.tabIndex=0;document.body.append(tip);
     let anchor=null,pinned=false,timer,leaveTimer,drawId=0;
     const anchorSize=new ResizeObserver(()=>{if(anchor)place()});
-    function closeTip(){anchorSize.disconnect();clearTimeout(timer);clearTimeout(leaveTimer);anchor?.removeAttribute('aria-describedby');anchor=null;pinned=false;tip.hidden=true;drawId++}
+    function closeTip(){tip.classList.remove('xp-tip');anchorSize.disconnect();clearTimeout(timer);clearTimeout(leaveTimer);anchor?.removeAttribute('aria-describedby');anchor=null;pinned=false;tip.hidden=true;drawId++}
     function place(){
       if(!anchor?.isConnected||!anchor.getClientRects().length){closeTip();return}
       const r=anchor.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
@@ -1072,7 +1072,7 @@ window.XianArmory = (() => {
           box.append(h,node('small','','Of '+type+' · '+(i<2?'Chalice to Mirror':'Includes Scales')));
           for(const [tier,text] of [[2,two],[4,four]]){
             const row=node('div','xa-bonus'+(count>=tier?' reached':''));
-            row.append(node('b','',tier+' pc'+(count>=tier?' ✓':'')),node('span','',text));box.append(row);
+            row.append(node('b','',(count>=tier?'✓ ':'')+tier+' pc'),node('span','',text));box.append(row);
           }
           list.append(box);
         });
@@ -1089,8 +1089,17 @@ window.XianArmory = (() => {
           if(!d){lines.textContent='Card details unavailable';return}
           detailsBySlot[i]=d;renderEffects();
           if(result.at!==s.at)lines.append(node('small','','Saved details · '+date(result.at)));
-          for(const m of d.mainStats||[])lines.append(node('b','',m.name+' +'+m.value+(Number(m.extra)?' (+'+m.extra+')':'')));
-          for(const k of d.subSkills||[]){const row=node('span');row.append(node('span','',k.name),node('b','','+'+k.level));lines.append(row)}
+          for(const m of d.mainStats||[]){
+            const stat=m.name.split(' [')[0],points=Number(m.value)+Number(m.extra||0);
+            const row=node('span','xa-main');
+            row.append(node('strong','',m.name),node('b','',Number.isFinite(points)?points:m.value));lines.append(row);
+            if(pantheonStats[stat]&&Number.isFinite(points))lines.append(node('small','xa-pair',pantheonStats[stat].split(' · ').map(t=>t+' '+(points/10).toFixed(1)+'%').join(' · ')));
+          }
+          for(const k of d.subSkills||[]){
+            const row=node('span','xa-skill'),icon=k.icon||s.skills?.find(t=>t.name===k.name)?.icon;
+            if(icon)row.append(img(icon));
+            row.append(node('span','',k.name),node('b','','Lv. +'+k.level));lines.append(row);
+          }
         });
       });
     }
@@ -1108,7 +1117,14 @@ window.XianArmory = (() => {
       if(v!==version)return;
       waiting.remove();
       const names=['Artwork','Statue','Colossus'],type=i=>i<12?0:i<16?1:2;
-      const coords=[[26,15],[18,24],[11,44],[11,56],[18,76],[26,85],[74,15],[82,24],[89,44],[89,56],[82,76],[74,85],[35,33],[65,33],[35,67],[65,67],[50,50]];
+      // Game order runs clockwise for paintings, counterclockwise for statues.
+      const coords=[[76,15],[85,24],[93.5,44],[93.5,56],[85,76],[76,85],[24,85],[15,76],[6.5,56],[6.5,44],[15,24],[24,15],[34,34],[34,66],[66,66],[66,34],[50,50]];
+      const grades=['','Common','Rare','Legendary','Unique','Heroic'];
+      const pct=n=>(n/10).toFixed(1)+'%';
+      const animate=(el,offset=0)=>{
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          el.animate([{opacity:.55,transform:'translateX('+offset+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:210,easing:'ease-out'});
+      };
       const catalogs=panCatalog.map(group=>group.filter(x=>x.side!=='Asmodians'));
       function planned(){
         return coords.map((_,i)=>{
@@ -1119,12 +1135,12 @@ window.XianArmory = (() => {
       let mine=planned(),mode='auto',preview=false;
       const modes=node('div','xp-filter'),syncLabel=node('small','xp-message');
       const currentPreset=()=>panSync.presets(owner).find(x=>mode==='auto'||mode===x.data.key);
-      const measured=reading=>reading.data.value.map((n,i)=>n===0?null:panCatalog[type(i)].find(x=>x.displayId===n)||{unknown:true,name:names[type(i)]+' #'+n,stats:{}});
+      const measured=reading=>reading.data.value.map((n,i)=>n===0?null:panCatalog[type(i)].find(x=>x.displayId===n||x.alternateId===n)||{unknown:true,name:names[type(i)]+' #'+n,stats:{}});
       function choicesForBoard(){
         modes.replaceChildren();
         const all=panSync.presets(owner),latest=all[0]?.data.key;
         const choose=(key,title,on)=>{
-          const b=button(title,()=>{mode=key;preview=false;message.textContent='';draw()});
+          const b=button(title,()=>{mode=key;preview=false;message.textContent='';draw();animate(layout);[...modes.children].find(t=>t.textContent===title)?.focus({preventScroll:true})});
           b.setAttribute('aria-pressed',String(on&&!preview));modes.append(b);
         };
         choose('auto',latest?'Auto · '+latest.slice(1):'Auto · Waiting',mode==='auto'&&!!latest);
@@ -1136,26 +1152,115 @@ window.XianArmory = (() => {
       function score(x){return ['Illusion','Wisdom','Death','Freedom','Time','Destruction'].reduce((n,k)=>n+(x.stats[k]||0),0)}
       const demo=[...sample[0].slice(0,12),...sample[1].slice(0,4),catalogs[2][0]];
 
-      const heading=node('div','xa-heading'),count=node('strong'),toggle=button('',()=>{preview=!preview;draw()});
-      heading.append(count,toggle);
+      const count=node('span','xp-count'),toggle=button('',()=>{preview=!preview;draw();animate(layout)});
+      c.querySelector('h2').append(count);
       const note=node('div','xp-note'),layout=node('div','xp-layout'),stage=node('div','xp-wheel'),totals=node('div','xp-totals'),caption=node('div','xp-caption');
-      const left=node('div','xp-left');left.append(stage,caption);layout.append(left,totals);c.append(heading,modes,syncLabel,note,layout);
+      const left=node('div','xp-left'),right=node('div','xp-right'),foot=node('div','xp-foot');
+      left.append(stage,caption);right.append(modes,totals);layout.append(left,right);
+      foot.append(note,syncLabel,toggle);c.append(layout,foot);
       const message=node('small','xp-message');message.setAttribute('role','status');c.append(message);
       const gallery=section('Decoration catalog'),filters=node('div','xp-filter'),results=node('div','xp-list');
       info(gallery,'Global · Both factions · '+panCatalog.flat().length+' entries. Your board offers Elyos and shared pieces. Use Custom for a missing drop.');
       gallery.append(filters,results);
       function art(x,k){
-        const el=node('span','xp-art');
+        const el=node('span','xp-art');el.dataset.grade=x?.grade||0;
         el.append(node('span','',x?x.name.split(' ').map(a=>a[0]).join('').slice(0,2):['▧','♜','✦'][k]));
         if(x?.icon){const icon=img('https://assets.playnccdn.com/static-aion2-gamedata/resources/'+x.icon+'.png');icon.className='xp-icon';icon.onload=()=>el.classList.add('loaded');el.append(icon)}
         return el;
       }
       const effects=x=>x.unknown?'Unknown decoration · Stats pending':Object.entries(x.stats).map(([k,n])=>k+' +'+n).join(' · ');
       const describe=(x,label)=>{caption.replaceChildren(node('strong','',x?.name||label),node('span','',x?effects(x):'Select a slot to place a decoration.'))};
+      const planner=section('Ranger upgrades'),panel=node('details','xp-plan'),summary=node('summary','','Compare upgrades · Bakarma Elyos');
+      const controls=node('div','xp-filter'),picks=node('div'),offers=node('div','xp-offers'),status=node('small','xp-message');
+      const select=label=>{const el=node('select');el.setAttribute('aria-label',label);controls.append(el);return el};
+      const focus=select('Ranger priority'),out=select('Replace slot'),order=select('Price filter');
+      focus.append(new Option('Ranger · PvE','all'),new Option('Cooldown reduction','Illusion'),new Option('Double Chance','Wisdom'));
+      order.append(new Option('Best gains','all'),new Option('Lowest price first','price'));
+      const refresh=button('Refresh prices',()=>loadAsks(true));
+      controls.append(refresh);panel.append(summary,controls,status,picks,offers);planner.append(panel);
+      let asks=new Map(),loading=false,loaded=false,failed=false,compare=()=>{},scope;
+      async function loadAsks(force){
+        if(loading||v!==version)return;
+        loading=true;refresh.disabled=true;compare();
+        try{
+          const sheet=await window.XianBakarmaAsks(force);
+          if(v!==version)return;
+          asks=sheet.prices;failed=sheet.error;loaded=true;
+          if(sheet.busy)setTimeout(()=>{if(panel.open&&v===version)loadAsks(false)},900);
+        }catch{failed=true}
+        finally{loading=false;refresh.disabled=false;if(v===version)compare()}
+      }
+      panel.ontoggle=()=>{if(panel.open)loadAsks(false)};
+      controls.onchange=()=>compare();
+      function upgrades(board,key,partial){
+        const id='pantheon-targets-'+key,stored=read(id,owner);
+        const label=i=>names[type(i)]+' '+(i<12?i+1:i<16?i-11:'');
+        const prev=scope===key?out.value:'';scope=key;
+        out.replaceChildren(new Option('Any slot',''),...board.map((x,i)=>new Option(label(i)+' · '+(x?.name||'Empty'),i)));
+        out.value=prev;
+        const chosen=new Map(),used=(k,x)=>board.some((y,i)=>type(i)===k&&x.name===y?.name)||[...chosen].some(([i,y])=>type(i)===k&&x.name===y.name);
+        for(let i=0;i<17;i++){
+          const rec=stored?.[i],x=catalogs[type(i)].find(t=>t.name===rec?.target);
+          if(x&&rec.from===(board[i]?.name||'')&&!used(type(i),x))chosen.set(i,x);
+        }
+        const changes=(n,o)=>Object.fromEntries(Object.keys(pantheonStats).map(stat=>[stat,(n?.stats[stat]||0)-(o?.stats[stat]||0)]));
+        const scoreDiff=d=>focus.value==='all'?['Illusion','Wisdom','Death','Freedom','Time','Destruction'].reduce((sum,k)=>sum+d[k],0):d[focus.value];
+        const diffText=d=>Object.entries(d).filter(([,n])=>n).map(([k,n])=>k+' '+(n>0?'+':'')+n).join(' · ');
+        const price=x=>{const q=asks.get(x.itemId);return q&&q.at>=Date.now()-86400000?q:null};
+        function choose(i,x){
+          if(x)chosen.set(i,x);else chosen.delete(i);
+          store(id,Object.fromEntries([...chosen].map(([j,t])=>[j,{from:board[j]?.name||'',target:t.name}])),owner);
+          out.value='';compare();
+        }
+        function row(i,x,added){
+          const q=price(x),el=node('div','xp-trade'),copy=node('div');
+          copy.append(node('strong','',(board[i]?.name||label(i))+' → '+x.name),
+            node('small','',diffText(changes(x,board[i]))),
+            node('small','xp-ask',grades[x.grade]+' · '+(q?fmt(q.price)+' Kinah · '+date(q.at):'No verified price')));
+          el.append(art(x,type(i)),copy,button(added?'Remove':'Add',()=>choose(i,added?null:x)));
+          return el;
+        }
+        compare=()=>{
+          offers.replaceChildren();picks.replaceChildren();
+          if(partial){status.textContent='Complete the board identification before comparing swaps.';return}
+          status.textContent=(loading?'Refreshing… ':failed?'Market unavailable. Check saved timestamps. ':!loaded?'':'Active asks up to 24h old. ')+
+            (focus.value==='all'?'Equal points for Illusion, Wisdom, Death, Freedom, Time and Destruction.':'Ranked by '+focus.value+' gain.')+' Stat comparison only. Shortlist saved on this device.';
+          if(chosen.size){
+            let cost=0,missing=0;
+            const delta=changes(null,null);
+            for(const [i,x] of chosen){
+              const q=price(x);if(q)cost+=q.price;else missing++;
+              for(const [k,n] of Object.entries(changes(x,board[i])))delta[k]+=n;
+              picks.append(row(i,x,true));
+            }
+            const base=board.reduce((sum,x)=>sum+(x?.stats.Illusion||0),0);
+            picks.prepend(node('strong','',chosen.size+' selected · '+(missing?missing===chosen.size?'Price unknown':fmt(cost)+' Kinah + '+missing+' unpriced':fmt(cost)+' Kinah')),
+              node('small','',diffText(delta)),node('small','xp-ask','Cooldown reduction '+pct(base)+' → '+pct(base+delta.Illusion)));
+          }
+          const list=[];
+          for(const [k,group] of catalogs.entries()){
+            const slots=board.map((x,i)=>i).filter(i=>type(i)===k&&!chosen.has(i)&&(out.value===''||i===+out.value));
+            if(!slots.length)continue;
+            for(const x of group){
+              if(used(k,x)||order.value==='price'&&!price(x))continue;
+              const options=slots.map(i=>({i,gain:scoreDiff(changes(x,board[i])),total:Object.values(changes(x,board[i])).reduce((a,b)=>a+b,0)}));
+              const best=options.sort((a,b)=>b.gain-a.gain||b.total-a.total)[0];
+              if(best.gain>0)list.push({...best,x,cost:price(x)?.price||Infinity});
+            }
+          }
+          list.sort((a,b)=>(order.value==='price'?a.cost-b.cost:0)||b.gain-a.gain||a.cost-b.cost||b.total-a.total||a.x.name.localeCompare(b.x.name));
+          offers.append(...list.map(({i,x})=>row(i,x,false)));
+          offers.scrollTop=0;
+          if(!list.length)offers.append(node('small','','No upgrades for these filters.'));
+        };
+        compare();
+      }
+
       function draw(){
+        closeTip();
         const live=preview?null:currentPreset();
         const board=preview?demo:live?measured(live):mine;
-        count.textContent=(preview?'Example':owner)+' · '+board.filter(Boolean).length+' / 17';
+        count.textContent=(preview?'Example · ':'')+board.filter(Boolean).length+' / 17';
         choicesForBoard();
         syncLabel.textContent=panSync.status();
         toggle.textContent=preview?'Back':'Preview example';
@@ -1163,7 +1268,7 @@ window.XianArmory = (() => {
         const partial=board.some(x=>x?.unknown);
         let text=preview?'Example with Kaisinel’s Illusion. Your board is unchanged.':
           live?'Game · Preset '+live.data.key.slice(1)+' · '+date(live.updatedAt)+' · Read only. Use Planner for changes.'+(partial?' Unknown decorations are excluded from totals.':''):
-          (panSync.presets(owner).length?'':'Waiting for a PC reading. Log in or switch Pantheon presets in AION 2. ')+'Plan for '+owner+' · Select a slot to edit. Changes stay outside the game.';
+          (panSync.presets(owner).length?'':'Waiting for a PC reading. Log in or switch Pantheon presets in AION 2. ')+'Select a slot to edit. Changes stay outside the game.';
         note.replaceChildren(node('span','',text));
 
         stage.replaceChildren();totals.replaceChildren();
@@ -1171,20 +1276,61 @@ window.XianArmory = (() => {
         const sum={};
         board.forEach((x,i)=>{
           const k=type(i),label=names[k]+(i===16?'':' '+(i<12?i+1:i-11));
-          const b=button('',()=>preview||live?describe(x,label):pick(i,label));
+          const b=button('',()=>{if(preview||live)showPiece(true);else{closeTip();pick(i,label)}});
           b.className='xp-slot xp-k'+k;b.style.left=coords[i][0]+'%';b.style.top=coords[i][1]+'%';
-          b.title=label+' · '+(x?x.name+' · '+effects(x):'Empty');b.setAttribute('aria-label',b.title);
-          b.onmouseenter=b.onfocus=()=>describe(x,label);
+          b.dataset.grade=x?.grade||0;b.setAttribute('aria-label',label+' · '+(x?x.name+' · '+effects(x):'Empty'));
+          function showPiece(pin=false){
+            closeTip();describe(x,label);if(!x)return;
+            anchor=b;pinned=pin;anchorSize.observe(b);b.setAttribute('aria-describedby',tip.id);
+            tip.classList.remove('arm-skill-tip','arm-item-tip');tip.classList.add('xp-tip');tip.dataset.grade=x.grade||0;
+            const head=node('header'),copy=node('div');
+            copy.append(node('strong','',x.name),node('small','',[grades[x.grade],label].filter(Boolean).join(' · ')));
+            head.append(art(x,k),copy);tip.replaceChildren(head);
+            if(x.unknown)tip.append(node('small','',effects(x)));
+            for(const [stat,n] of Object.entries(x.stats)){
+              const line=node('div','arm-tip-line');
+              line.append(node('span','',stat),node('b','','+'+n+' · '+pct(n)));tip.append(line);
+            }
+            tip.hidden=false;place();
+          }
+          b.onpointerenter=e=>{if(e.pointerType!=='touch')showPiece()};
+          b.onpointerleave=leave;b.onfocus=()=>showPiece();b.onblur=closeTip;
           b.append(art(x,k));stage.append(b);
           if(x){b.dataset.level=x.unknown?'unknown':Math.max(...Object.values(x.stats));for(const [stat,n] of Object.entries(x.stats))sum[stat]=(sum[stat]||0)+Number(n)}
         });
         if(board.some(Boolean))describe(board[16]||board.find(Boolean));else caption.replaceChildren(node('strong','','12 Artworks · 4 Statues · 1 Colossus'),node('span','','Select the centre to start with a Colossus.'));
-        totals.append(node('strong','',partial?'Known effects · partial':'Display effects'));
-        for(const [stat,sub] of Object.entries(pantheonStats)){
-          const line=node('div','xp-stat'),icon=node('img'),t=node('div');
-          icon.src=base+'stat-lords-'+stat.toLowerCase()+'.webp';icon.alt='';
-          t.append(node('strong','',stat),node('small','',sub));line.append(icon,t,node('b','','+'+(sum[stat]||0)+(sum[stat]?' · '+(sum[stat]/10).toFixed(1)+'%':'')));if(sum[stat])line.classList.add('reached');totals.append(line);
+        const title=node('div','xp-stat-head');
+        title.append(node('strong','',partial?'Known effects · partial':'Total effects'),node('span','','Points'),node('span','','Bonus'));
+        totals.append(title);
+        const slots=[...stage.querySelectorAll('.xp-slot')];
+        let pinnedStat='';
+        function light(stat){
+          if(stat){
+            const sources=board.filter(x=>x?.stats[stat]).length;
+            caption.replaceChildren(node('strong','',stat+' +'+sum[stat]+' · '+sources+(sources===1?' source':' sources')),
+              node('span','',pantheonStats[stat].split(' · ').map(t=>t+' '+pct(sum[stat])).join(' · ')));
+          }else if(board.some(Boolean))describe(board[16]||board.find(Boolean));
+          slots.forEach((b,i)=>{
+            const match=!!board[i]?.stats[stat];
+            b.classList.toggle('xp-lit',match);b.classList.toggle('xp-dim',!!stat&&!match);
+          });
+          for(const row of totals.querySelectorAll('.xp-stat'))row.setAttribute('aria-pressed',String(row.dataset.stat===pinnedStat));
         }
+        for(const [stat,sub] of Object.entries(pantheonStats).sort(([a],[b])=>(sum[b]||0)-(sum[a]||0))){
+          const n=sum[stat]||0,line=button('',()=>{pinnedStat=pinnedStat===stat?'':stat;light(pinnedStat)}),icon=node('img'),t=node('span');
+          line.className='xp-stat';line.dataset.stat=stat;line.setAttribute('aria-pressed','false');
+          icon.src=base+'stat-lords-'+stat.toLowerCase()+'.webp';icon.alt='';
+          t.append(node('strong','',stat),node('small','',sub));line.append(icon,t,node('b','','+'+n),node('b','',pct(n)));
+          if(n){
+            line.classList.add('reached');
+            line.onpointerenter=e=>{if(e.pointerType!=='touch')light(stat)};
+            line.onfocus=()=>light(stat);line.onblur=line.onpointerleave=()=>light(pinnedStat);
+            line.onkeydown=e=>{if(e.key==='Escape'){pinnedStat='';light('')}};
+          }else line.disabled=true;
+          totals.append(line);
+        }
+        totals.append(node('small','xp-message','Board bonuses before caps · Select a stat to highlight its sources.'));
+        upgrades(board,preview?'example':live?.data.key||'plan',partial);
       }
       function entry(x,k,click){
         const row=click?button('',click):node('div');row.className='xp-piece';
@@ -1192,7 +1338,7 @@ window.XianArmory = (() => {
       }
       let selected=0;
       const find=node('input');find.type='search';find.placeholder='Search name or stat';find.setAttribute('aria-label',find.placeholder);
-      const choices=names.map((label,k)=>button(label+' · '+panCatalog[k].length,()=>{selected=k;find.value='';filter()}));
+      const choices=names.map((label,k)=>button(label+' · '+panCatalog[k].length,()=>{const from=selected;selected=k;find.value='';filter();animate(results,from<k?12:-12)}));
       filters.append(...choices,find);find.oninput=filter;
       function match(x,q){return (x.name+' '+effects(x)).toLowerCase().includes(q.trim().toLowerCase())}
       function filter(){

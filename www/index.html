@@ -6181,6 +6181,19 @@ window.XianFarmCatalog = (() => {
    error=false;try{localStorage.setItem(priceKey,JSON.stringify(sheet))}catch{}
   }catch{error=true}finally{busy=false;render()}
  }
+ // Pantheon uses the same server-wide sheet. Some new listings only have a numeric ID.
+ window.XianBakarmaAsks=async(force=false)=>{
+  if(force||Date.now()-checked>=300000)await update(true);
+  const items=sheet?.items||[],now=Date.now();
+  const prices=new Map();
+  for(const x of items){
+   if(!x)continue;
+   const at=Date.parse(x.captured_at);
+   if(positive(x.item_key)&&x.listed===true&&positive(x.price)&&positive(x.listings)&&at>=now-86400000&&at<=now+300000)
+    prices.set(x.item_key,{at,price:x.price});
+  }
+  return {prices,error,busy};
+ };
  refresh.onclick=()=>update(true);
  if(!phone&&content){
   if(!content.calculator().excluded)try{content.changeCalculator('excluded',[...excluded])}catch{selectionError=true}
