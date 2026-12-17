@@ -328,8 +328,8 @@ window.XianS2=(()=>{
 /* Public Global armory. All tabs use the selected character’s own Bakarma profile and details. */
 window.XianArmory = (() => {
   'use strict';
-  const base='assets/armory/', tabs=['Overview','Daevanion','Upgrades','Skills','Titles','History','Alts'];
-  const tabIcons=['layout-grid','network','trending-up','zap','crown','history','users'];
+  const base='assets/armory/', tabs=['Overview','Arcana','Pantheon','Daevanion','Upgrades','Skills','Titles','History','Alts'];
+  const tabIcons=['layout-grid','cards','temple','network','trending-up','zap','crown','history','users'];
   const date=at=>new Date(at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
   const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
   const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el};
@@ -686,7 +686,8 @@ window.XianArmory = (() => {
           si.style.setProperty('--stat-image','url("'+base+iconFile+'")');const copy=node('span','arm-stat-text');copy.append(node('small','',x.name.replace(' [',' · ').replace(']','')));
           if(label==='Divine stats'){copy.append(node('span','arm-stat-effect',x.statSecondList?.[0]));const scale=node('meter');scale.min=0;scale.max=Math.max(...rows.map(stat=>stat.value),1);scale.value=x.value;b.append(si,copy,scale)}else b.append(si,copy);
           b.append(node('strong','',x.value));bind(b,{name:x.name,summary:String(x.value),notes:x.statSecondList||[]});g.append(b)}attrs.append(g)}
-      grid(block('Arcana'),gear.filter(x=>x.slotPos>=41),'item');
+      const deck=grid(block('Arcana'),gear.filter(x=>x.slotPos>=41),'item');
+      if(!gear.some(x=>Number(x.slotPos)===46||x.slotPosName==='Arcana6'||/^Scales\b/i.test(x.name)))deck.append(button('Scales · View Arcana',()=>show('Arcana')));
       grid(block('Pet & Wings'),Object.entries(current.companions).filter(([,x])=>x?.name).map(([k,x])=>({...x,summary:human(k)+(x.level?' · Lv. '+x.level:'')})));
       const sk=block('Skills');skillRows(sk,current.skills.filter(x=>x.acquired&&x.category!=='Dp'));sk.append(button('All skills  →',()=>show('Skills')));
       grid(block('Equipped Stigmas'),skills(current.skills.filter(x=>x.equip&&x.category==='Dp')));
@@ -968,10 +969,191 @@ window.XianArmory = (() => {
       await Promise.all([worker(),worker()]);if(v===version && changed)draw();else if(v===version){status();for(const note of reports.querySelectorAll('.arm-arcana-report .arm-note')){if(note.textContent.startsWith('Rolls saved')&&results.get(arcana.find(x=>String(x.slotPos)===note.parentElement.dataset.slot))?.at===s.at)note.remove()}}
     }
 
+    const cardNames=['Chalice','Parchment','Compass','Bell','Mirror','Scales'];
+    const setEffects=[
+      ['Vigor','Primal Vigor','+60 PvE Attack at 70% HP or higher.','+150 PvE Attack at 70% HP or higher.'],
+      ['Magic','Magic Armor','Restore 1,500 MP at 20% MP or lower. Cooldown 30s.','+1,000 PvE Defense at 50% MP or higher.'],
+      ['Punishment','Punishing Overture','+5% PvE Damage Tolerance.','+100 PvE Attack and +5% Boss Damage Boost at 70% HP or higher.'],
+      ['Protection','Protected Soul','+5% Restoration.','+10% Status Effect Resist. At 30% HP or lower, shield 10,000 damage for 5s. Cooldown 120s.'],
+      ['Indomitability','Indomitable Dedication','+5% PvP Damage Tolerance.','On Stun, Knockdown, Airborne, Grab, Frost or Fear, gain +50% PvP Damage Tolerance and +1,000 Critical Hit Resist for 5s. Cooldown 150s.']
+    ];
+    function arcanaPage(){
+      const s=current,v=version,deck=section('Arcana'),slots=node('div','xa-deck'),effects=section('All set effects'),list=node('div','xa-sets');
+      const cards=cardNames.map((name,i)=>s?.gear.find(x=>Number(x.slotPos)===41+i||x.slotPosName==='Arcana'+(i+1)||(i===5&&/^Scales\b/i.test(x.name))));
+      const detailsBySlot=[];
+      info(deck,(who||'XIAN')+' · '+(s?cards.filter(Boolean).length+' / 6 equipped · '+date(s.at):'No public gear yet'));
+      deck.append(slots);
+      info(effects,'Global · Season 2 · Highlighted tiers meet the card count. HP, MP and combat conditions still apply.');
+      effects.append(list);
+      function renderEffects(){
+        list.replaceChildren();
+        const matches=cards.map((x,i)=>setEffects.findIndex(([type,title])=>detailsBySlot[i]?.set?.name===title||x?.name?.toLowerCase().includes('of '+type.toLowerCase())));
+        setEffects.forEach(([type,title,two,four],i)=>{
+          const count=matches.filter(m=>m===i).length,box=node('div','xa-set'),h=node('div','xa-heading');
+          h.append(node('strong','',title),node('b','',s?count+' equipped':'—'));
+          box.append(h,node('small','','Of '+type+' · '+(i<2?'Chalice to Mirror':'Includes Scales')));
+          for(const [tier,text] of [[2,two],[4,four]]){
+            const row=node('div','xa-bonus'+(count>=tier?' reached':''));
+            row.append(node('b','',tier+' pc'+(count>=tier?' ✓':'')),node('span','',text));box.append(row);
+          }
+          list.append(box);
+        });
+      }
+      renderEffects();
+      cardNames.forEach((name,i)=>{
+        const x=cards[i],box=node('div','xa-item');slots.append(box);
+        box.append(node('small','xa-label','0'+(i+1)+'   /   '+name));
+        if(!x){box.append(node('strong','',s?'Not shown on profile':'No profile data'));if(i===5)box.append(node('small','','Punishment · Protection · Indomitability'));return}
+        const lines=node('div','xa-lines','Loading effects…');box.append(tile(x,'item',x.grade),lines);
+        details('item',x).catch(()=>null).then(result=>{
+          if(v!==version||s!==current)return;
+          const d=result?.data;lines.replaceChildren();
+          if(!d){lines.textContent='Card details unavailable';return}
+          detailsBySlot[i]=d;renderEffects();
+          if(result.at!==s.at)lines.append(node('small','','Saved details · '+date(result.at)));
+          for(const m of d.mainStats||[])lines.append(node('b','',m.name+' +'+m.value+(Number(m.extra)?' (+'+m.extra+')':'')));
+          for(const k of d.subSkills||[]){const row=node('span');row.append(node('span','',k.name),node('b','','+'+k.level));lines.append(row)}
+        });
+      });
+    }
+    const pantheonStats={
+      Illusion:'Cooldown reduction · Endurance Penetration',Wisdom:'MP cost reduction · Double Chance',
+      Life:'HP · Regeneration Chance',Destiny:'MP · Endurance Chance',
+      Death:'Critical Hit · Regeneration Penetration',Freedom:'Accuracy · Evasion',Space:'Movement Speed · Block Chance',
+      Time:'Combat Speed · Double Resist',Destruction:'Attack · Perfect Resist',Justice:'Defense · Perfect Chance'
+    };
+    let panCatalog,panPicker;
+    async function pantheonPage(){
+      const c=section('Pantheon'),v=version,owner=who||'XIAN';
+      const waiting=node('p','arm-note','Loading decorations…');c.append(waiting);
+      try{panCatalog??=await json(base+'pantheon.json')}catch{waiting.textContent='Decoration list unavailable. Reopen this tab to retry.';return}
+      if(v!==version)return;
+      waiting.remove();
+      const names=['Artwork','Statue','Colossus'],type=i=>i<12?0:i<16?1:2;
+      const coords=[[26,15],[18,24],[11,44],[11,56],[18,76],[26,85],[74,15],[82,24],[89,44],[89,56],[82,76],[74,85],[35,33],[65,33],[35,67],[65,67],[50,50]];
+      const catalogs=panCatalog.map(group=>group.filter(x=>x.side!=='Asmodians'));
+      const key='pantheon-v1',saved=read(key);
+      const mine=coords.map((_,i)=>{
+        const x=saved?.[i];
+        return x?.custom&&typeof x.name==='string'&&x.stats?x:catalogs[type(i)].find(t=>t.name===x)||null;
+      });
+      const sample=catalogs.map(group=>[...group].sort((a,b)=>score(b)-score(a)));
+      function score(x){return ['Illusion','Wisdom','Death','Freedom','Time','Destruction'].reduce((n,k)=>n+(x.stats[k]||0),0)}
+      const demo=[...sample[0].slice(0,12),...sample[1].slice(0,4),catalogs[2][0]];
+      let preview=false;
+      const heading=node('div','xa-heading'),count=node('strong'),toggle=button('',()=>{preview=!preview;draw()});
+      heading.append(count,toggle);
+      const note=node('div','xp-note'),layout=node('div','xp-layout'),stage=node('div','xp-wheel'),totals=node('div','xp-totals'),caption=node('div','xp-caption');
+      const left=node('div','xp-left');left.append(stage,caption);layout.append(left,totals);c.append(heading,note,layout);
+      const message=node('small','xp-message');message.setAttribute('role','status');c.append(message);
+      const gallery=section('Decoration catalog'),filters=node('div','xp-filter'),results=node('div','xp-list');
+      info(gallery,'Global · Both factions · '+panCatalog.flat().length+' entries. Your board offers Elyos and shared pieces. Use Custom for a missing drop.');
+      gallery.append(filters,results);
+      function art(x,k){
+        const el=node('span','xp-art');
+        el.append(node('span','',x?x.name.split(' ').map(a=>a[0]).join('').slice(0,2):['▧','♜','✦'][k]));
+        if(x?.icon){const icon=img('https://assets.playnccdn.com/static-aion2-gamedata/resources/'+x.icon+'.png');icon.className='xp-icon';icon.onload=()=>el.classList.add('loaded');el.append(icon)}
+        return el;
+      }
+      const effects=x=>Object.entries(x.stats).map(([k,n])=>k+' +'+n).join(' · ');
+      const describe=(x,label)=>{caption.replaceChildren(node('strong','',x?.name||label),node('span','',x?effects(x):'Select a slot to place a decoration.'))};
+      function draw(){
+        const board=preview?demo:mine;
+        count.textContent=(preview?'Example':owner)+' · '+board.filter(Boolean).length+' / 17';
+        toggle.textContent=preview?'My board':'Preview example';
+        message.hidden=preview;
+        note.replaceChildren(node('span','',preview?'Example with Kaisinel’s Illusion. Select a piece to inspect it. Your board is unchanged.':'Manual board · Saved on this device for '+owner+'. Select a slot to add, change or remove a piece.'));
+        stage.replaceChildren();totals.replaceChildren();
+        for(const angle of [0,45,-45,90]){const orbit=node('i','xp-orbit');orbit.style.transform='rotate('+angle+'deg)';stage.append(orbit)}
+        const sum={};
+        board.forEach((x,i)=>{
+          const k=type(i),label=names[k]+(i===16?'':' '+(i<12?i+1:i-11));
+          const b=button('',()=>preview?describe(x,label):pick(i,label));
+          b.className='xp-slot xp-k'+k;b.style.left=coords[i][0]+'%';b.style.top=coords[i][1]+'%';
+          b.title=label+' · '+(x?x.name+' · '+effects(x):'Empty');b.setAttribute('aria-label',b.title);
+          b.onmouseenter=b.onfocus=()=>describe(x,label);
+          b.append(art(x,k));stage.append(b);
+          if(x){b.dataset.level=Math.max(...Object.values(x.stats));for(const [stat,n] of Object.entries(x.stats))sum[stat]=(sum[stat]||0)+Number(n)}
+        });
+        if(board.some(Boolean))describe(board[16]||board.find(Boolean));else caption.replaceChildren(node('strong','','12 Artworks · 4 Statues · 1 Colossus'),node('span','','Select the centre to start with a Colossus.'));
+        totals.append(node('strong','','Display effects'));
+        for(const [stat,sub] of Object.entries(pantheonStats)){
+          const line=node('div','xp-stat'),icon=node('img'),t=node('div');
+          icon.src=base+'stat-lords-'+stat.toLowerCase()+'.webp';icon.alt='';
+          t.append(node('strong','',stat),node('small','',sub));line.append(icon,t,node('b','','+'+(sum[stat]||0)+(sum[stat]?' · '+(sum[stat]/10).toFixed(1)+'%':'')));if(sum[stat])line.classList.add('reached');totals.append(line);
+        }
+      }
+      function entry(x,k,click){
+        const row=click?button('',click):node('div');row.className='xp-piece';
+        const copy=node('span');copy.append(node('strong','',x.name+(x.side==='both'||!x.side?'':' · '+x.side)),node('small','',effects(x)));row.append(art(x,k),copy);return row;
+      }
+      let selected=0;
+      const find=node('input');find.type='search';find.placeholder='Search name or stat';find.setAttribute('aria-label',find.placeholder);
+      const choices=names.map((label,k)=>button(label+' · '+panCatalog[k].length,()=>{selected=k;find.value='';filter()}));
+      filters.append(...choices,find);find.oninput=filter;
+      function match(x,q){return (x.name+' '+effects(x)).toLowerCase().includes(q.trim().toLowerCase())}
+      function filter(){
+        choices.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===selected)));
+        results.replaceChildren(...panCatalog[selected].filter(x=>match(x,find.value)).map(x=>entry(x,selected)));
+        if(!results.childElementCount)results.append(node('small','','No matches.'));
+      }
+      function pick(i,label){
+        const k=type(i),dialog=node('dialog','xp-dialog'),bar=node('div','xa-heading'),tools=node('div','xp-filter'),body=node('div','xp-list');
+        panPicker=dialog;dialog.setAttribute('aria-label',label);
+        const close=()=>{dialog.close();dialog.remove();if(panPicker===dialog)panPicker=null};
+        dialog.oncancel=close;
+        bar.append(node('strong','',label+' · '+owner),button('Close',close));
+        const search=find.cloneNode();search.value='';
+        const taken=new Set(mine.filter((x,j)=>x&&type(j)===k&&j!==i).map(x=>x.name.trim().toLowerCase()));
+        function save(x){
+          if(v!==version)return close();
+          mine[i]=x;
+          const payload=mine.map(x=>x?.custom?x:x?.name||null);
+          store(key,payload);
+          message.textContent=JSON.stringify(read(key))===JSON.stringify(payload)?'Saved for '+owner+'.':'Storage unavailable. Changes are temporary.';
+          close();draw();stage.querySelectorAll('button')[i].focus({preventScroll:true});
+        }
+        function populate(){
+          body.replaceChildren();
+          for(const x of catalogs[k].filter(x=>match(x,search.value))){
+            const row=entry(x,k,()=>save(x));
+            if(taken.has(x.name.toLowerCase())){row.disabled=true;row.append(node('small','','Placed'))}
+            if(mine[i]?.name===x.name)row.setAttribute('aria-pressed','true');
+            body.append(row);
+          }
+          if(!body.childElementCount)body.append(node('small','','No matches. Use Custom to enter the in-game values.'));
+        }
+        search.oninput=populate;
+        function custom(){
+          const form=node('form','xp-custom'),title=node('input'),fields=[];
+          title.placeholder='Decoration name';title.required=true;title.maxLength=72;title.setAttribute('aria-label',title.placeholder);
+          const old=mine[i]?.custom?mine[i]:null;title.value=old?.name||search.value;
+          form.append(title);
+          for(const s of Object.keys(pantheonStats)){
+            const l=node('label','',s),n=node('input');n.type='number';n.min=0;n.max=999;n.placeholder='0';n.value=old?.stats[s]||'';l.append(n);fields.push([s,n]);form.append(l);
+          }
+          const error=node('small'),submit=node('button','btn','Place');submit.type='submit';form.append(error,submit);
+          form.onsubmit=e=>{
+            e.preventDefault();const name=title.value.trim(),stats=Object.fromEntries(fields.filter(([,n])=>+n.value>0).map(([s,n])=>[s,+n.value]));
+            if(!name||taken.has(name.toLowerCase())||!Object.keys(stats).length){error.textContent='Use a unique name and at least one stat.';return}
+            save({name,stats,custom:true});
+          };
+          body.replaceChildren(form);title.focus();
+        }
+        tools.append(search,button('Custom',custom));if(mine[i])tools.append(button('Remove',()=>save(null)));
+        dialog.append(bar,tools,body);document.body.append(dialog);populate();dialog.showModal();
+      }
+      draw();filter();
+    }
+
     function show(name){
+      if(panPicker){panPicker.close();panPicker.remove();panPicker=null}
       if(name==='Alts'&&active===name&&views.querySelector('.rr-armory'))return;
       active=name;root.classList.toggle('arm-show-alts',name==='Alts');version++;closeTip();views.replaceChildren();
-      controls.forEach((b,i)=>b.setAttribute('aria-pressed',String(tabs[i]===name)));if(name==='Alts'){window.XianRoster.armory(views,img);return}if(!current)return;
+      controls.forEach((b,i)=>b.setAttribute('aria-pressed',String(tabs[i]===name)));if(name==='Alts'){window.XianRoster.armory(views,img);return}
+      if(name==='Arcana')return arcanaPage();
+      if(name==='Pantheon')return void pantheonPage();
+      if(!current)return;
       if(name==='Overview')overview();
       else if(name==='Daevanion')boards();
       else if(name==='Upgrades')upgrades();
@@ -1092,7 +1274,7 @@ window.XianArmory = (() => {
       if(!who){current=valid(cached)&&Date.parse(cached.at)>Date.parse(seed.at)?cached:seed;statusText=current===seed?'Bundled NCSOFT profile':'Saved NCSOFT profile'}
       else{current=valid(cached)?cached:null;statusText='Saved NCSOFT profile'}
       root.dataset.armoryCharacter=who||'';
-      if(current){hero();show(active)}else{showLocalAlt(true);views.replaceChildren()}
+      if(current){hero();show(active)}else{showLocalAlt(true);if(active==='Pantheon'||active==='Arcana')show(active);else views.replaceChildren()}
       // Switching shows the stored copy at once. It is fetched again only when older than 15 minutes
       // (the background refresh usually keeps it newer), and then redrawn only if something changed.
       busy=false;refresh.disabled=false;await update(false);
