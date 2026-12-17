@@ -5095,6 +5095,7 @@ window.XianContent=(()=>{
     if(!wallet[id]||wallet[id].at<v.at)wallet[id]=v;
    }
   }
+  if(old.abyssGain&&(!next.abyssGain||old.abyssGain.at>next.abyssGain.at))next.abyssGain=old.abyssGain;
   const bag=old.odyle;
   if(bag&&(!next.odyle||bag.at>next.odyle.at||bag.complete&&!next.odyle.complete))next.odyle=bag;
   if(old.pets&&(!next.pets||old.pets.at>next.pets.at))next.pets=old.pets;
@@ -5107,7 +5108,7 @@ window.XianContent=(()=>{
   const order=[...new Set(value.order.filter(valid))].slice(0,64),wallets={};
   for(const name of ['XIAN',...order]){
    const w=wallets[name]={};
-   for(const id of [930100011,930100017,930100003,...(name==='XIAN'?[930200001]:[])]){
+   for(const id of [930100011,930100017,930100003,...(name==='XIAN'?[930200001,930100029]:[])]){
     const v=value.wallets?.[name]?.[id];
     if(Number.isSafeInteger(v?.at)&&v.at>0&&Number.isSafeInteger(v.count)&&v.count>=0)w[id]={at:v.at,count:v.count};
    }
@@ -5115,7 +5116,11 @@ window.XianContent=(()=>{
   const pets=petSnapshot(value.pets);
   const odyle=odyleSnapshot(value.odyle);
   const epoch=typeof value.epoch==='string'&&/^[a-f0-9-]{36}$/.test(value.epoch)?value.epoch:undefined;
-  return {order,wallets,pets,odyle,epoch};
+  // Carry AP separately because the ordinary checklist channel caps tasks at 100,000.
+  const a=value.abyssGain;
+  const abyssGain=a&&[a.count,a.cap,a.reset,a.at].every(Number.isSafeInteger)&&a.count>=0&&a.cap>0&&a.count<=a.cap&&a.cap<=100000000&&a.at>0&&a.at<a.reset&&a.at>=a.reset-604800000
+    ?{key:'abyssGain',count:a.count,cap:a.cap,at:a.at,reset:a.reset,directAp:a.directAp===true}:undefined;
+  return {order,wallets,pets,odyle,epoch,abyssGain};
  }
  function decode(item){
   try{
@@ -5227,13 +5232,13 @@ window.XianContent=(()=>{
    receive([make(profileId,value,old?.updatedAt??row.updatedAt)],[]);
    return true;
   },
-  publishProfile(order,account,member,bag,epoch){
+  publishProfile(order,account,member,bag,epoch,abyssGain){
    if(window.XianPrivate?.status().role!=='pc'||!account)return;
    const wallets={XIAN:account};
    for(const name of order)wallets[name]=Object.fromEntries([930100011,930100017,930100003].map(id=>[id,member(name)?.values?.['currency-'+id]]));
    const old=read(profileId);
    const pets=localPets&&localPets.at>(old?.pets?.at||0)?localPets:old?.pets;
-   const next=keepReadings(rosterSnapshot({order,wallets,pets,odyle:bag,epoch}),old);
+   const next=keepReadings(rosterSnapshot({order,wallets,pets,odyle:bag,epoch,abyssGain}),old);
    // Ignore repeated identical readings. A clock refresh must never create a new sync entry.
    const signature=data=>JSON.stringify(data,(k,v)=>k==='at'?undefined:v);
    if(signature(next)!==signature(old))write(profileId,next);
@@ -6541,7 +6546,7 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
 window.XianChecklist = { mount() {
  const page=$('checklist'),progress=$('progress'),bridge=window.chrome?.webview;
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
- const paths={centuryroot:'icons/wallet-centuryroot.png',phantasmal:'icons/wallet-phantasmal.webp',quna:'icons/wallet-quna.png',points:'icons/wallet-abyss.png',duty:'checklist/duty-missions.png',supply:'checklist/supply-request.png',gathers:'icons/odyle.png',kina:'checklist/kina.png',bound:'checklist/kina-bound.png',shop:'icons/event-merchant.svg',energy:'xian-app-energy.webp',fissure:'checklist/fissure.png',cube:'atlas/cube-red.png',shugo:'checklist/shugo.png',abyss:'checklist/abyss.png',arena:'checklist/arena.svg',nightmare:'checklist/nightmare.png',ascension:'checklist/ascension.png',invasion:'checklist/invasion.svg',location:'checklist/location.svg',command:'checklist/command.png'};
+ const paths={centuryroot:'icons/wallet-centuryroot.png',phantasmal:'icons/wallet-phantasmal.webp',quna:'icons/wallet-quna.png',points:'icons/wallet-abyss.png',seasonPoints:'icons/wallet-season2.png',duty:'checklist/duty-missions.png',supply:'checklist/supply-request.png',gathers:'icons/odyle.png',kina:'checklist/kina.png',bound:'checklist/kina-bound.png',shop:'icons/event-merchant.svg',energy:'xian-app-energy.webp',fissure:'checklist/fissure.png',cube:'atlas/cube-red.png',shugo:'checklist/shugo.png',abyss:'checklist/abyss.png',arena:'checklist/arena.svg',nightmare:'checklist/nightmare.png',ascension:'checklist/ascension.png',invasion:'checklist/invasion.svg',location:'checklist/location.svg',command:'checklist/command.png'};
  function icon(key){const img=node('img',null,'cl-icon');img.src='assets/'+paths[key];img.alt='';return img}
  const daily=[
   ['dutyMissions','Duty Missions',5,'Bakarma','duty'],['gathers','Gather Limit',1000,'Bakarma','gathers'],
@@ -6835,8 +6840,48 @@ window.XianChecklist = { mount() {
  const entryRows=[[4,'Nightmare','nightmare'],[101,'Growth Dungeon · Unknown Fissure','fissure'],[80000001,'Ascension Trial · 3/week per server','ascension'],[8,'Dimensional Invasion','invasion'],[3,'Lower Abyss · 1h/week + carryover','abyss']];
  // These are spendable balances. Weekly AP, rank points and entry tickets are separate readings.
  const quna=930200001;
- const currencies=[[930100011,'Centuryroot Token','centuryroot'],[930100017,'Nightmare Coins','phantasmal','Phantasmal Fragment'],[quna,'Quna','quna'],[930100003,'Abyss Points','points']];
- const walletRows=[[930100031,'Unbound Kinah','kina'],[930100001,'Bound Kinah','bound'],...currencies];
+ const currencies=[[930100011,'Centuryroot Token','centuryroot'],[930100017,'Nightmare Coins','phantasmal','Phantasmal Fragment'],[quna,'Quna','quna'],[930100029,'Season Points','seasonPoints']];
+ // Keep the dashboard slot (including custom placement) and the separate Arcana tracker.
+ const apCard=document.querySelector('#overview [data-layout-item="arcana-progress"]');
+ const apAmount=node('div','—','stat-value gold'),apFill=node('span'),apTrack=node('div',null,'meter');
+ const apWeek=node('div',null,'home-abyss-week'),apTitle=node('span'),apTotals=node('strong');
+ if(apCard){
+  const legacy=node('div');legacy.hidden=true;legacy.append(...apCard.childNodes);
+  // Arcana's quick counter is still updated by the shared dashboard.
+  page.after(legacy);
+  const title=node('div',null,'stat-label'),coin=icon('points');coin.className='stat-item-icon';
+  title.append(coin,node('span','Abyss Points'));
+  apCard.dataset.editorRowTitle='Abyss Points';
+  apAmount.id='homeAbyssBalance';apFill.id='homeAbyssMeter';apTrack.append(apFill);
+  apWeek.id='homeAbyssWeek';apWeek.hidden=true;apWeek.append(apTitle,apTotals);
+  apCard.classList.add('app-home-action','home-abyss');apCard.tabIndex=0;
+  apCard.append(title,apAmount,apTrack,apWeek);
+  apCard.setAttribute('role','button');apCard.setAttribute('aria-controls',apWeek.id);
+  apCard.setAttribute('aria-expanded','false');apCard.title='Weekly Abyss Points gain';
+  const toggleGain=e=>{
+   if(document.documentElement.classList.contains('dashboard-editing')||e.target.closest('[data-editor-ui],button,input,a'))return;
+   e.preventDefault();apWeek.hidden=!apWeek.hidden;
+   apCard.setAttribute('aria-expanded',String(!apWeek.hidden));
+  };
+  apCard.addEventListener('click',toggleGain);
+  apCard.addEventListener('keydown',e=>{if(e.target===apCard&&!e.repeat&&(e.key===' '||e.key==='Enter'))toggleGain(e)});
+ }
+ let apLast;
+ function updateHomeAP(now){
+  const entry=ownDaily.abyssGain;
+  const valid=entry?.reset===nextWeeklyReset(now)&&entry.cap>0;
+  const balance=amount(lastBalances[930100003]?.count);
+  const signature=balance+'|'+(valid?entry.count+'/'+entry.cap:'');
+  if(apLast===signature)return;
+  apLast=signature;apAmount.textContent=balance;
+  const pc=valid?100*entry.count/entry.cap:0;
+  apFill.style.width=pc+'%';
+  apTitle.textContent='Weekly gain'+(valid?' · '+Math.floor(pc)+'%':'');
+  apTotals.textContent=valid?pretty(entry.count)+' / '+pretty(entry.cap):'Awaiting weekly data';
+ }
+ updateHomeAP(Date.now());
+
+ const walletRows=[[930100031,'Unbound Kinah','kina'],[930100001,'Bound Kinah','bound'],...currencies.slice(0,-1),[930100003,'Abyss Points','points']];
  const walletStrip=node('div',null,'home-wallet'),figures=new Map();
  const checkWallet=node('div',null,'home-wallet cl-wallet');
 
@@ -6850,28 +6895,32 @@ window.XianChecklist = { mount() {
   if(fullName!==name){label.setAttribute('role','img');label.setAttribute('aria-label',fullName);label.title=fullName}
   label.className='stat-label';value.className='stat-value';label.prepend(icon(img));link.classList.add('stat-card','card');
   link.append(label,value);walletStrip.append(link);figures.set(id,value);
-  const check=node('article',null,'stat-card card');check.dataset.currency=id;
-  const num=node('strong','—','stat-value');check.append(label.cloneNode(true),num);checkFigures.set(id,num);checkWallet.append(check);
+  const check=node('article',null,'stat-card card');const checkId=id===930100029?930100003:id;check.dataset.currency=checkId;
+  const num=node('strong','—','stat-value');check.append(label.cloneNode(true),num);if(checkId!==id)check.firstChild.replaceChildren(icon('points'),'Abyss Points');checkFigures.set(checkId,num);checkWallet.append(check);
   link.onclick=e=>{if(document.documentElement.classList.contains('dashboard-editing'))e.preventDefault()};
  }
  const energyGrid=$('overview')?.querySelector('.overview-grid');
  if(energyGrid)energyGrid.after(walletStrip);else $('overviewQuickTrackers')?.before(walletStrip);
  function fromPC(){
-  const account=window.XianContent?.profile()?.wallets.XIAN;
+  const profile=window.XianContent?.profile(),account=profile?.wallets.XIAN;
+  if(acceptDaily(profile?.abyssGain))try{localStorage.setItem(cacheKey,JSON.stringify(ownDaily))}catch{}
   showWallet(account?{homeWallet:account}:null);
   last='';refresh();
  }
  window.addEventListener('xian-private-roster',fromPC);
  function showWallet(m){
-  for(const [id] of currencies){
+  for(const [id] of [...currencies,[930100003]]){
    const v=m?.homeWallet?.[id];
    // Missing entries in an authoritative roster (account switch) invalidate the previous account's values.
    if(m && Object.hasOwn(m,'homeWallet') && !v && id!==930100003)delete lastBalances[id];
    if(v && num(v.at) && num(v.count) && (!lastBalances[id]||v.at>=lastBalances[id].at))lastBalances[id]=v;
-   put(figures.get(id),amount(lastBalances[id]?.count));
+   if(figures.has(id))put(figures.get(id),amount(lastBalances[id]?.count));
   }
  }
- showWallet({homeWallet:window.XianContent?.profile()?.wallets.XIAN});
+ const initial=window.XianContent?.profile();
+ acceptDaily(initial?.abyssGain);
+ showWallet({homeWallet:initial?.wallets.XIAN});
+ updateHomeAP(Date.now());
 
  const rows=[
   ...walletRows.map(([id,label,image,fullName])=>({id:'currency-'+id,label,image,fullName,group:'Character',account:id===quna})),{id:'location',label:'Location',image:'location',group:'Character'},
@@ -6936,7 +6985,7 @@ window.XianChecklist = { mount() {
   if(alt)renderResources(shugo,personal.cube?.count,'',personal.energy);
   else renderResources(shugo,cubeCount,cubeDetail,odyle);
 
-  for(const [id] of currencies){
+  for(const [id] of checkFigures){
    const value=alt&&id!==quna?personal['currency-'+id]:lastBalances[id];
    const box=checkFigures.get(id);box.textContent=amount(value?.count);
    box.parentElement.hidden=roster.hidden('currency-'+id);
@@ -7024,6 +7073,7 @@ window.XianChecklist = { mount() {
  }
  function refresh(){
   if(document.hidden)return;
+  updateHomeAP(Date.now());
   const now=Date.now();if(['#progress','#weekly','#season-preparation'].includes(location.hash)){season(now);return}
   if(location.hash!=='#checklist')return;
   const dr=nextDailyReset(now),wr=nextWeeklyReset(now);

@@ -25,7 +25,12 @@ const walletKey='xian.mobile.currencyOrder',wallets=all('.home-wallet');
 function arrange(){
  let saved=[];try{const v=JSON.parse(localStorage.getItem(walletKey));if(Array.isArray(v))saved=v}catch{}
  for(const root of wallets){
-  const cards=all(':scope>[data-currency]',root),ids=[...new Set([...saved,...cards.map(n=>n.dataset.currency)])];
+  // Home uses Season 2 points in the same position as Checklist's Abyss balance.
+  // Accept orders saved with either ID, without rewriting the existing preference.
+  const cards=all(':scope>[data-currency]',root),current=cards.map(n=>n.dataset.currency);
+  const alias=current.includes('930100029')?'930100029':'930100003';
+  const order=saved.map(String).map(id=>id==='930100003'||id==='930100029'?alias:id);
+  const ids=[...new Set([...order,...current])];
   // Put the actual cards in reading order. Layout refreshes can clear inline CSS.
   const sorted=cards.slice().sort((a,b)=>ids.indexOf(a.dataset.currency)-ids.indexOf(b.dataset.currency));
   if(sorted.some((card,i)=>cards[i]!==card))root.append(...sorted);
@@ -49,7 +54,7 @@ window.XianWalletOrder=()=>{
  box.append(head,make('p','','Home and Checklist · left to right, then top to bottom'),list,close);
  close.onclick=()=>box.close();box.onclose=()=>box.remove();document.body.append(box);render();box.showModal();
 };
-for(const c of all('#overview :is([data-layout-item="charged-energy"],[data-layout-item="home-cube-keys"],[data-layout-item="home-shugo-keys"],[data-layout-item="arcana-progress"],.quick-track-card)')){
+for(const c of all('#overview :is([data-layout-item="charged-energy"],[data-layout-item="home-cube-keys"],[data-layout-item="home-shugo-keys"],.quick-track-card)')){
  c.setAttribute('role','link');c.tabIndex=0;
  if(c.matches('a'))c.href='#checklist';
  const open=e=>{if(e.target.closest('[data-editor-ui]'))return;e.preventDefault();e.stopImmediatePropagation();window.XianMobile.go('checklist')};
