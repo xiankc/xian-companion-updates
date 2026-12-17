@@ -1167,10 +1167,11 @@ window.XianArmory = (() => {
       const layout=node('div','gi-layout'),rail=node('div','gi-rail'),dial=node('div','gi-dial'),detail=node('div','gi-detail');
       const bottom=node('div','gi-foot'),notice=node('small','arm-note'),file=node('input');
       file.type='file';file.accept='.json';file.hidden=true;
-      top.append(presets,counters);layout.append(rail,dial,detail);
+      const context=node('div','gi-context'),board=node('div','gi-board');
+      top.append(presets,counters);board.append(rail,dial);context.append(top,board);layout.append(context,detail);
       const reset=button('Import reading',()=>file.click());
       bottom.append(node('small','arm-note','Account-wide · Entries and locks are editable here. Changes stay outside the game.'),reset,file);
-      host.append(top,layout,bottom,notice);
+      host.append(layout,bottom,notice);
       const id=(g=genusIndex)=>genusPreset+'_'+g;
       const source=node('div','st-source'),stamp=node('small','arm-note');
       let manual=false,game;
@@ -1253,14 +1254,17 @@ window.XianArmory = (() => {
         stat.after(suggest);grade.after(info);suggestRange();
       }
       function crystal(k){
-        const title=k===5?'Universal':names[k],key='crystal_'+k,manual=read(key)?.n;
-        const stock=store.calculator()?.stock,rows=stock?.Rows?.filter(x=>x.Item===531900004+k);
-        const amount=manual??(rows?.length?rows.reduce((n,r)=>n+r.Amount,0):null);
+        const title=k===5?'Universal':names[k],key='crystal_'+k,entered=read(key)?.n;
+        // Login counters are currency. Unused crystal items in Storage are separate.
+        const observed=game?.crystals?.[[1,0,2,3,4,5][k]];
+        const amount=observed??entered;
         const b=button('',()=>setCount(key,title+' Soul Crystals',amount,2147483647,0));
         b.className='gi-crystal';
         const jewel=node('img');jewel.alt='';jewel.src='assets/atlas/soul-'+(531900004+k)+'.png';
-        b.title=title+' Soul Crystals · '+(manual!=null?'Manual count':amount!=null?'Storage only · '+date(stock.At):'Set count');
-        b.append(jewel,node('span','',title),node('b','',amount?.toLocaleString('en-US')??'—'),node('small','',manual!=null?'Manual':amount!=null?'Storage':'Set count'));
+        const source=observed!=null?'Login':entered!=null?'Manual':'Not read';
+        b.title=title+' Soul Crystals · '+(observed!=null?'Last login · '+date(game.at):entered!=null?'Edit manual count':'No count received. Start the Companion before login, or click to enter a count.');
+        b.append(jewel,node('span','',title),node('b','',amount?.toLocaleString('en-US')??'Not read'),node('small','',source));
+        if(observed!=null)b.disabled=true;
         return b;
       }
       function render(){
@@ -1305,8 +1309,8 @@ window.XianArmory = (() => {
             const key=row.stat.toLowerCase()+'|'+row.percent;
             const item=sums.get(key)||{...row,value:0};item.value+=row.value;sums.set(key,item);
           }
-          const received=game?game.groups.filter(x=>x.pages[genusPreset-1]).length:5;
-          detail.append(node('small','arm-note','Recorded effects · '+received+'/5 genera · Preset '+genusPreset));
+          const received=game?game.groups.filter(x=>x.pages[genusPreset-1]?.length).length:5;
+          if(received<5)detail.append(node('small','gi-incomplete','Partial total · '+received+' of 5 groups available'));
           for(const row of sums.values()){
             const line=node('div','gi-line');line.append(node('span','',row.stat),node('b','',Number(row.value.toFixed(2))+(row.percent?'%':'')));detail.append(line);
           }

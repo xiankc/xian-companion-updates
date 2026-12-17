@@ -5041,6 +5041,9 @@ window.XianContent=(()=>{
     groups.push({level:g.level,pages});
    }
    insight={at:ins.at,groups};
+   if(Array.isArray(ins.crystals)&&ins.crystals.length===6&&
+      ins.crystals.every(n=>n===null||Number.isInteger(n)&&n>=0&&n<=2147483647))
+    insight.crystals=ins.crystals.slice();
   }
   return {epoch:epoch??null,insight,sheets};
  }

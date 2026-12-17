@@ -216,7 +216,7 @@ const changeLogTopics=[
  ['Genus Insight','Characters',[
   ['Game reading','Start the Windows Companion before signing in to AION 2. Open any of the five account presets on Windows or a paired phone. Check the reading time after a reroll.','character','Genus Insight'],
   ['Roll, Best and MAX','Tap Best for the ranges by grade. A full board (9/9) can still have room for improvement. MAX marks the best known roll for that effect and slot.','character','Genus Insight'],
-  ['Effects and crystals','All Applied Effects adds up the recorded groups. Check the genus and Universal crystals, or use Manual entries for locks. Login readings do not include locks.','character','Genus Insight']]],
+  ['Effects and crystals','Presets and the wheel stay together while you scroll long effect lists on desktop. Check genus and Universal crystal counts from the last compatible login. Manual entries are available for missing counts and locks.','character','Genus Insight']]],
  ['Pets','Collection',[
   ['Level-up alerts','Preview level-up shows two example pets with their progress bars. The preview leaves your real alerts untouched.','pets'],
   ['All Owned Effects','Review the twelve bonuses from learned pets, grouped by stat. The colors match the genus filters. Farming filters do not affect these totals.','pets',null,'owned']]],
@@ -239,6 +239,34 @@ const changeLogTopics=[
   ['Combat Meter','The last attempt stays visible after a wipe or boss reset. New attempts restart the damage counter and timer.','combat-meter'],
   ['Shugo and Hidden Cubes','Entry timers turn green when open and red for the final 30 seconds. Shugo shows base and bonus keys. Keep Invasion and Rift visible during entry in Event Alerts settings. Cube alerts with missing directions update when your position is known.','settings']]]]
 ];
+// Remember read articles locally. Changing a description or destination makes it new again.
+const xcReadKey='xian.changelog.read.v1';
+const xcArticles=changeLogTopics.flatMap(([, ,items])=>items);
+const xcKey=entry=>JSON.stringify(entry);
+function xcLoadRead(){
+ try{
+  const read=JSON.parse(localStorage.getItem(xcReadKey));
+  if(Array.isArray(read))return new Set(read);
+ }catch{}
+ const recent=new Set(['Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
+ return new Set(xcArticles.filter(([title])=>!recent.has(title)).map(xcKey));
+}
+const xcRead=xcLoadRead();
+const xcNew=entry=>!xcRead.has(xcKey(entry));
+function xcSaveRead(){
+ try{localStorage.setItem(xcReadKey,JSON.stringify(xcArticles.filter(entry=>!xcNew(entry)).map(xcKey)))}catch{}
+ const count=xcArticles.filter(xcNew).length;
+ const trigger=document.querySelector('.app-changelog-button');
+ if(trigger){
+  trigger.classList.toggle('xc-unread',count>0);
+  const title='Changelog and my edits'+(count?' · '+count+' new':'');
+  trigger.title=title;trigger.setAttribute('aria-label',title);
+ }
+}
+function xcMarkRead(entries){
+ for(const entry of entries)xcRead.add(xcKey(entry));
+ xcSaveRead();
+}
 const logView={open:new Set(),top:0,focus:null};
 let logNavigation;
 function visitChange(page,tab,part){
@@ -299,17 +327,48 @@ function changeLogList(){
  header.append(el('strong',changeLogPhone?'XIAN · Android':'XIAN Companion '+(window.XianVersionLabel||'')),el('small',changeLogPhone?window.XIAN_MOBILE?.webVersion:'Season 2'));
  dialog.append(header);
  if(!changeLogPhone&&window.XianReleaseSummary)dialog.append(el('p',window.XianReleaseSummary,'xc-summary'));
+ const fresh=xcArticles.filter(xcNew);
+ if(fresh.length){
+  const tools=el('div',undefined,'xc-read-tools');
+  tools.append(el('span',fresh.length+' new '+(fresh.length===1?'change':'changes')));
+  button('Mark all as read',()=>{
+   xcMarkRead(fresh);
+   dialog.querySelectorAll('.xc-new').forEach(mark=>mark.remove());
+   tools.hidden=true;
+   dialog.querySelector('.xc-tabs [aria-pressed=true]')?.focus({preventScroll:true});
+  },tools);
+  dialog.append(tools);
+ }
  const list=el('div',undefined,'xc-topics');dialog.append(list);
  for(const [name,section,items] of changeLogTopics){
   const group=el('details',undefined,'xc-topic'),head=el('summary');
-  head.append(el('strong',name),el('small',section));group.append(head);list.append(group);
+  head.append(el('strong',name));
+  const pending=items.filter(xcNew).length;
+  if(pending)head.append(el('span',pending>1?'NEW · '+pending:'NEW','xc-new'));
+  head.append(el('small',section));group.append(head);list.append(group);
   group.open=logView.open.has(name);
   group.ontoggle=()=>{if(group.isConnected){if(group.open)logView.open.add(name);else logView.open.delete(name)}};
-  for(const [title,copy,page,tab,part] of items){
+  for(const entry of items){
+   const [title,copy,page,tab,part]=entry;
    const item=el('div',undefined,'xc-item');
    const label=part==='owned'?'All Owned Effects':part==='swaps'?'Ranger upgrades':part==='equipment'?'Equipment':tab||({news:'News',overview:'Home',checklist:'Checklist',guides:'Ranger guide',pets:'Pets','combat-meter':'Combat Meter',settings:'Settings'})[page];
-   item.append(el('strong',title),el('p',copy));group.append(item);
-   const link=button('Open '+label,()=>visitChange(page,tab,part),item);
+   item.append(el('strong',title));
+   if(xcNew(entry)){
+    const badge=button('NEW',()=>{
+     xcMarkRead([entry]);
+     badge.remove();
+     const left=items.filter(xcNew).length,tag=head.querySelector('.xc-new');
+     if(left)tag.textContent=left>1?'NEW · '+left:'NEW';
+     else tag.remove();
+     const total=xcArticles.filter(xcNew).length,tools=dialog.querySelector('.xc-read-tools');
+     tools.firstChild.textContent=total+' new '+(total===1?'change':'changes');
+     tools.hidden=!total;
+     link.focus({preventScroll:true});
+    },item);
+    badge.className='xc-new';badge.title='Mark as read';badge.setAttribute('aria-label','Mark as read · '+title);
+   }
+   item.append(el('p',copy));group.append(item);
+   const link=button('Open '+label,()=>{xcMarkRead([entry]);visitChange(page,tab,part)},item);
    link.className='xc-jump';link.setAttribute('aria-label','Open '+label+' · '+title);
   }
  }
@@ -356,6 +415,7 @@ function openChangelog(tab='release'){
 window.XianOpenChangelog=()=>openChangelog();
 
 const bottom=document.querySelector('.desktop-menu-bottom');if(bottom){const changes=button('◷',()=>openChangelog(),bottom);changes.title='Changelog and my edits';changes.setAttribute('aria-label','Changelog and my edits');changes.className='app-changelog-button'}
+xcSaveRead();
 // Soft removal affects the layout only. Original modules and their live values remain.
 prefs.deletedWidgets??={};prefs.deletedRows??={};
 const trashSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>';
