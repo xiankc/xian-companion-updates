@@ -340,6 +340,84 @@ window.XianArmory = (() => {
   const keyFor=(k,n=who)=>'xian-armory-1/'+(n?'alt/'+n+'/':'')+k;
   const read=(k,n=who)=>{try{return JSON.parse(localStorage.getItem(keyFor(k,n)))}catch{return null}};
   const store=(k,v,n=who)=>{try{localStorage.setItem(keyFor(k,n),JSON.stringify(v))}catch{/* keep the current observation in memory */}};
+  // Three measured presets and seventeen independent planning slots. Only the native
+  // Windows reader can originate a measurement. No profile, token or frame is relayed.
+  const panSync=(()=>{
+    const api=window.XianPrivate,desktop=window.chrome?.webview,cache='pantheon-sync-v2';
+    const rows=new Map(),id=(owner,key)=>'p'+Array.from(new TextEncoder().encode(owner),v=>v.toString(16).padStart(2,'0')).join('')+'_'+key;
+    const validName=s=>typeof s==='string'&&/^[\p{L}\p{N}_-]+$/u.test(s)&&new TextEncoder().encode(s).length<=34;
+    const row=(owner,key,value,updatedAt)=>({id:id(owner,key),updatedAt,data:{owner,key,value}});
+    function validRow(r){
+      const d=r?.data;
+      if(!validName(d?.owner)||!/^([g][123]|m([0-9]|1[0-6]))$/.test(d.key)||r.id!==id(d.owner,d.key)||!Number.isSafeInteger(r.updatedAt))return false;
+      const val=d.value;
+      if(d.key.startsWith('g'))return Array.isArray(val)&&val.length===17&&val.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=100000);
+      return val===null||typeof val==='string'||(val?.custom===true&&typeof val.name==='string'&&val.stats&&typeof val.stats==='object');
+    }
+    function insert(r){
+      if(!validRow(r)||r.updatedAt<=(rows.get(r.id)?.updatedAt||0))return false;
+      rows.set(r.id,r);return true;
+    }
+    let notify=()=>{},syncedAt=0,error='';
+    function persist(){
+      try{localStorage.setItem(keyFor(cache,null),JSON.stringify([...rows.values()]));error='';return true}
+      catch{error='Could not save on this device.';return false}
+    }
+    const saved=read(cache,null);if(Array.isArray(saved))saved.forEach(insert);
+    // Migrate old boards once. A dated edit always outranks a legacy slot.
+    try{
+      let migrated=false;
+      for(let i=0;i<localStorage.length;i++){
+        const match=/^xian-armory-1\/(?:alt\/([^/]+)\/)?pantheon-v1$/.exec(localStorage.key(i));
+        if(!match)continue;
+        const owner=match[1]||'XIAN',old=read('pantheon-v1',match[1]||null);
+        if(validName(owner)&&Array.isArray(old))old.slice(0,17).forEach((value,i)=>{
+          if(value&&insert(row(owner,'m'+i,value,1600000000001+(desktop?1:0))))migrated=true;
+        });
+      }
+      if(migrated)persist();
+    }catch{}
+    function ingest(items,local){
+      const owners=new Set();
+      for(const r of items)if(insert(r))owners.add(r.data.owner);
+      if(!owners.size)return;
+      persist();if(local)api?.changed('pantheon',350);
+      for(const name of owners)notify(name);
+    }
+    desktop?.addEventListener('message',({data:m})=>{
+      if(m?.type!=='pantheon'||!m.boards)return;
+      const batch=[];
+      for(const [name,presets] of Object.entries(m.boards)){
+        if(!validName(name))continue;
+        for(const [n,b] of Object.entries(presets||{}))if(String(b?.preset)===n)batch.push(row(name,'g'+n,b.slots,b.at));
+      }
+      ingest(batch,true);
+    });
+    api?.register('pantheon',{
+      items:()=>[...rows.values()].filter(r=>!!desktop||r.data.key[0]==='m'),
+      busy:()=>false,apply:items=>ingest(items,false),
+      synced:({at})=>{syncedAt=at;notify(null)}
+    });
+    api?.onStatus?.(()=>notify(null));
+    return {
+      watch(fn){notify=fn},
+      status(){
+        if(error)return error;
+        if(!api?.status().available)return 'Local · Pair your phone in App connection to sync.';
+        if(api.status().online===false)return 'Offline · Saved changes will retry.';
+        return syncedAt?'Private sync · '+new Date(syncedAt).toLocaleTimeString():'Private sync · Waiting for connection';
+      },
+      presets(owner){return [1,2,3].map(n=>rows.get(id(owner,'g'+n))).filter(Boolean).sort((a,b)=>b.updatedAt-a.updatedAt)},
+      planned(owner,i){return rows.get(id(owner,'m'+i))?.data.value},
+      change(owner,i,value){
+        const key='m'+i,at=Math.max(Date.now(),1+(rows.get(id(owner,key))?.updatedAt||0));
+        if(!insert(row(owner,key,value,at)))return false;
+        const ok=persist();api?.changed('pantheon',400);return ok;
+      }
+    };
+  })();
+
+
   const live=(path,extra,n=who)=>'armory-live/'+path+(n||extra?'?'+[n?'character='+encodeURIComponent(n):'',extra||''].filter(Boolean).join('&'):'');
   // Same profile apart from the moment it was read: nothing on the page has to be drawn again.
   const same=(a,b)=>!!a&&!!b&&JSON.stringify({...a,at:0})===JSON.stringify({...b,at:0});
@@ -1032,19 +1110,36 @@ window.XianArmory = (() => {
       const names=['Artwork','Statue','Colossus'],type=i=>i<12?0:i<16?1:2;
       const coords=[[26,15],[18,24],[11,44],[11,56],[18,76],[26,85],[74,15],[82,24],[89,44],[89,56],[82,76],[74,85],[35,33],[65,33],[35,67],[65,67],[50,50]];
       const catalogs=panCatalog.map(group=>group.filter(x=>x.side!=='Asmodians'));
-      const key='pantheon-v1',saved=read(key);
-      const mine=coords.map((_,i)=>{
-        const x=saved?.[i];
-        return x?.custom&&typeof x.name==='string'&&x.stats?x:catalogs[type(i)].find(t=>t.name===x)||null;
-      });
+      function planned(){
+        return coords.map((_,i)=>{
+          const x=panSync.planned(owner,i);
+          return x?.custom?x:catalogs[type(i)].find(t=>t.name===x)||null;
+        });
+      }
+      let mine=planned(),mode='auto',preview=false;
+      const modes=node('div','xp-filter'),syncLabel=node('small','xp-message');
+      const currentPreset=()=>panSync.presets(owner).find(x=>mode==='auto'||mode===x.data.key);
+      const measured=reading=>reading.data.value.map((n,i)=>n===0?null:panCatalog[type(i)].find(x=>x.displayId===n)||{unknown:true,name:names[type(i)]+' #'+n,stats:{}});
+      function choicesForBoard(){
+        modes.replaceChildren();
+        const all=panSync.presets(owner),latest=all[0]?.data.key;
+        const choose=(key,title,on)=>{
+          const b=button(title,()=>{mode=key;preview=false;message.textContent='';draw()});
+          b.setAttribute('aria-pressed',String(on&&!preview));modes.append(b);
+        };
+        choose('auto',latest?'Auto · '+latest.slice(1):'Auto · Waiting',mode==='auto'&&!!latest);
+        for(const x of [...all].sort((a,b)=>a.data.key.localeCompare(b.data.key)))choose(x.data.key,'Preset '+x.data.key.slice(1),mode===x.data.key);
+        choose('plan','Planner',mode==='plan'||(!latest&&mode==='auto'));
+      }
+
       const sample=catalogs.map(group=>[...group].sort((a,b)=>score(b)-score(a)));
       function score(x){return ['Illusion','Wisdom','Death','Freedom','Time','Destruction'].reduce((n,k)=>n+(x.stats[k]||0),0)}
       const demo=[...sample[0].slice(0,12),...sample[1].slice(0,4),catalogs[2][0]];
-      let preview=false;
+
       const heading=node('div','xa-heading'),count=node('strong'),toggle=button('',()=>{preview=!preview;draw()});
       heading.append(count,toggle);
       const note=node('div','xp-note'),layout=node('div','xp-layout'),stage=node('div','xp-wheel'),totals=node('div','xp-totals'),caption=node('div','xp-caption');
-      const left=node('div','xp-left');left.append(stage,caption);layout.append(left,totals);c.append(heading,note,layout);
+      const left=node('div','xp-left');left.append(stage,caption);layout.append(left,totals);c.append(heading,modes,syncLabel,note,layout);
       const message=node('small','xp-message');message.setAttribute('role','status');c.append(message);
       const gallery=section('Decoration catalog'),filters=node('div','xp-filter'),results=node('div','xp-list');
       info(gallery,'Global · Both factions · '+panCatalog.flat().length+' entries. Your board offers Elyos and shared pieces. Use Custom for a missing drop.');
@@ -1055,28 +1150,36 @@ window.XianArmory = (() => {
         if(x?.icon){const icon=img('https://assets.playnccdn.com/static-aion2-gamedata/resources/'+x.icon+'.png');icon.className='xp-icon';icon.onload=()=>el.classList.add('loaded');el.append(icon)}
         return el;
       }
-      const effects=x=>Object.entries(x.stats).map(([k,n])=>k+' +'+n).join(' · ');
+      const effects=x=>x.unknown?'Unknown decoration · Stats pending':Object.entries(x.stats).map(([k,n])=>k+' +'+n).join(' · ');
       const describe=(x,label)=>{caption.replaceChildren(node('strong','',x?.name||label),node('span','',x?effects(x):'Select a slot to place a decoration.'))};
       function draw(){
-        const board=preview?demo:mine;
+        const live=preview?null:currentPreset();
+        const board=preview?demo:live?measured(live):mine;
         count.textContent=(preview?'Example':owner)+' · '+board.filter(Boolean).length+' / 17';
-        toggle.textContent=preview?'My board':'Preview example';
-        message.hidden=preview;
-        note.replaceChildren(node('span','',preview?'Example with Kaisinel’s Illusion. Select a piece to inspect it. Your board is unchanged.':'Manual board · Saved on this device for '+owner+'. Select a slot to add, change or remove a piece.'));
+        choicesForBoard();
+        syncLabel.textContent=panSync.status();
+        toggle.textContent=preview?'Back':'Preview example';
+        if(preview||live)message.textContent='';
+        const partial=board.some(x=>x?.unknown);
+        let text=preview?'Example with Kaisinel’s Illusion. Your board is unchanged.':
+          live?'Game · Preset '+live.data.key.slice(1)+' · '+date(live.updatedAt)+' · Read only. Use Planner for changes.'+(partial?' Unknown decorations are excluded from totals.':''):
+          (panSync.presets(owner).length?'':'Waiting for a PC reading. Log in or switch Pantheon presets in AION 2. ')+'Plan for '+owner+' · Select a slot to edit. Changes stay outside the game.';
+        note.replaceChildren(node('span','',text));
+
         stage.replaceChildren();totals.replaceChildren();
         for(const angle of [0,45,-45,90]){const orbit=node('i','xp-orbit');orbit.style.transform='rotate('+angle+'deg)';stage.append(orbit)}
         const sum={};
         board.forEach((x,i)=>{
           const k=type(i),label=names[k]+(i===16?'':' '+(i<12?i+1:i-11));
-          const b=button('',()=>preview?describe(x,label):pick(i,label));
+          const b=button('',()=>preview||live?describe(x,label):pick(i,label));
           b.className='xp-slot xp-k'+k;b.style.left=coords[i][0]+'%';b.style.top=coords[i][1]+'%';
           b.title=label+' · '+(x?x.name+' · '+effects(x):'Empty');b.setAttribute('aria-label',b.title);
           b.onmouseenter=b.onfocus=()=>describe(x,label);
           b.append(art(x,k));stage.append(b);
-          if(x){b.dataset.level=Math.max(...Object.values(x.stats));for(const [stat,n] of Object.entries(x.stats))sum[stat]=(sum[stat]||0)+Number(n)}
+          if(x){b.dataset.level=x.unknown?'unknown':Math.max(...Object.values(x.stats));for(const [stat,n] of Object.entries(x.stats))sum[stat]=(sum[stat]||0)+Number(n)}
         });
         if(board.some(Boolean))describe(board[16]||board.find(Boolean));else caption.replaceChildren(node('strong','','12 Artworks · 4 Statues · 1 Colossus'),node('span','','Select the centre to start with a Colossus.'));
-        totals.append(node('strong','','Display effects'));
+        totals.append(node('strong','',partial?'Known effects · partial':'Display effects'));
         for(const [stat,sub] of Object.entries(pantheonStats)){
           const line=node('div','xp-stat'),icon=node('img'),t=node('div');
           icon.src=base+'stat-lords-'+stat.toLowerCase()+'.webp';icon.alt='';
@@ -1107,10 +1210,11 @@ window.XianArmory = (() => {
         const taken=new Set(mine.filter((x,j)=>x&&type(j)===k&&j!==i).map(x=>x.name.trim().toLowerCase()));
         function save(x){
           if(v!==version)return close();
-          mine[i]=x;
+          mine=planned();mine[i]=x;mode='plan';
           const payload=mine.map(x=>x?.custom?x:x?.name||null);
-          store(key,payload);
-          message.textContent=JSON.stringify(read(key))===JSON.stringify(payload)?'Saved for '+owner+'.':'Storage unavailable. Changes are temporary.';
+          const ok=panSync.change(owner,i,payload[i]);
+          if(ok)store('pantheon-v1',payload);
+          message.textContent=ok?'Plan saved for '+owner+'.':'Storage unavailable. Changes are temporary.';
           close();draw();stage.querySelectorAll('button')[i].focus({preventScroll:true});
         }
         function populate(){
@@ -1143,10 +1247,17 @@ window.XianArmory = (() => {
         tools.append(search,button('Custom',custom));if(mine[i])tools.append(button('Remove',()=>save(null)));
         dialog.append(bar,tools,body);document.body.append(dialog);populate();dialog.showModal();
       }
+      panSync.watch(name=>{
+        if(v!==version)return;
+        syncLabel.textContent=panSync.status();
+        if(name!==owner)return;
+        mine=planned();draw();
+      });
       draw();filter();
     }
 
     function show(name){
+      panSync.watch(()=>{});
       if(panPicker){panPicker.close();panPicker.remove();panPicker=null}
       if(name==='Alts'&&active===name&&views.querySelector('.rr-armory'))return;
       active=name;root.classList.toggle('arm-show-alts',name==='Alts');version++;closeTip();views.replaceChildren();
