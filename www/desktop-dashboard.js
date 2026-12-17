@@ -553,6 +553,8 @@ window.XianArmory = (() => {
     }
     async function details(kind,x){
       const s=current,n=who,key=detailKey(kind,x),cacheKey=s.at+'|'+key;
+      // Detail requests are keyed by currently published slot, never by a saved loadout.
+      if(kind==='item'&&!sameDetail(kind,x,s.gear.find(t=>t.slotPos===x.slotPos)))return savedDetail(kind,x,s);
       if(detailCache.has(cacheKey))return detailCache.get(cacheKey);
       if(inflight.has(cacheKey))return inflight.get(cacheKey);
       const work=(async()=>{
@@ -761,12 +763,369 @@ window.XianArmory = (() => {
     let skillNotes={},reference;
     function titleRows(){return current.titles.titleList.map(x=>({...x,summary:x.equipCategory+' · '+x.ownedCount+' / '+x.totalCount,notes:['Equipped · '+x.ownedPercent+'% of category collected',...(x.equipStatList||[]).map(t=>t.desc),...(x.statList||[]).map(t=>'Collection · '+t.desc)]}))}
     function boardRows(){return current.boards.map(x=>({...x,summary:x.openNodeCount+' / '+x.totalNodeCount+' nodes · '+x.openPercent+'%',notes:[x.open?'Board unlocked':'Board locked']}))}
+    // Aion-DPS-Meter bb71cc8, species_stats, stat_sheet and attribute IDs.
+    /* MIT License
+
+       Copyright (c) 2026 SkeeveTV
+
+       Permission is hereby granted, free of charge, to any person obtaining a copy
+       of this software and associated documentation files (the "Software"), to deal
+       in the Software without restriction, including without limitation the rights
+       to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+       copies of the Software, and to permit persons to whom the Software is
+       furnished to do so, subject to the following conditions:
+
+       The above copyright notice and this permission notice shall be included in all
+       copies or substantial portions of the Software.
+
+       THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+       IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+       FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+       AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+       LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+       OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+       SOFTWARE. */
+    const attributeIds={"STR":1,"DEX":2,"AGI":5,"WIS":6,"INT":3,"CON":4,"Justice":7,"Destruction":13,"Death":14,"Wisdom":15,"Destiny":16,"Space":17,"Time":11,"Life":10,"Illusion":9,"Freedom":8};
+    const genusStats={"19":["Attack Bonus",false],
+      "28":["Damage Boost",true],
+      "31":["Max Attack",false],
+      "38":["Critical Attack",false],
+      "41":["Critical Damage Defense",false],
+      "44":["Critical Damage Boost",true],
+      "47":["Critical Damage Tolerance",true],
+      "50":["Boss Attack",false],
+      "51":["Boss Defense",false],
+      "52":["Defense Bonus",false],
+      "56":["PvE Attack",false],
+      "57":["PvE Defense",false],
+      "69":["Power Shard Damage",false],
+      "70":["Damage Tolerance",true],
+      "98":["Back Attack",false],
+      "99":["Back Defense",false],
+      "100":["Back Attack Critical Hit",false],
+      "101":["Back Attack Critical Hit Resist",false],
+      "102":["Back Attack Damage Boost",true],
+      "103":["Back Attack Damage Tolerance",true],
+      "104":["Accuracy Bonus",false],
+      "110":["PvE Accuracy",false],
+      "116":["Evasion Bonus",false],
+      "122":["PvE Evasion",false],
+      "128":["Critical Hit",false],
+      "133":["Critical Hit Resist",false],
+      "158":["Status Effect Chance",true],
+      "159":["Status Effect Resist",true],
+      "193":["HP",false],
+      "196":["HP increase",true],
+      "199":["MP",false],
+      "255":["Block",false],
+      "284":["Penetration",false],
+      "379":["PvE Damage Boost",true],
+      "380":["PvE Damage Tolerance",true],
+      "393":["Cogni Attack",false],
+      "394":["Cogni Defense",false],
+      "395":["Cogni Accuracy",false],
+      "396":["Cogni Evasion",false],
+      "397":["Cogni Critical Hit",false],
+      "398":["Cogni Critical Hit Resist",false],
+      "400":["Cogni Block",false],
+      "401":["Fera Attack",false],
+      "402":["Fera Defense",false],
+      "403":["Fera Accuracy",false],
+      "404":["Fera Evasion",false],
+      "405":["Fera Critical Hit",false],
+      "406":["Fera Critical Hit Resist",false],
+      "408":["Fera Block",false],
+      "409":["Natura Attack",false],
+      "410":["Natura Defense",false],
+      "411":["Natura Accuracy",false],
+      "412":["Natura Evasion",false],
+      "413":["Natura Critical Hit",false],
+      "414":["Natura Critical Hit Resist",false],
+      "416":["Natura Block",false],
+      "417":["Varian Attack",false],
+      "418":["Varian Defense",false],
+      "419":["Varian Accuracy",false],
+      "420":["Varian Evasion",false],
+      "421":["Varian Critical Hit",false],
+      "422":["Varian Critical Hit Resist",false],
+      "424":["Varian Block",false],
+      "442":["Perfect Chance",true],
+      "443":["Double Chance",true],
+      "444":["Restoration",true],
+      "445":["Endurance",true],
+      "446":["Perfect Resist",true],
+      "447":["Double Resist",true],
+      "448":["Restoration Penetration",true],
+      "449":["Endurance Penetration",true],
+      "587":["Front Attack",false],
+      "588":["Front Defense",false],
+      "589":["Front Attack Damage Boost",true],
+      "590":["Front Attack Damage Tolerance",true],
+      "591":["Front Attack Critical Hit",false],
+      "592":["Front Attack Critical Hit Resist",false]};
+    const sheet={
+      'Main Stats':[
+        {"name":"Attack","fmt":"n","sum":[[317,1],[19,1],[31,0.5],[33,0.5]],"mult":425},
+        {"name":"Defense","fmt":"n","sum":[[52,1],[307,1]],"mult":426},
+        {"name":"Accuracy","fmt":"n","sum":[[104,1],[318,1]],"mult":427},
+        {"name":"Evasion","fmt":"n","sum":[[116,1],[312,1]],"mult":428},
+        {"name":"Critical Hit","fmt":"n","sum":[[128,1]],"mult":429},
+        {"name":"Critical Hit Resist","fmt":"n","sum":[[133,1]],"mult":430},
+        {"name":"HP","fmt":"n","sum":[[193,1]],"mult":196,"ceil":true},
+        {"name":"MP","fmt":"n","sum":[[199,1]],"mult":197,"ceil":true},
+        {"name":"Combat Speed","fmt":"p","id":282},
+        {"name":"Move Speed","fmt":"p","id":205}
+      ],
+      'Combat':[
+        {"name":"Penetration","fmt":"n","id":284},
+        {"name":"Power Shard Damage","fmt":"n","id":69},
+        {"name":"Critical Attack","fmt":"n","id":38},
+        {"name":"Critical Damage Defense","fmt":"n","id":41},
+        {"name":"Back Attack","fmt":"n","id":98},
+        {"name":"Back Defense","fmt":"n","id":99},
+        {"name":"Front Attack","fmt":"n","id":587},
+        {"name":"Front Defense","fmt":"n","id":588},
+        {"name":"Damage Boost","fmt":"p","id":28},
+        {"name":"Damage Tolerance","fmt":"p","id":70},
+        {"name":"Weapon Damage Boost","fmt":"p","id":32},
+        {"name":"Critical Damage Boost","fmt":"p","id":44},
+        {"name":"Critical Damage Tolerance","fmt":"p","id":47},
+        {"name":"Back Attack Damage Boost","fmt":"p","id":102},
+        {"name":"Back Attack Damage Tolerance","fmt":"p","id":103},
+        {"name":"Front Attack Damage Boost","fmt":"p","id":589},
+        {"name":"Front Attack Damage Tolerance","fmt":"p","id":590}
+      ],
+      'Hit Detection':[
+        {"name":"Multi-Hit Chance","fmt":"p","id":146},
+        {"name":"Multi-Hit Resist","fmt":"p","id":147},
+        {"name":"Back Attack Critical Hit","fmt":"n","id":100},
+        {"name":"Back Attack Critical Hit Resist","fmt":"n","id":101},
+        {"name":"Front Attack Critical Hit","fmt":"n","id":591},
+        {"name":"Front Attack Critical Hit Resist","fmt":"n","id":592},
+        {"name":"Block Penetration","fmt":"n","id":256},
+        {"name":"Block","fmt":"n","sum":[[255,1]],"mult":432},
+        {"name":"Endurance Penetration","fmt":"p","id":449},
+        {"name":"Endurance","fmt":"p","id":445},
+        {"name":"Restoration Penetration","fmt":"p","id":448},
+        {"name":"Restoration","fmt":"p","id":444},
+        {"name":"Perfect Chance","fmt":"p","id":442},
+        {"name":"Perfect Resist","fmt":"p","id":446},
+        {"name":"Double Chance","fmt":"p","id":443},
+        {"name":"Double Resist","fmt":"p","id":447}
+      ],
+      'Status Effects':[
+        {"name":"Stun Chance","fmt":"p","sum":[[158,1],[321,1]]},
+        {"name":"Status Effect Chance","fmt":"p","id":158},
+        {"name":"Status Effect Resist","fmt":"p","id":159}
+      ],
+      'PvP':[
+        {"name":"PvP Attack","fmt":"n","id":58},
+        {"name":"PvP Defense","fmt":"n","id":61},
+        {"name":"PvP Damage Boost","fmt":"p","id":65},
+        {"name":"PvP Damage Tolerance","fmt":"p","id":76},
+        {"name":"PvP Accuracy","fmt":"n","id":113},
+        {"name":"PvP Evasion","fmt":"n","id":125},
+        {"name":"PvP Critical Hit","fmt":"n","id":132},
+        {"name":"PvP Critical Hit Resist","fmt":"n","id":136},
+        {"name":"PvP Block","fmt":"n","sum":[[569,1]],"mult":432}
+      ],
+      'PvE':[
+        {"name":"PvE Attack","fmt":"n","id":56},
+        {"name":"PvE Defense","fmt":"n","id":57},
+        {"name":"PvE Accuracy","fmt":"n","id":110},
+        {"name":"PvE Evasion","fmt":"n","id":122},
+        {"name":"PvE Damage Boost","fmt":"p","id":379},
+        {"name":"PvE Damage Tolerance","fmt":"p","id":380},
+        {"name":"Boss Attack","fmt":"n","id":50},
+        {"name":"Boss Defense","fmt":"n","id":51},
+        {"name":"Boss Damage Boost","fmt":"p","id":520},
+        {"name":"Boss Damage Tolerance","fmt":"p","id":521}
+      ],
+      'Genus':[
+        {"name":"Cogni Attack","fmt":"n","id":393},
+        {"name":"Cogni Defense","fmt":"n","id":394},
+        {"name":"Cogni Accuracy","fmt":"n","id":395},
+        {"name":"Cogni Evasion","fmt":"n","id":396},
+        {"name":"Cogni Critical Hit","fmt":"n","id":397},
+        {"name":"Cogni Critical Hit Resist","fmt":"n","id":398},
+        {"name":"Cogni Block","fmt":"n","id":400},
+        {"name":"Fera Attack","fmt":"n","id":401},
+        {"name":"Fera Defense","fmt":"n","id":402},
+        {"name":"Fera Accuracy","fmt":"n","id":403},
+        {"name":"Fera Evasion","fmt":"n","id":404},
+        {"name":"Fera Critical Hit","fmt":"n","id":405},
+        {"name":"Fera Critical Hit Resist","fmt":"n","id":406},
+        {"name":"Fera Block","fmt":"n","id":408},
+        {"name":"Natura Attack","fmt":"n","id":409},
+        {"name":"Natura Defense","fmt":"n","id":410},
+        {"name":"Natura Accuracy","fmt":"n","id":411},
+        {"name":"Natura Evasion","fmt":"n","id":412},
+        {"name":"Natura Critical Hit","fmt":"n","id":413},
+        {"name":"Natura Critical Hit Resist","fmt":"n","id":414},
+        {"name":"Natura Block","fmt":"n","id":416},
+        {"name":"Varian Attack","fmt":"n","id":417},
+        {"name":"Varian Defense","fmt":"n","id":418},
+        {"name":"Varian Accuracy","fmt":"n","id":419},
+        {"name":"Varian Evasion","fmt":"n","id":420},
+        {"name":"Varian Critical Hit","fmt":"n","id":421},
+        {"name":"Varian Critical Hit Resist","fmt":"n","id":422},
+        {"name":"Varian Block","fmt":"n","id":424}
+      ],
+      'Special':[
+        {"name":"Mount Ground Move Speed","fmt":"n","id":208},
+        {"name":"Mount Sprint Stamina Cost Reduction Rate","fmt":"p","id":210},
+        {"name":"Cooldown","fmt":"p","sum":[[215,-1],[385,1]]}
+      ],
+      'Resources':[
+        {"name":"Stamina","fmt":"n","id":242,"div":100},
+        {"name":"Flight Power","fmt":"n","id":298,"div":100},
+        {"name":"Combat Natural HP Regen","fmt":"n","sum":[[194,1],[275,1]]},
+        {"name":"Out-of-Combat Natural HP Regen","fmt":"n","sum":[[194,1],[195,1]]},
+        {"name":"HP Potion Recovery","fmt":"n","id":221},
+        {"name":"HP Potion Recovery increase","fmt":"p","id":220},
+        {"name":"Combat Natural MP Regen","fmt":"n","sum":[[200,1],[276,1]]},
+        {"name":"Out-of-Combat Natural MP Regen","fmt":"n","sum":[[200,1],[201,1]]},
+        {"name":"MP Cost","fmt":"p","id":386},
+        {"name":"Combat Natural Stamina Regen","fmt":"n","sum":[[243,1],[277,1]],"div":100},
+        {"name":"Out-of-Combat Natural Stamina Regen","fmt":"n","sum":[[243,1],[244,1]],"div":100},
+        {"name":"Combat Natural Flight Power Regen","fmt":"n","id":300,"div":100},
+        {"name":"Out-of-Combat Natural Flight Power Regen","fmt":"n","id":301,"div":100}
+      ]
+    };
+
+    function statWheel(){
+      const wheel=node('div','st-wheel');
+      // Paths stay sharp at fractional display scales. Keep ornaments outside every label.
+      const pin='<path d="M288 8Q290 31 300 36Q310 31 312 8M296 14L300 9 304 14 300 19Z"/>';
+      wheel.innerHTML=`<svg aria-hidden="true" viewBox="0 0 600 600" class="st-rims">
+       <g fill="none" stroke="currentColor">
+        <circle cx="300" cy="300" r="297" opacity=".34"/>
+        <circle cx="300" cy="300" r="291" opacity=".17" stroke-width="2"/>
+        <circle cx="300" cy="300" r="189" opacity=".46"/>
+        <circle cx="300" cy="300" r="184" opacity=".12" stroke-width="2"/>
+        <path d="M258 115a190 190 0 0 1 84 0M258 485a190 190 0 0 0 84 0" opacity=".9"/>
+        <path d="M293 111l7-7 7 7-7 7zM293 489l7-7 7 7-7 7z" fill="#15222e"/>
+        <g opacity=".8">${pin}<g transform="rotate(180 300 300)">${pin}</g></g>
+        <circle cx="300" cy="300" r="34" opacity=".23"/>
+        <path d="M300 251Q304 296 359 300Q304 304 300 349Q296 304 241 300Q296 296 300 251Z" opacity=".5"/>
+        <ellipse cx="300" cy="300" rx="60" ry="16" opacity=".23"/>
+       </g>
+       <g class="st-spark"><path fill="#9adfff" d="M300 274 L302 297 328 300 302 303 300 326 298 303 272 300 298 297Z"/>
+       <path fill="white" d="M300 289 303 296 309 291 305 298 312 300 305 302 309 309 303 305 300 311 297 305 291 309 295 302 288 300 295 298 291 291 297 296Z"/></g>
+      </svg>`;
+      return wheel;
+    }
+    function sheetValues(entry){
+      const values={},v=entry.values;
+      for(const rows of Object.values(sheet))for(const r of rows){
+        let n=v[r.id];
+        if(r.sum){
+          if(!r.sum.some(([id])=>Object.hasOwn(v,id)))continue;
+          n=r.sum.reduce((sum,[id,w])=>sum+(v[id]??0)*w,0);
+          if(r.mult)n=n*(10000+(v[r.mult]??0))/10000;
+        }
+        if(!Number.isFinite(n))continue;
+        n/=r.div||1;
+        values[r.name]=r.fmt==='p'?Math.trunc(n/10)/10+'%':String(r.ceil?Math.ceil(n):Math.trunc(n));
+      }
+      return values;
+    }
+
+
+    // Global Genus Insight roll bounds per genus / slot / effect, in game display units.
+    // Facts from wikily.gg/aion-2/genus-insight, via sam-t-anderson/Aion-2-tools
+    // (aion2calc/data/global/genus_properties.json). No chances or build data.
+    // [percent, Common, Rare, Epic, Unique, Heroic]. null = unavailable grade.
+    const rollRanges=[
+      [0,[7,14],[10,20],null,null,null],
+      [0,[5,10],[7,14],null,null,null],
+      [0,[30,60],[40,80],null,null,null],
+      [0,[10,20],[20,40],[30,60],[40,80],[50,100]],
+      [0,[5,10],[10,20],[15,30],[20,40],[25,50]],
+      [0,null,null,[6,12],[8,16],[10,20]],
+      [0,null,null,null,[6,12],[8,16]],
+      [0,null,null,null,[8,16],[10,20]],
+      [0,null,null,null,[80,160],[100,200]],
+      [0,null,[10,20],null,null,null],
+      [0,null,[5,10],null,null,null],
+      [0,null,[7,14],null,null,null],
+      [0,null,null,[60,120],[80,160],[100,200]],
+      [0,null,null,null,[15,30],[20,40]],
+      [0,null,null,null,[10,20],[15,30]],
+      [0,null,null,null,[60,120],[80,160]],
+      [1,null,null,null,[0.6,1.2],[0.8,1.6]],
+      [0,null,null,[10,20],[15,30],[20,40]],
+      [0,null,null,[4,8],[6,12],[8,16]],
+      [0,null,null,[15,30],[20,40],[25,50]],
+      [0,null,null,null,[20,40],[25,50]],
+      [0,null,null,[15,30],null,null],
+      [0,null,null,[6,12],null,null],
+      [0,null,null,[60,120],null,null],
+      [0,null,null,[10,20],null,null],
+      [1,null,null,null,[2,4],[2.4,4.8]],
+      [1,null,null,null,[1,2],[1.5,3]],
+      [1,null,null,null,[1.5,3],[2,4]],
+      [0,[2,4],[3,6],[4,8],[6,12],[8,16]],
+      [0,[4,8],[5,10],[6,12],[8,16],[10,20]],
+      [0,[3,6],[5,10],[6,12],[8,16],[10,20]],
+      [0,[30,60],[50,100],[60,120],[80,160],[100,200]],
+      [0,[5,10],[7,14],[10,20],[15,30],[20,40]],
+      [0,[30,60],[40,80],[60,120],[80,160],[100,200]],
+      [0,[3,6],[5,10],[7,14],[10,20],[15,30]],
+      [0,[20,40],[30,60],[40,80],[60,120],[80,160]],
+      [1,[0.1,0.3],[0.2,0.6],[0.4,0.8],[0.6,1.2],[0.8,1.6]],
+      [0,[7,14],[10,20],[15,30],[20,40],[25,50]],
+      [1,[0.1,0.3],[0.25,0.75],[0.5,1.5],[1,2],[1.5,3]]
+    ];
+    const rollEffects=[
+      {"Cogni Block":0,"Cogni Critical Hit Resist":1,"Cogni Defense":2,"Cogni Evasion":1,"HP":3,"MP":4,"Back Attack":5,"Boss Attack":5,"Front Attack":5,"PvE Attack":5,"Attack Bonus":6,"Critical Attack":7,"Max Attack":7,"Penetration":8,"Cogni Accuracy":9,"Cogni Attack":10,"Cogni Critical Hit":11},
+      {"Cogni Block":0,"Cogni Critical Hit Resist":1,"Cogni Defense":2,"Cogni Evasion":1,"HP":3,"MP":4,"Back Defense":12,"Boss Defense":12,"Front Defense":12,"PvE Defense":12,"Back Attack Critical Hit Resist":13,"Critical Damage Defense":8,"Critical Hit Resist":14,"Defense Bonus":15,"Front Attack Critical Hit Resist":13,"HP increase":16,"Cogni Accuracy":9,"Cogni Attack":10,"Cogni Critical Hit":11},
+      {"Cogni Block":0,"Cogni Critical Hit Resist":1,"Cogni Defense":2,"Cogni Evasion":1,"HP":3,"MP":4,"Back Attack Critical Hit":17,"Front Attack Critical Hit":17,"Power Shard Damage":18,"PvE Accuracy":19,"Accuracy Bonus":13,"Block":20,"Critical Hit":14,"Evasion Bonus":14,"Cogni Accuracy":9,"Cogni Attack":10,"Cogni Critical Hit":11},
+      {"Cogni Block":0,"Cogni Critical Hit Resist":1,"Cogni Defense":2,"Cogni Evasion":1,"HP":3,"MP":4,"PvE Accuracy":21,"PvE Attack":22,"PvE Defense":23,"PvE Evasion":24,"Accuracy Bonus":13,"Attack Bonus":6,"Block":20,"Cogni Damage Boost":25,"Critical Damage Boost":26,"Critical Hit":14,"Damage Boost":26,"Endurance Penetration":26,"Evasion Bonus":14,"PvE Damage Boost":27,"Restoration Penetration":26,"Status Effect Chance":26,"Cogni Accuracy":9,"Cogni Attack":10,"Cogni Critical Hit":11},
+      {"Cogni Block":0,"Cogni Critical Hit Resist":1,"Cogni Defense":2,"Cogni Evasion":1,"HP":3,"MP":4,"PvE Accuracy":21,"PvE Attack":22,"PvE Defense":23,"PvE Evasion":24,"Accuracy Bonus":13,"Block":20,"Cogni Damage Tolerance":25,"Critical Damage Tolerance":26,"Critical Hit":14,"Damage Tolerance":26,"Defense Bonus":15,"Endurance":26,"Evasion Bonus":14,"PvE Damage Tolerance":27,"Restoration":26,"Status Effect Resist":26,"Cogni Accuracy":9,"Cogni Attack":10,"Cogni Critical Hit":11},
+      {"Fera Block":0,"Fera Critical Hit Resist":1,"Fera Defense":2,"Fera Evasion":1,"HP":3,"MP":4,"Back Attack":5,"Boss Attack":5,"Front Attack":5,"PvE Attack":5,"Attack Bonus":6,"Critical Attack":7,"Max Attack":7,"Penetration":8,"Fera Accuracy":9,"Fera Attack":10,"Fera Critical Hit":11},
+      {"Fera Block":0,"Fera Critical Hit Resist":1,"Fera Defense":2,"Fera Evasion":1,"HP":3,"MP":4,"Back Defense":12,"Boss Defense":12,"Front Defense":12,"PvE Defense":12,"Back Attack Critical Hit Resist":13,"Critical Damage Defense":8,"Critical Hit Resist":14,"Defense Bonus":15,"Front Attack Critical Hit Resist":13,"HP increase":16,"Fera Accuracy":9,"Fera Attack":10,"Fera Critical Hit":11},
+      {"Fera Block":0,"Fera Critical Hit Resist":1,"Fera Defense":2,"Fera Evasion":1,"HP":3,"MP":4,"Back Attack Critical Hit":17,"Front Attack Critical Hit":17,"Power Shard Damage":18,"PvE Accuracy":19,"Accuracy Bonus":13,"Block":20,"Critical Hit":14,"Evasion Bonus":14,"Fera Accuracy":9,"Fera Attack":10,"Fera Critical Hit":11},
+      {"Fera Block":0,"Fera Critical Hit Resist":1,"Fera Defense":2,"Fera Evasion":1,"HP":3,"MP":4,"PvE Accuracy":21,"PvE Attack":22,"PvE Defense":23,"PvE Evasion":24,"Accuracy Bonus":13,"Attack Bonus":6,"Block":20,"Critical Hit":14,"Damage Boost":26,"Endurance Penetration":26,"Evasion Bonus":14,"Fera Damage Boost":25,"PvE Damage Boost":27,"Restoration Penetration":26,"Status Effect Chance":26,"Weapon Damage Boost":26,"Fera Accuracy":9,"Fera Attack":10,"Fera Critical Hit":11},
+      {"Fera Block":0,"Fera Critical Hit Resist":1,"Fera Defense":2,"Fera Evasion":1,"HP":3,"MP":4,"PvE Accuracy":21,"PvE Attack":22,"PvE Defense":23,"PvE Evasion":24,"Accuracy Bonus":13,"Block":20,"Critical Hit":14,"Damage Tolerance":26,"Defense Bonus":15,"Endurance":26,"Evasion Bonus":14,"Fera Damage Tolerance":25,"PvE Damage Tolerance":27,"Restoration":26,"Status Effect Resist":26,"Weapon Damage Tolerance":26,"Fera Accuracy":9,"Fera Attack":10,"Fera Critical Hit":11},
+      {"HP":3,"MP":4,"Natura Block":0,"Natura Critical Hit Resist":1,"Natura Defense":2,"Natura Evasion":1,"Back Attack":5,"Boss Attack":5,"Front Attack":5,"PvE Attack":5,"Attack Bonus":6,"Critical Attack":7,"Max Attack":7,"Penetration":8,"Natura Accuracy":9,"Natura Attack":10,"Natura Critical Hit":11},
+      {"HP":3,"MP":4,"Natura Block":0,"Natura Critical Hit Resist":1,"Natura Defense":2,"Natura Evasion":1,"Back Defense":12,"Boss Defense":12,"Front Defense":12,"PvE Defense":12,"Back Attack Critical Hit Resist":13,"Critical Damage Defense":8,"Critical Hit Resist":14,"Defense Bonus":15,"Front Attack Critical Hit Resist":13,"HP increase":16,"Natura Accuracy":9,"Natura Attack":10,"Natura Critical Hit":11},
+      {"HP":3,"MP":4,"Natura Block":0,"Natura Critical Hit Resist":1,"Natura Defense":2,"Natura Evasion":1,"Back Attack Critical Hit":17,"Front Attack Critical Hit":17,"Power Shard Damage":18,"PvE Accuracy":19,"Accuracy Bonus":13,"Block":20,"Critical Hit":14,"Evasion Bonus":14,"Natura Accuracy":9,"Natura Attack":10,"Natura Critical Hit":11},
+      {"HP":3,"MP":4,"Natura Block":0,"Natura Critical Hit Resist":1,"Natura Defense":2,"Natura Evasion":1,"PvE Accuracy":21,"PvE Attack":22,"PvE Defense":23,"PvE Evasion":24,"Accuracy Bonus":13,"Attack Bonus":6,"Block":20,"Critical Hit":14,"Endurance Penetration":26,"Evasion Bonus":14,"Multi-hit Chance":26,"Natura Damage Boost":25,"Perfect Chance":26,"PvE Damage Boost":27,"Restoration Penetration":26,"Status Effect Chance":26,"Natura Accuracy":9,"Natura Attack":10,"Natura Critical Hit":11},
+      {"HP":3,"MP":4,"Natura Block":0,"Natura Critical Hit Resist":1,"Natura Defense":2,"Natura Evasion":1,"PvE Accuracy":21,"PvE Attack":22,"PvE Defense":23,"PvE Evasion":24,"Accuracy Bonus":13,"Block":20,"Critical Hit":14,"Defense Bonus":15,"Endurance":26,"Evasion Bonus":14,"Multi-hit Resist":26,"Natura Damage Tolerance":25,"Perfect Resist":26,"PvE Damage Tolerance":27,"Restoration":26,"Status Effect Resist":26,"Natura Accuracy":9,"Natura Attack":10,"Natura Critical Hit":11},
+      {"HP":3,"MP":4,"Varian Block":0,"Varian Critical Hit Resist":1,"Varian Defense":2,"Varian Evasion":1,"Back Attack":5,"Boss Attack":5,"Front Attack":5,"PvE Attack":5,"Attack Bonus":6,"Critical Attack":7,"Max Attack":7,"Penetration":8,"Varian Accuracy":9,"Varian Attack":10,"Varian Critical Hit":11},
+      {"HP":3,"MP":4,"Varian Block":0,"Varian Critical Hit Resist":1,"Varian Defense":2,"Varian Evasion":1,"Back Defense":12,"Boss Defense":12,"Front Defense":12,"PvE Defense":12,"Back Attack Critical Hit Resist":13,"Critical Damage Defense":8,"Critical Hit Resist":14,"Defense Bonus":15,"Front Attack Critical Hit Resist":13,"HP increase":16,"Varian Accuracy":9,"Varian Attack":10,"Varian Critical Hit":11},
+      {"HP":3,"MP":4,"Varian Block":0,"Varian Critical Hit Resist":1,"Varian Defense":2,"Varian Evasion":1,"Back Attack Critical Hit":17,"Front Attack Critical Hit":17,"Power Shard Damage":18,"PvE Accuracy":19,"Accuracy Bonus":13,"Block":20,"Critical Hit":14,"Evasion Bonus":14,"Varian Accuracy":9,"Varian Attack":10,"Varian Critical Hit":11},
+      {"HP":3,"MP":4,"Varian Block":0,"Varian Critical Hit Resist":1,"Varian Defense":2,"Varian Evasion":1,"PvE Accuracy":21,"PvE Attack":22,"PvE Defense":23,"PvE Evasion":24,"Accuracy Bonus":13,"Attack Bonus":6,"Back Attack Damage Boost":26,"Block":20,"Critical Hit":14,"Endurance Penetration":26,"Evasion Bonus":14,"Front Attack Damage Boost":26,"PvE Damage Boost":27,"Restoration Penetration":26,"Status Effect Chance":26,"Varian Damage Boost":25,"Varian Accuracy":9,"Varian Attack":10,"Varian Critical Hit":11},
+      {"HP":3,"MP":4,"Varian Block":0,"Varian Critical Hit Resist":1,"Varian Defense":2,"Varian Evasion":1,"PvE Accuracy":21,"PvE Attack":22,"PvE Defense":23,"PvE Evasion":24,"Accuracy Bonus":13,"Back Attack Damage Tolerance":26,"Block":20,"Critical Hit":14,"Defense Bonus":15,"Endurance":26,"Evasion Bonus":14,"Front Attack Damage Tolerance":26,"PvE Damage Tolerance":27,"Restoration":26,"Status Effect Resist":26,"Varian Damage Tolerance":25,"Varian Accuracy":9,"Varian Attack":10,"Varian Critical Hit":11},
+      {"Attack Bonus":28,"Back Attack":29,"Boss Attack":29,"Critical Attack":29,"Front Attack":29,"HP":3,"MP":4,"Max Attack":30,"Penetration":31,"PvE Attack":29},
+      {"Back Attack Critical Hit Resist":32,"Back Defense":33,"Boss Defense":33,"Critical Damage Defense":33,"Critical Hit Resist":34,"Defense Bonus":35,"Front Attack Critical Hit Resist":32,"Front Defense":33,"HP":3,"HP increase":36,"MP":4,"PvE Defense":33},
+      {"Accuracy Bonus":32,"Back Attack Critical Hit":32,"Block":37,"Critical Hit":34,"Evasion Bonus":34,"Front Attack Critical Hit":32,"HP":3,"MP":4,"Power Shard Damage":28,"PvE Accuracy":37},
+      {"Accuracy Bonus":32,"Attack Bonus":28,"Back Attack Damage Boost":38,"Block":37,"Critical Damage Boost":38,"Critical Hit":34,"Damage Boost":38,"Double Chance":38,"Endurance Penetration":38,"Evasion Bonus":34,"Front Attack Damage Boost":38,"Status Effect Chance":38},
+      {"Accuracy Bonus":32,"Back Attack Damage Tolerance":38,"Block":37,"Critical Damage Tolerance":38,"Critical Hit":34,"Damage Tolerance":38,"Defense Bonus":35,"Double Resist":38,"Endurance":38,"Evasion Bonus":34,"Front Attack Damage Tolerance":38,"Status Effect Resist":38}
+    ];
+    const genusSlots=[[0,1,2,3,0,2,4,1,2],[5,6,7,8,5,7,9,6,7],[10,11,12,13,10,12,14,11,12],[15,16,17,18,15,17,19,16,17],[20,21,22,23,20,22,24,21,22]];
+    function slotEffects(g,i){return rollEffects[genusSlots[g]?.[i]]||{}}
+    function rollInfo(g,i,row){
+      if(!row)return;
+      const stats=slotEffects(g,i);
+      const key=row.stat.trim().toLowerCase().replace(/^regeneration/,'restoration').replace(/^power shard damage bonus$/,'power shard damage');
+      const match=Object.keys(stats).find(n=>n.toLowerCase()===key);
+      if(!match)return;
+      const [percent,...ranges]=rollRanges[stats[match]];
+      if(!!percent!==!!row.percent)return;
+      const best=Math.max(...ranges.map(r=>r?.[1]??0));
+      const valid=r=>r&&row.value>=r[0]&&row.value<=r[1];
+      if(!ranges.some(valid))return;
+      return {best,ranges,max:row.value===best&&(row.grade<0||!!valid(ranges[row.grade]))};
+    }
+
     let genusPreset=3,genusIndex=0,allApplied=false,stopInsight=()=>{};
     function insightPage(){
       const host=section('Genus Insight'),store=window.XianContent;
       host.id='arm-genus-insight';host.classList.add('gi-host');
       const names=['Cogni','Fera','Natura','Varian','Special'],grades=['Common','Rare','Epic','Unique','Heroic'];
-      const colors=['#c8c9cd','#48db81','#47aeff','#ffd75b','#ff912e'],shards=['#47baff','#fa5250','#48d640','#ffb52e','#22daca'];
+      const colors=['#c8c9cd','#48db81','#47aeff','#ffd75b','#ff912e'],shards=['#69b6ff','#ff7374','#5bda9a','#c995ff','#ffc54d'];
       // Line emblems for the five account genera, reused at both sizes.
       const paths=[
         'M9 10Q18 19 32 19T55 10L50 34Q48 46 32 54Q16 46 14 34ZM13 21L32 32L51 21M17 25Q15 40 29 34M47 25Q49 40 35 34M27 37L32 45L37 37M23 15L32 7L41 15',
@@ -777,7 +1136,7 @@ window.XianArmory = (() => {
       ];
       function emblem(j,cls=''){
         const mark=node('span',cls);
-        mark.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[j]+'"/></svg>';
+        mark.innerHTML='<svg viewBox="0 '+[-1.5,0,-1,0,0][j]+' 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[j]+'"/></svg>';
         return mark;
       }
 
@@ -790,8 +1149,22 @@ window.XianArmory = (() => {
       bottom.append(node('small','arm-note','Account-wide · Entries and locks are editable here. Changes stay outside the game.'),reset,file);
       host.append(top,layout,bottom,notice);
       const id=(g=genusIndex)=>genusPreset+'_'+g;
-      const read=k=>store.insight(k),lines=g=>read(id(g))||Array(9).fill(null);
-      const level=g=>read('level_'+g)?.n;
+      const source=node('div','st-source'),stamp=node('small','arm-note');
+      let manual=false,game;
+      const switchSource=button('',()=>{manual=!manual;render()});
+      source.append(stamp,switchSource);bottom.before(source);
+      const read=k=>store.insight(k);
+      const lines=(g=genusIndex)=>{
+        if(!game)return read(id(g))||Array(9).fill(null);
+        const page=game.groups[g].pages[genusPreset-1]||[];
+        return Array.from({length:Math.max(9,page.length)},(_,i)=>{
+          const [kind,stat,raw]=page[i]||[];
+          if(!stat)return null;
+          const item=genusStats[stat],percent=item?.[1]||false;
+          return {stat:item?.[0]||('Stat #'+stat+' (raw)'),value:raw/(percent?100:1),percent,grade:kind>=1&&kind<=5?kind-1:-1};
+        });
+      };
+      const level=g=>game?game.groups[g].level:read('level_'+g)?.n;
       const save=(k,value)=>store.saveInsight(k,value);
       const icon=(locked,label)=>{
         const b=button('',null);b.className='gi-lock';b.setAttribute('aria-label',label);
@@ -837,7 +1210,16 @@ window.XianArmory = (() => {
         const grade=node('select'),unit=node('select'),suggest=node('datalist');
         stat.required=true;stat.maxLength=60;stat.value=old?.stat||'';stat.placeholder='Effect name';
         suggest.id='gi-options';stat.setAttribute('list',suggest.id);
-        const options=['Max Attack','Min Attack','Critical Hit','Critical Hit Resist','Front Attack Critical Hit','Back Attack Critical Hit','Accuracy','Evasion','HP','MP','Penetration','PvE Defense','PvE Attack','PvE Damage Boost','Damage Boost','Weapon Damage Boost','Double Chance','Perfect Chance','Multi-hit Chance','Status Effect Chance','Endurance Penetration','Regeneration Penetration',...['Attack','Defense','Damage Boost','Critical Hit','Critical Hit Resist','Block'].map(t=>names[genusIndex]+' '+t)];
+        const choices=slotEffects(genusIndex,i),options=Object.keys(choices);
+        const info=node('small','arm-note');
+        function suggestRange(e){
+          const name=options.find(n=>n.toLowerCase()===stat.value.trim().toLowerCase());
+          const range=rollRanges[choices[name]];
+          const pair=range?.[+grade.value+1],suffix=range?.[0]?'%':'';
+          if(e?.target===stat&&range)unit.value=suffix||'p';
+          info.textContent=pair?grades[grade.value]+' · '+pair[0]+suffix+' – '+pair[1]+suffix:range?'No known range for this grade.':'';
+        }
+        stat.oninput=grade.onchange=suggestRange;
         options.sort().forEach(x=>suggest.append(new Option(x,x)));
         grades.forEach((x,j)=>grade.append(new Option(x,j)));grade.value=old?.grade??0;
         unit.append(new Option('Points','p'),new Option('Percent','%'));unit.value=old?.percent?'%':'p';
@@ -845,7 +1227,7 @@ window.XianArmory = (() => {
           list[i]={stat:stat.value.trim(),value:value.valueAsNumber,percent:unit.value==='%',grade:+grade.value,locked:old?.locked||false};
           save(group,list);
         },old?()=>{list[i]=null;save(group,list)}:null);
-        stat.after(suggest);
+        stat.after(suggest);grade.after(info);suggestRange();
       }
       function crystal(k){
         const title=k===5?'Universal':names[k],key='crystal_'+k,manual=read(key)?.n;
@@ -859,27 +1241,37 @@ window.XianArmory = (() => {
         return b;
       }
       function render(){
+        const observation=store.gameReadings()?.insight;
+        game=manual?null:observation;
+        switchSource.hidden=!observation;switchSource.textContent=game?'Manual entries':'Game reading';
+        reset.hidden=!!game;
+        stamp.textContent=game?'Game · '+date(game.at)+(game.groups[genusIndex].pages[genusPreset-1]?'':' · Preset unavailable'):observation?'Manual entries':'Waiting for a game login · Manual entries';
+        bottom.firstChild.textContent=game?'Account-wide · Last login snapshot. Lock states are unavailable.':'Account-wide · Entries and locks are editable here. Changes stay outside the game.';
         const g=genusIndex,lv=level(g),list=lines();
         selectTab(presets,['1','2','3','4','5'],genusPreset-1,i=>genusPreset=i+1);
         counters.replaceChildren(crystal(g),crystal(5));
+        layout.style.setProperty('--genus',shards[g]);
         rail.replaceChildren();
         names.forEach((name,j)=>{
           const b=button('',()=>{genusIndex=j;allApplied=false;render()});
           b.className='gi-genus';b.setAttribute('aria-pressed',String(j===g));
+          b.style.setProperty('--genus',shards[j]);
+          const slots=lines(j),filled=slots.filter(Boolean).length;
           const dots=node('span','gi-dots');
-          for(const row of lines(j)){const dot=node('i');if(row)dot.style.background=colors[row.grade];dots.append(dot)}
-          const copy=node('span');copy.append(node('strong','',name),dots);
+          for(const row of slots){const dot=node('i');if(row)dot.style.background=colors[row.grade];dots.append(dot)}
+          const copy=node('span','gi-caption'),count=node('small','',filled+'/'+slots.length);
+          copy.append(node('strong','',name),count,dots);
           b.append(emblem(j,'gi-seal'),copy);rail.append(b);
         });
         dial.replaceChildren();dial.style.setProperty('--tone',shards[g]);
         const center=node('div','gi-center');
-        center.append(emblem(g),node('strong','',names[g]),node('small','',lv?'Lv. '+lv:'Set level'));
+        center.append(emblem(g),node('strong','',names[g]),node('small','',lv?'Lv. '+lv:game?'—':'Set level'));
         dial.append(center);
         list.forEach((row,i)=>{
-          const a=(-104-i*33)*Math.PI/180,b=button(String(i+1),()=>editSlot(i));
+          const a=(-104-i*264/(list.length-1))*Math.PI/180,b=button(String(i+1),game?null:()=>editSlot(i));b.disabled=!!game;
           b.className='gi-orb';b.style.left=50+44*Math.cos(a)+'%';b.style.top=50+44*Math.sin(a)+'%';
-          b.style.setProperty('--tone',row?colors[row.grade]:'#546271');
-          b.title='Slot '+(i+1)+' · '+(row?row.stat+' '+row.value+(row.percent?'%':''):'Add effect');
+          b.style.setProperty('--tone',row&&row.grade>=0?colors[row.grade]:'#546271');
+          b.title='Slot '+(i+1)+' · '+(row?row.stat+' '+row.value+(row.percent?'%':''):game?'No reading':'Add effect');
           b.setAttribute('aria-label',b.title);dial.append(b);
         });
         selectTab(modes,['Insight Info','All Applied Effects'],+allApplied,i=>allApplied=!!i);
@@ -890,7 +1282,8 @@ window.XianArmory = (() => {
             const key=row.stat.toLowerCase()+'|'+row.percent;
             const item=sums.get(key)||{...row,value:0};item.value+=row.value;sums.set(key,item);
           }
-          detail.append(node('small','arm-note','Recorded effects across all five genera · Preset '+genusPreset));
+          const received=game?game.groups.filter(x=>x.pages[genusPreset-1]).length:5;
+          detail.append(node('small','arm-note','Recorded effects · '+received+'/5 genera · Preset '+genusPreset));
           for(const row of sums.values()){
             const line=node('div','gi-line');line.append(node('span','',row.stat),node('b','',Number(row.value.toFixed(2))+(row.percent?'%':'')));detail.append(line);
           }
@@ -899,15 +1292,61 @@ window.XianArmory = (() => {
         }
         const heading=node('div','gi-heading');
         heading.append(node('strong','',names[g]+' Insight'),button(lv?'Lv. '+lv+(lv===10?' (MAX)':''):'Set level',()=>setCount('level_'+g,names[g]+' Insight',lv,10,1)));
+        if(game)heading.lastChild.disabled=true;
         const bar=node('progress');bar.max=10;bar.value=lv||0;bar.setAttribute('aria-label','Genus level');
-        detail.append(heading,bar,node('h3','','Analysis Effect'));
+        const columns=node('div','gi-columns');
+        columns.append(node('span','','Analysis effect'),node('span','','Roll'),node('span','','Best'));
+        detail.append(heading,bar,columns);
         list.forEach((row,i)=>{
           const line=node('div','gi-line'),lock=icon(!!row?.locked,'Lock slot '+(i+1)),name=button(row?.stat||'Add effect · '+(i+1),()=>editSlot(i));
           lock.disabled=!row;
           lock.onclick=()=>{row.locked=!row.locked;save(id(),list);render()};
-          name.className='gi-effect';name.style.setProperty('--tone',row?colors[row.grade]:'#98aaba');
+          name.className='gi-effect';name.style.setProperty('--tone',row&&row.grade>=0?colors[row.grade]:'#98aaba');
           name.title=row?grades[row.grade]+' · Edit':'Enter your analysis result';
-          line.append(lock,name,node('b','',row?row.value+(row.percent?'%':''):'—'));detail.append(line);
+          if(game){
+            lock.replaceChildren();lock.disabled=true;lock.onclick=null;lock.removeAttribute('aria-pressed');lock.setAttribute('aria-label','Slot '+(i+1));lock.textContent=String(i+1);
+            name.disabled=true;name.textContent=row?.stat||'Slot '+(i+1);
+            name.title=grades[row?.grade]||'Game reading';
+          }
+          const roll=rollInfo(g,i,row),suffix=row?.percent?'%':'',orb=dial.querySelectorAll('.gi-orb')[i];
+          const best=roll?button('',null):node('span','gi-missing','—');
+          line.classList.add('gi-slot');
+          if(roll){
+            const label=roll.max?'MAX':roll.best+suffix;
+            const ranges=node('div','gi-ranges');
+            ranges.hidden=true;
+            const currentRange=roll.ranges[row.grade];
+            const action='Best '+row.stat+' · '+roll.best+suffix;
+            best.title=action+(currentRange?' · '+grades[row.grade]+' '+currentRange[0]+suffix+' – '+currentRange[1]+suffix:'');
+            best.className='gi-limit';
+            best.setAttribute('aria-label',best.title+' · Show roll ranges');
+            best.setAttribute('aria-expanded','false');
+            best.append(node('span','',label));
+            if(roll.max)line.classList.add('gi-max');
+            for(const [j,pair] of roll.ranges.entries()){
+              if(!pair)continue;
+              const part=node('div'),tier=node('span','',grades[j]);
+              tier.style.setProperty('--tier',colors[j]);
+              part.append(tier,node('b','',pair[0]+suffix+' – '+pair[1]+suffix));
+              ranges.append(part);
+            }
+            best.onclick=()=>{ranges.hidden=!ranges.hidden;best.setAttribute('aria-expanded',String(!ranges.hidden))};
+            if(game){
+              name.onclick=()=>best.click();name.disabled=false;name.title=best.title;
+              orb.disabled=false;orb.onclick=()=>{best.click();best.focus({preventScroll:true});best.scrollIntoView({block:'nearest'})};
+            }
+            orb.title+=' · '+action;
+            orb.setAttribute('aria-label',orb.title);
+            line.append(lock,name,node('b','',row.value+suffix),best,ranges);
+          }else{
+            line.append(lock,name,node('b','',row?row.value+suffix:'—'),best);
+          }
+          const highlight=on=>{orb.classList.toggle('gi-lit',on);line.classList.toggle('gi-lit',on)};
+          for(const el of [line,orb]){
+            el.onmouseenter=el.onfocusin=()=>highlight(true);
+            el.onmouseleave=el.onfocusout=()=>highlight(false);
+          }
+          detail.append(line);
         });
       }
       file.onchange=async()=>{
@@ -924,8 +1363,8 @@ window.XianArmory = (() => {
         }catch{notice.textContent='Invalid Genus Insight file.'}
       };
       const update=()=>{if(!dialog)render()};
-      for(const event of ['xian-insight','xian-calculator'])window.addEventListener(event,update);
-      stopInsight=()=>{dialog?.close();for(const event of ['xian-insight','xian-calculator'])window.removeEventListener(event,update)};
+      for(const event of ['xian-insight','xian-calculator','xian-game-readings'])window.addEventListener(event,update);
+      stopInsight=()=>{dialog?.close();for(const event of ['xian-insight','xian-calculator','xian-game-readings'])window.removeEventListener(event,update)};
       render();
     }
 
@@ -945,28 +1384,60 @@ window.XianArmory = (() => {
       });
       return bar;
     }
-    function equipmentPage(card,gear){
-      const setKey=i=>'equipment-set-'+i,gearNames=gear.map(x=>x.name);
-      const slot2=gearNames.some(x=>/^(Devotion Rune|Fighting Spirit Belt|Fierce (Battle )?Amulet)$/i.test(x));
-      const slot1=gearNames.some(x=>/^(Clash Rune|Noble Belt|Revelation Amulet)$/i.test(x));
-      const guess=slot2?1:slot1?0:null;
-      const snapshot={at:current.at,gear,companions:current.companions};
-      const sets=[read(setKey(0)),read(setKey(1))];
-      if(guess!==null&&(!sets[guess]||Date.parse(sets[guess].at)<Date.parse(current.at))){
-        sets[guess]=snapshot;store(setKey(guess),snapshot);
+    // NCSOFT exposes a single published loadout, with no preset number.
+    // Save only its own slot. Never copy a preview or a stale, opposite preset.
+    const gearSlots=[1,2,3,4,5,6,7,8,19,17,10,22,11,12,13,14,15,16,23,24,41,42,43,44,45,46];
+    const gearIndex=x=>gearSlots.includes(+x.slotPos)?gearSlots.indexOf(+x.slotPos):gearSlots.length;
+    const setKey=i=>'equipment-set-'+i,gearTab=new Map();
+    const gearLabels=['PvE','PvP'];
+    function equipmentMode(gear){
+      let pve=false,pvp=false;
+      for(const x of gear){
+        if(![17,22,23,24].includes(+x.slotPos))continue;
+        const name=String(x.name||'').trim();
+        if([215230002,311030002,311040002,311050002,310900002].includes(+x.id)||/^(Devotion Rune|Fighting Spirit Belt|Fierce (Battle )?Amulet)$/i.test(name))pvp=true;
+        if([215230001,215240001,215250001,311030001,311040001,311050001,310900001].includes(+x.id)||/^(Clash Rune|Noble Belt|Revelation Amulet)$/i.test(name))pve=true;
       }
+      return pve===pvp?null:pvp?1:0;
+    }
+    function equipmentCopy(s){
+      return {at:s.at,gear:s.gear.slice().sort((a,b)=>gearIndex(a)-gearIndex(b)),companions:s.companions};
+    }
+    function savedEquipment(i,n){
+      const entry=read(setKey(i),n);
+      if(!entry?.gear?.length||!Array.isArray(entry.gear)||!Number.isFinite(Date.parse(entry.at))||!entry.gear.every(x=>x&&x.slotPos!=null&&!x.preview))return null;
+      // Previous versions could label a cached PvE profile as PvP.
+      const mode=equipmentMode(entry.gear);
+      return mode===i||mode==null&&entry.assigned===true?entry:null;
+    }
+    function rememberEquipment(s,n,assigned=null){
+      if(!s?.gear?.length||s===seed)return false;
+      const mode=equipmentMode(s.gear),i=mode??assigned;
+      if(i==null||assigned!=null&&i!==assigned)return false;
+      const previous=savedEquipment(i,n),snapshot=equipmentCopy(s);
+      if(previous&&Date.parse(previous.at)>Date.parse(snapshot.at))return false;
+      if(mode==null)snapshot.assigned=true;
+      if(previous?.at===snapshot.at&&JSON.stringify(previous.gear)===JSON.stringify(snapshot.gear))return true;
+      store(setKey(i),snapshot,n);
+      return savedEquipment(i,n)?.at===snapshot.at;
+    }
+    function equipmentPage(card){
+      const owner=who,guess=equipmentMode(current.gear),snapshot=equipmentCopy(current);
+      const persisted=rememberEquipment(current,owner);
+      const sets=[savedEquipment(0,owner),savedEquipment(1,owner)];
       const top=node('div','gi-top'),body=node('div'),desc=node('small','arm-note');
-      const labels=['PvE','PvP'];
-      let selected=guess??0;
-      const tabs=slidingTabs(labels,selected,i=>{selected=i;draw()});
+      let selected=gearTab.get(owner)??guess??0;
+      const tabs=slidingTabs(gearLabels,selected,i=>{selected=i;gearTab.set(owner,i);draw()});
       top.append(tabs,desc);card.append(top,body);
       function draw(){
         body.replaceChildren();
         const observed=sets[selected],source=observed||snapshot;
-        desc.textContent='Slot '+(selected+1)+' · '+(observed?'Saved profile · '+date(source.at):selected?'PvP preview · Suggested swaps':'Current profile · Slot unverified');
-        const choices={17:['Fighting Spirit Belt','Icon_Acc_Belt_C_021','Belt'],22:['Fierce Battle Amulet','Icon_Equip_EB_EmblemD_MI_abyssshop_L_u_002','Amulet'],23:['Devotion Rune','Icon_Acc_Rune_R_004','Rune 1'],24:['Devotion Rune','Icon_Acc_Rune_R_004','Rune 2']};
+        desc.textContent='Slot '+(selected+1)+' · '+(observed?'Saved profile · '+date(source.at):selected?'PvP preview · Suggested swaps':'Profile preview · Slot unverified');
+        const choices={17:['Fighting Spirit Belt','Icon_Acc_Belt_C_021','Belt'],22:['Fierce Battle Amulet','Icon_Equip_EB_EmblemD_MI_abyssshop_L_u_003','Amulet'],23:['Devotion Rune','Icon_Acc_Rune_R_004','Rune 1'],24:['Devotion Rune','Icon_Acc_Rune_R_004','Rune 2']};
         const items=source.gear.map(x=>{
           const swap=choices[x.slotPos];
+          // A published Season 2 belt may have no image. Only the displayed icon falls back.
+          if(!x.icon&&+x.id===215230002)return {...x,icon:'https://assets.playnccdn.com/static-aion2-gamedata/resources/'+choices[17][1]+'.png'};
           if(observed||!selected||!swap)return x;
           return {name:swap[0],icon:'https://assets.playnccdn.com/static-aion2-gamedata/resources/'+swap[1]+'.png',summary:swap[2]+' · Preview',grade:x.slotPos>=23?'Special':'Unique',preview:true};
         });
@@ -978,22 +1449,51 @@ window.XianArmory = (() => {
           empty.append(node('span','arm-tile-art','⚖'),copy);equipment.append(empty);
         }
         for(const key of ['wing','pet']){const x=source.companions?.[key];if(x?.name)equipment.append(tile({...x,summary:key==='wing'?'Wings':'Pet · Lv. '+x.level}))}
-        const footer=node('div','gi-foot');
-        const text=node('small','arm-note','NCSoft shows one set. Slots are inferred from runes, belt and amulet. Refresh while wearing a set to record it.');
-        const assign=button('Save current profile as '+labels[selected],()=>{
-          if(assign.dataset.confirm!=='yes'){
-            assign.dataset.confirm='yes';assign.textContent='Confirm slot '+(selected+1);
-            text.textContent='Use the published profile from '+date(current.at)+' · '+gear.filter(x=>choices[x.slotPos]).map(x=>x.name).join(' · ')+'?';return;
+        const footer=node('div','gi-foot'),label=gearLabels[selected];
+        const text=node('small','arm-note',guess===selected&&current!==seed&&!persisted?'Could not save this set on this device.':
+          'Equip '+label+' in game, then refresh. NCSOFT publishes one set and may take time to catch up.');
+        text.setAttribute('role','status');
+        footer.dataset.gearMode=selected;
+        const assign=button('Refresh & save '+label,async()=>{
+          if(busy||Date.now()-lastManual<5000){text.textContent='Profile checked recently. Retry in a few seconds.';return}
+          const target=selected,selection=characterChange,prior=current;
+          gearTab.set(owner,target);
+          assign.disabled=true;text.textContent='Checking NCSOFT for '+label+'…';
+          try{await update(true)}finally{assign.disabled=false}
+          if(selection!==characterChange||gearTab.get(owner)!==target)return;
+          // A successful refresh recreates the overview, including this button.
+          const panel=views.querySelector('[data-gear-mode="'+target+'"]');
+          if(!panel)return;
+          const note=panel.querySelector('[role=status]');
+          if(!current||current===prior||Date.parse(current.at)<=Date.parse(prior.at)){
+            note.textContent='No newer NCSOFT profile received. '+label+' unchanged.';return;
           }
-          sets[selected]=snapshot;store(setKey(selected),snapshot);draw();
+          const mode=equipmentMode(current.gear);
+          if(mode===target){
+            note.textContent=savedEquipment(target,owner)?.at===current.at?
+              label+' saved on this device · '+date(current.at):'Could not save '+label+' on this device.';
+          }else if(mode!=null){
+            note.textContent='NCSOFT still shows '+gearLabels[mode]+'. '+label+' unchanged. Try again after the profile updates.';
+          }else if(current.gear.length){
+            const checked=current;
+            note.textContent='Unclear set · '+checked.gear.filter(x=>choices[x.slotPos]).map(x=>x.name).join(' · ');
+            const confirm=button('Confirm as '+label,()=>{
+              if(current!==checked||selection!==characterChange||gearTab.get(owner)!==target)return;
+              if(!rememberEquipment(checked,owner,target)){note.textContent='Could not save '+label+' on this device.';return}
+              redraw();
+            });
+            panel.append(confirm);
+          }else note.textContent='No equipment received. '+label+' unchanged.';
         });
         footer.append(text,assign);body.append(footer);
       }
       draw();
     }
+
+
     function statsPage(){
       const host=section('Stats'),owner=who,profile=current;
-      if(!profile){info(host,'Waiting for the character profile.');return}
+      const getSheet=()=>window.XianContent.gameReadings()?.sheets?.[owner||'XIAN'];
       const content=node('div','st-body'),entry=node('input'),status=node('small','arm-note');
       const groups={
         'Main Stats':['Attack','Defense','Accuracy','Evasion','Critical Hit','Critical Hit Resist','HP','MP','Combat Speed','Move Speed'],
@@ -1004,42 +1504,51 @@ window.XianArmory = (() => {
         'Recovery & movement':['HP Recovery','MP Recovery','MP Cost Reduction','Cooldown Reduction','Stamina','Flight Speed','Mount Ground Move Speed','Mount Sprint Stamina Cost Reduction Rate']};
       const key='stat-reading-v1',num=/^[+-]?\d{1,9}([.,]\d{1,3})?%?$/;
       let saved=read(key,owner)||{},page=0,available=true;
-      const rows=profile.stats.filter(x=>x.type!=='ItemLevel');
+      const rows=(profile?.stats||[]).filter(x=>x.type!=='ItemLevel');
+      const gameGroups=Object.fromEntries(Object.entries(sheet).map(([k,rs])=>[k,rs.map(x=>x.name)]));
+      let manual=false,game,values,editor;
+      const switchSource=button('',()=>{manual=!manual;draw()});
       function drawGrid(container,labels,filter){
         const grid=node('div','st-grid');
         for(const name of labels){
-          const value=saved[name];
-          if(filter&&value==null)continue;
+          const value=values[name];
+          if(filter&&(value==null||game&&parseFloat(value)===0))continue;
           const line=node('div');line.append(node('span','',name),node('b','',value??'—'));grid.append(line);
         }
         container.append(grid);return grid.childElementCount;
       }
       function draw(){
         content.replaceChildren();
-        status.textContent=Object.keys(saved).length?'Additional values · Saved reading for '+(owner||'XIAN')+' · Not live':'Combat values are absent from the public profile. Import or enter an in-game reading.';
+        const snapshot=getSheet();
+        game=manual?null:snapshot;
+        values=game?sheetValues(game):saved;
+        const sections=game?gameGroups:groups;
+        switchSource.hidden=!snapshot;switchSource.textContent=game?'Manual entries':'Game reading';
+        edit.hidden=importButton.hidden=!!game;
+        status.textContent=game?'Game · '+(owner||'XIAN')+' · '+date(game.at):Object.keys(saved).length?'Manual entries · '+(owner||'XIAN'):'Waiting for a game reading · Manual entries';
         if(page===0){
-          const wheel=node('div','st-wheel'),center=node('i');
-          wheel.append(center);
+          const wheel=statWheel();
           const inner=['STR','DEX','AGI','WIS','INT','CON'],outer=['Destruction','Death','Wisdom','Destiny','Space','Time','Life','Illusion','Freedom','Justice'];
           for(const [j,key] of [...inner,...outer].entries()){
             const stat=rows.find(x=>x.type===key),inside=j<6;
-            const angle=(inside?j*60-90:(j-6)*36-72)*Math.PI/180,r=inside?22:40;
+            const angle=(inside?j*60-90:(j-6)*36-72)*Math.PI/180,r=inside?20.5:40;
             const b=node('button','st-point '+(inside?'st-inner':'st-outer')),icon=node('img');
             b.type='button';b.style.left=50+r*Math.cos(angle)+'%';b.style.top=50+r*Math.sin(angle)+'%';
-            const name=stat?.name||key;
+            const name=stat?.name||({STR:'Might',DEX:'Dexterity',INT:'Intelligence',CON:'Constitution',AGI:'Precision',WIS:'Willpower'})[key]||key;
+            const score=game?game.values[attributeIds[key]]:stat?.value;
             icon.src=base+'stat-'+(inside?'':'lords-')+key.toLowerCase()+'.webp';icon.alt='';
-            b.setAttribute('aria-label',name+' '+(stat?.value??'—'));
-            b.append(icon);if(inside)b.append(node('span','',name));b.append(node('b','',stat?.value??'—'));
-            bind(b,{name,summary:String(stat?.value??'—'),notes:stat?.statSecondList||[]});wheel.append(b);
+            b.setAttribute('aria-label',name+' '+(score??'—'));
+            b.append(icon);if(inside)b.append(node('span','',name));b.append(node('b','',score??'—'));
+            bind(b,{name,summary:String(score??'—'),notes:game&&String(score)!==String(stat?.value)?[]:stat?.statSecondList||[]});wheel.append(b);
           }
-          const side=node('div');side.append(node('h3','','In-game values'));drawGrid(side,groups['Main Stats'],false);
-          side.append(node('p','arm-note','Wheel · NCSoft profile · '+date(profile.at)+' · Hover or tap an icon for effects.'));
+          const side=node('div','st-readout');side.append(node('h3','',game?'Character stats':'Main values'));drawGrid(side,sections['Main Stats'],false);
+          side.append(node('p','arm-note',game?'Hover or tap an attribute for details.':profile?'NCSoft profile · '+date(profile.at)+' · Hover or tap for details.':'Waiting for a character profile.'));
           const columns=node('div','st-columns');columns.append(wheel,side);content.append(columns);
         }else{
           const toggle=node('label','st-toggle'),box=node('input');box.type='checkbox';box.checked=available;
           box.onchange=()=>{available=box.checked;draw()};toggle.append(box,' Show available stats only');content.append(toggle);
           let found=0;
-          for(const [name,labels] of Object.entries(groups).slice(1)){
+          for(const [name,labels] of Object.entries(sections).slice(1)){
             const group=node('details','xp-plan st-group');group.open=true;group.append(node('summary','',name));
             const n=drawGrid(group,labels,available);if(n){content.append(group);found+=n}
           }
@@ -1078,9 +1587,19 @@ window.XianArmory = (() => {
         actions.append(button('Cancel',()=>dialog.close()),save);form.prepend(actions);
         form.onsubmit=e=>{e.preventDefault();storeValues(Object.fromEntries(fields.map(([k,x])=>[k,x.value])));dialog.close()};
         dialog.append(form);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
-        stopInsight=()=>dialog.close();
+        editor=dialog;
       });
-      footer.append(status,edit,button('Import stats',()=>entry.click()),entry);
+      const importButton=button('Import stats',()=>entry.click());
+      footer.append(status,switchSource,edit,importButton,entry);
+      const updated=()=>{
+        if(!host.isConnected||editor?.open||manual)return;
+        if(game?.at===getSheet()?.at)return;
+        const opened=[...content.querySelectorAll('details')].filter(e=>!e.open).map(e=>e.firstChild.textContent);
+        draw();
+        for(const e of content.querySelectorAll('details'))if(opened.includes(e.firstChild.textContent))e.open=false;
+      };
+      window.addEventListener('xian-game-readings',updated);
+      stopInsight=()=>{window.removeEventListener('xian-game-readings',updated);editor?.close()};
       host.append(slidingTabs(['Main Stats','Sub Stats'],0,i=>{page=i;draw()}),content,footer);draw();
     }
 
@@ -1088,10 +1607,8 @@ window.XianArmory = (() => {
     function overview(){
       const layout=node('div','arm-overview');layout.dataset.layoutKey='character-overview';layout.dataset.defaultColumns='1';views.append(layout);
       const block=name=>section(name,layout);
-      const slots=[1,2,3,4,5,6,7,8,19,17,10,22,11,12,13,14,15,16,23,24,41,42,43,44,45,46];
-      const position=x=>slots.includes(x.slotPos)?slots.indexOf(x.slotPos):slots.length;
-      const gear=current.gear.slice().sort((a,b)=>position(a)-position(b));
-      equipmentPage(block('Equipment'),gear);
+      const gear=equipmentCopy(current).gear;
+      equipmentPage(block('Equipment'));
       const appearances=current.appearance.map(x=>({...x,summary:'Appearance · '+slot(x)}));if(current.companions.wingSkin?.name)appearances.push({...current.companions.wingSkin,summary:'Appearance · Wings'});grid(block('Appearance'),appearances);
       const attrs=block('Attributes'),basic=current.stats.filter(x=>x.type!=='ItemLevel');
       for(const [label,rows] of [['Attributes',basic.slice(0,6)],['Divine stats',basic.slice(6)]]){
@@ -1455,7 +1972,11 @@ window.XianArmory = (() => {
       waiting.remove();
       const names=['Artwork','Statue','Colossus'],type=i=>i<12?0:i<16?1:2;
       // Game order runs clockwise for paintings, counterclockwise for statues.
-      const coords=[[76,15],[85,24],[93.5,44],[93.5,56],[85,76],[76,85],[24,85],[15,76],[6.5,56],[6.5,44],[15,24],[24,15],[32,32],[32,68],[68,68],[68,32],[50,50]];
+      // The visible outer ring has a 6% inset. Keep all twelve centres on its radius.
+      const coords=[-53.5,-36.5,-8,8,36.5,53.5,126.5,143.5,172,188,216.5,233.5].map(deg=>{
+        const angle=deg*Math.PI/180;
+        return [50+44*Math.cos(angle),50+44*Math.sin(angle)];
+      }).concat([[32,32],[32,68],[68,68],[68,32],[50,50]]);
       const grades=['','Common','Rare','Legendary','Unique','Heroic'];
       const pct=n=>(n/10).toFixed(1)+'%';
       const animate=(el,offset=0)=>{
@@ -1784,6 +2305,13 @@ window.XianArmory = (() => {
           }
           b.onpointerenter=e=>{if(e.pointerType!=='touch')showPiece()};
           b.onpointerleave=leave;b.onfocus=()=>showPiece();b.onblur=closeTip;
+          if(k===1){
+            const hex=document.createElementNS('http://www.w3.org/2000/svg','svg');
+            hex.setAttribute('viewBox','0 0 100 100');
+            hex.setAttribute('aria-hidden','true');
+            hex.innerHTML='<path vector-effect="non-scaling-stroke" stroke-linejoin="round" d="M50 1.5 92 25.75V74.25L50 98.5 8 74.25V25.75Z"/>';
+            b.append(hex);
+          }
           b.append(art(x,k));stage.append(b);
           if(x){b.dataset.level=x.unknown?'unknown':Math.max(...Object.values(x.stats));for(const [stat,n] of Object.entries(x.stats))sum[stat]=(sum[stat]||0)+Number(n)}
         });
@@ -1964,7 +2492,7 @@ window.XianArmory = (() => {
       busy=true;attempt=Date.now();if(force)lastManual=attempt;refresh.disabled=true;if(force)status.textContent='Refreshing profile…';
       try{const fresh=await json(live('profile',force?'refresh=1':''));if(selection!==characterChange)return;if(!valid(fresh))throw Error();
         const unchanged=same(fresh,current)&&!force;
-        liveAt=fresh.at;store('profile',fresh);record(fresh);statusText='NCSOFT profile';
+        liveAt=fresh.at;rememberEquipment(fresh,who);store('profile',fresh);record(fresh);statusText='NCSOFT profile';
         if(unchanged)status.textContent=statusText+' · '+date(fresh.at);
         else{current=fresh;detailCache.clear();inflight.clear();redraw()}
         lastSuccess=Date.now();return true;
@@ -1988,7 +2516,7 @@ window.XianArmory = (() => {
       if(prefetching.has(n))return prefetching.get(n);
       const work=(async()=>{
         try{const fresh=await json(live('profile','',n));if(!valid(fresh,n))return valid(cached,n)?cached:null;
-          store('profile',fresh,n);
+          rememberEquipment(fresh,n);store('profile',fresh,n);
           let list=read('history',n);list=Array.isArray(list)?list.filter(r=>r&&Array.isArray(r.gear)&&Number.isFinite(Date.parse(r.at))).slice(-100):[];
           const next=withRow(list,fresh);if(next)store('history',next,n);
           return fresh}
@@ -3330,15 +3858,22 @@ window.XianPetAtlas = (() => {
         levels[p.id]=Math.max(next,prev);
       }
       try{localStorage.setItem(key,JSON.stringify(levels))}catch{}
-      if(!changes.length)return;
+      if(changes.length)showPetGains(page,changes);
+    }
+    function showPetGains(page,changes,preview=false){
       const dialog=page.querySelector('dialog');
-      dialog.firstChild.innerHTML='<h2 id="pet-gains">Pet progress</h2><p>Since your last visit</p><div class="gi-gains">'+changes.map(({p,prev,next})=>'<div>'+pic(p)+'<div><strong>'+escape(p.name)+'</strong><span>'+ (prev?'Lv. '+prev:'New')+' → <b>Lv. '+next+'</b></span><i role="progressbar" aria-label="'+escape(p.name)+'" aria-valuenow="'+next+'" aria-valuemin="0" aria-valuemax="3"><i style="--from:'+prev/3+';--to:'+next/3+'"></i></i></div></div>').join('')+'</div>';
+      if(!changes.length||dialog.open)return;
+      dialog.firstChild.innerHTML='<h2 id="pet-gains">Congratulations!</h2><p>'+(preview?'Preview · Sample levels only':'Pet progress since your last visit')+'</p><div class="gi-gains">'+changes.map(({p,prev,next})=>'<div>'+pic(p)+'<div><strong>'+escape(p.name)+'</strong><span>'+ (prev?'Lv. '+prev:'New')+' → <b>Lv. '+next+'</b></span><i role="progressbar" aria-label="'+escape(p.name)+'" aria-valuenow="'+next+'" aria-valuemin="0" aria-valuemax="3"><i style="--from:'+prev/3+';--to:'+next/3+'"></i></i></div></div>').join('')+'</div>';
       dialog.setAttribute('aria-labelledby','pet-gains');
       dialog.addEventListener('close',()=>dialog.removeAttribute('aria-labelledby'),{once:true});
       dialog.showModal();
     }
     function petTabs(page){
-      const tabs=page.querySelector('.gi-pet-tabs');
+      const tabs=page.querySelector('.gi-pet-tabs'),tools=document.createElement('div'),demo=document.createElement('button');
+      tools.className='gi-pet-actions';demo.type='button';demo.className='btn';demo.textContent='Preview level-up';
+      // Show examples through the real dialog without touching the stored collection or visit marker.
+      demo.onclick=()=>showPetGains(page,data.pets.slice(0,2).map((p,i)=>({p,prev:2-i,next:3-i})),true);
+      tabs.before(tools);tools.append(tabs,demo);
       tabs.onclick=e=>{
         const target=e.target.closest('button');if(!target)return;
         const last=tabs.querySelector('[aria-pressed=true]'),dx=last.offsetLeft-target.offsetLeft;

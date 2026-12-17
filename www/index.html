@@ -4968,6 +4968,48 @@ const noteImages=(()=>{
 window.XianContent=(()=>{
  const key='xian.private.content.v1',orderId='xian_order_v1',guideId='xian_guides_v1';
  const libraryId='xian_photos_v1',profileId='xian_roster_v1';
+ const gameId='xian_readings_v1';
+ const statIds=new Set([1,2,3,4,5,6,7,8,9,10,11,13,14,15,16,17,19,28,31,32,33,38,41,44,47,50,51,52,56,57,58,61,65,69,70,76,98,99,100,101,102,103,104,110,113,116,122,125,128,132,133,136,146,147,158,159,193,194,195,196,197,199,200,201,205,208,210,215,220,221,242,243,244,255,256,275,276,277,282,284,298,300,301,307,312,317,318,321,379,380,385,386,393,394,395,396,397,398,400,401,402,403,404,405,406,408,409,410,411,412,413,414,416,417,418,419,420,421,422,424,425,426,427,428,429,430,432,442,443,444,445,446,447,448,449,520,521,569,587,588,589,590,591,592]);
+ // Only the compact model produced by the own-character reader may enter private sync.
+ function gameReading(data){
+  if(!data||typeof data!=='object')return;
+  const time=n=>Number.isSafeInteger(n)&&n>0&&n<=Date.now()+300000;
+  const epoch=data.epoch;
+  if(epoch!=null&&(typeof epoch!=='string'||!/^[a-f0-9-]{36}$/.test(epoch)))return;
+  const sheets=Object.create(null),ins=data.insight;
+  if(data.sheets!=null){
+   if(typeof data.sheets!=='object'||Array.isArray(data.sheets)||Object.keys(data.sheets).length>33)return;
+   for(const [name,row] of Object.entries(data.sheets)){
+    if(!name||name.length>40||['__proto__','constructor','prototype'].includes(name)||!time(row?.at)||!row.values||typeof row.values!=='object'||Array.isArray(row.values))return;
+    const values={};
+    for(const [k,v] of Object.entries(row.values)){
+     if(!statIds.has(+k)||String(+k)!==k||!Number.isInteger(v)||v< -2147483648||v>2147483647)return;
+     values[k]=v;
+    }
+    sheets[name]={at:row.at,values};
+   }
+  }
+  let insight=null;
+  if(ins!=null){
+   if(!time(ins.at)||!Array.isArray(ins.groups)||ins.groups.length!==5)return;
+   const groups=[];
+   for(const g of ins.groups){
+    if(!Number.isInteger(g?.level)||g.level<1||g.level>10||!Array.isArray(g.pages)||!g.pages.length||g.pages.length>5)return;
+    const pages=[];
+    for(const page of g.pages){
+     if(!Array.isArray(page)||page.length>10)return;
+     for(const slot of page){
+      if(!Array.isArray(slot)||slot.length!==3||!slot.every(n=>Number.isInteger(n)&&n>=0)||slot[0]>255||slot[1]>65535||slot[2]>2147483647||!slot[1]&&slot[2])return;
+     }
+     pages.push(page);
+    }
+    groups.push({level:g.level,pages});
+   }
+   insight={at:ins.at,groups};
+  }
+  return {epoch:epoch??null,insight,sheets};
+ }
+
  const ticketsId='xian_tickets_v1';
  // Only active Home card artwork crosses devices. Never include editing history or file names.
  function ticketPhotos(value){
@@ -5125,6 +5167,7 @@ window.XianContent=(()=>{
  function decode(item){
   try{
    const value=JSON.parse(item.data.body);
+   if(item.id===gameId)return gameReading(value);
    if(insightId(item.id))return insightValue(item.id,value);
    if(calcRecord(item.id))return calcValue(item.id,value);
    if(item.id===profileId&&Array.isArray(value?.order))return rosterSnapshot(value);
@@ -5147,7 +5190,7 @@ window.XianContent=(()=>{
  }
  function make(id,value,updatedAt){
   const html=id===libraryId?value.map(image=>'<img data-note-image="'+image+'">').join(''):(id===guideId||id===ticketsId)?Object.values(value).filter(v=>v.image).map(v=>'<img data-note-image="'+v.image+'">').join(''):'';
-  return {id,updatedAt,data:{title:insightId(id)?'Genus Insight':calcRecord(id)?'Calculator':id===ticketsId?'Home card pictures':id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
+  return {id,updatedAt,data:{title:id===gameId?'Character readings':insightId(id)?'Genus Insight':calcRecord(id)?'Calculator':id===ticketsId?'Home card pictures':id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
  }
  function receive(items,removed){
   const next=new Map(records);
@@ -5155,7 +5198,7 @@ window.XianContent=(()=>{
   for(const row of items){
    const value=decode(row);
    if(!value||!Number.isSafeInteger(row.updatedAt))continue;
-   if((insightId(row.id)||calcRecord(row.id))&&next.get(row.id)?.updatedAt>=row.updatedAt)continue;
+   if((row.id===gameId||insightId(row.id)||calcRecord(row.id))&&next.get(row.id)?.updatedAt>=row.updatedAt)continue;
    if(row.id===ticketsId&&next.get(ticketsId)?.updatedAt>=row.updatedAt)continue;
    if(row.id===profileId&&next.has(profileId)){
     if(next.get(profileId).updatedAt>row.updatedAt)continue;
@@ -5168,8 +5211,10 @@ window.XianContent=(()=>{
   const oldTickets=records.get(ticketsId),ticketsChanged=oldTickets!==next.get(ticketsId);
   const changed=records.get(guideId)!==next.get(guideId);
   const calcChanged=calcKeys.some(id=>records.get(id)!==next.get(id));
+  const changedReading=records.get(gameId)!==next.get(gameId);
   const genusChanged=items.some(row=>insightId(row.id)&&records.get(row.id)!==next.get(row.id))||removed.some(insightId);
   records.clear();for(const [id,item] of next)records.set(id,item);
+  if(changedReading)window.dispatchEvent(new Event('xian-game-readings'));
   if(genusChanged)window.dispatchEvent(new Event('xian-insight'));
   if(calcChanged)window.dispatchEvent(new Event('xian-calculator'));
   if(profile)window.dispatchEvent(new Event('xian-private-roster'));
@@ -5200,6 +5245,7 @@ window.XianContent=(()=>{
  });
  return {
   calculator,publishStorage,changeCalculator,
+  gameReadings:()=>read(gameId),
   insight:k=>read('xian_genus_'+k),
   saveInsight(k,v){
    const id='xian_genus_'+k,value=insightValue(id,v);
@@ -5244,7 +5290,7 @@ window.XianContent=(()=>{
    if(signature(next)!==signature(old))write(profileId,next);
   },
   accept(items,removed){
-   const meta=id=>insightId(id)||calcRecord(id)||id===orderId||id===guideId||id===profileId||id===libraryId||id===ticketsId;
+   const meta=id=>id===gameId||insightId(id)||calcRecord(id)||id===orderId||id===guideId||id===profileId||id===libraryId||id===ticketsId;
    const incoming=items.filter(r=>meta(r.id)),deleted=removed.filter(meta);
    if(incoming.length||deleted.length)receive(incoming,deleted);
    return items.filter(r=>!meta(r.id));
@@ -6550,7 +6596,7 @@ window.XianChecklist = { mount() {
  function icon(key){const img=node('img',null,'cl-icon');img.src='assets/'+paths[key];img.alt='';return img}
  const daily=[
   ['dutyMissions','Duty Missions',5,'Bakarma','duty'],['gathers','Gather Limit',1000,'Bakarma','gathers'],
-  ['supplyRequests','Supply Requests',10,'XIAN','supply'],['battleKina','Bound Kinah · daily gain',1000000,'XIAN','bound']
+  ['supplyRequests','Supply Requests',10,'XIAN','supply'],['battleKina','Daily Kinah',1000000,'XIAN','bound']
  ];
  const weekly=[
   ['abyssGain','Abyss Points',null,'XIAN','abyss'],['supplyRequestsWeekly','Weekly Supply Requests',10,'XIAN','supply'],['buyOdyle','Buy Odyle Energy',4,'XIAN','shop'],
@@ -6850,7 +6896,7 @@ window.XianChecklist = { mount() {
   // Arcana's quick counter is still updated by the shared dashboard.
   page.after(legacy);
   const title=node('div',null,'stat-label'),coin=icon('points');coin.className='stat-item-icon';
-  title.append(coin,node('span','Abyss Points'));
+  title.append(coin,' Abyss Points');
   apCard.dataset.editorRowTitle='Abyss Points';
   apAmount.id='homeAbyssBalance';apFill.id='homeAbyssMeter';apTrack.append(apFill);
   apWeek.id='homeAbyssWeek';apWeek.hidden=true;apWeek.append(apTitle,apTotals);
@@ -7003,7 +7049,7 @@ window.XianChecklist = { mount() {
     if(done){complete++;if(box.checked&&!editing)continue}
     const row=node('div',null,'cl-task');row.dataset.status=done?'done':known?'progress':'unknown';
     const info=node('div',null,'cl-task-info');info.append(node('b',name));
-    info.title=id==='abyssGain'?'Weekly gain':scope==='Bakarma'?'Shared on Bakarma':alt||scope;
+    info.title=id==='battleKina'?'Bound Kinah earned today':id==='abyssGain'?'Weekly gain':scope==='Bakarma'?'Shared on Bakarma':alt||scope;
     const counts=node('div',null,'cl-count');
     counts.append(node('b',(known?pretty(entry.count):'—')+' / '+(num(target)?pretty(target):'—')));
     if(done){
