@@ -183,7 +183,7 @@ window.XianS2=(()=>{
  const tabs=['Ranger','Arcana','Dungeons','Weekly','Market'];
  const dungeons=[['Krao, Urugugu, Fire Temple · Exploration',0],['Draupnir · Exploration',40],['Vakron · Exploration',60],['Horn Den · Exploration',80],['Krao & Draupnir · Normal',40],['Urugugu & Vakron · Normal',60],['Fire Temple & Horn Den · Normal',80],['All six above · Hard',120],['Cradle of Nihility · Normal',180],['Cradle of Nihility · Hard',220],['Deus & Arkanis · 1',60],['Deus & Arkanis · 2',100],['Submerged Life Temple · 1',180],['Submerged Life Temple · 2',210],['Submerged Life Temple · 3',240]];
  const css=`
- body button.x2-open{display:flex!important;align-items:center;justify-content:space-between;width:100%;margin:12px 0;padding:12px 15px;border:1px solid #494052;border-radius:12px;background:linear-gradient(100deg,#26222d,#19181c);color:#e4caff;font:600 14px/1.35 system-ui;cursor:pointer;text-align:left;gap:8px;grid-column:1/-1}
+ body button.x2-open{display:flex!important;align-items:center;justify-content:space-between;width:100%;margin:12px 0;padding:12px 15px;border:1px solid #494052;border-radius:12px;background:linear-gradient(100deg,#26222d,#19181c);color:#e4caff;font:inherit;font-weight:600;cursor:pointer;text-align:left;gap:8px;grid-column:1/-1}
  .x2-open span{font-size:12px;color:#dedbe5;font-weight:500;text-align:right}
  body dialog#xian-season{box-sizing:border-box;position:fixed;inset:0;margin:auto!important;padding:0!important;width:min(690px,95vw)!important;max-width:95vw;max-height:88dvh;overflow:hidden!important;color:#f5f4fa;background:#18181c!important;border:1px solid #48434f;border-radius:18px;box-shadow:0 20px 60px #0009;font:14px/1.5 system-ui;text-align:left;color-scheme:dark}
  #xian-season::backdrop{background:#07070ac9}
@@ -319,9 +319,17 @@ window.XianS2=(()=>{
   }
   show(i);dialog.showModal();
  }
- return {launcher(i){
-  const b=document.createElement('button');b.type='button';b.className='x2-open';b.innerHTML='Season 2<span>'+(i?'Weekly goals · Dungeon CP':'Ranger rotation · Arcana')+' ›</span>';b.onclick=()=>open(i);return b;
- }};
+ function mountNews(){
+  const head=document.querySelector('#news .section-head');
+  if(!head||document.querySelector('#news .x2-open'))return;
+  const b=document.createElement('button');
+  b.type='button';b.className='x2-open';b.setAttribute('aria-haspopup','dialog');
+  b.innerHTML='Season 2<span>Ranger rotation · Arcana ›</span>';
+  b.onclick=()=>open(0);head.after(b);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountNews,{once:true});
+ else mountNews();
+ return {open};
 })();
 
 
@@ -466,7 +474,7 @@ window.XianArmory = (() => {
     const refresh=iconButton('Refresh',base+'refresh.svg',()=>update(true));
     const nav=node('nav','arm-tablist');nav.setAttribute('aria-label','Character');
     const controls=tabs.map((name,i)=>{const b=button('',()=>show(name));const icon=node('span','arm-tab-icon');icon.style.maskImage='url('+base+'tab-'+tabIcons[i]+'.svg)';icon.setAttribute('aria-hidden','true');b.append(icon,document.createTextNode(name));nav.append(b);return b});
-    const actions=node('div','arm-tab-actions');actions.append(iconButton('Edit banner','assets/menu/settings.svg',()=>window.dispatchEvent(new Event('armory-edit-banner'))),refresh);bar.append(nav,actions);root.append(head,window.XianS2.launcher(0),bar,views);
+    const actions=node('div','arm-tab-actions');actions.append(iconButton('Edit banner','assets/menu/settings.svg',()=>window.dispatchEvent(new Event('armory-edit-banner'))),refresh);bar.append(nav,actions);root.append(head,bar,views);
     const tip=node('aside','arm-tip');tip.id='xian-armory-detail';tip.hidden=true;tip.tabIndex=0;document.body.append(tip);
     let anchor=null,pinned=false,timer,leaveTimer,drawId=0;
     const anchorSize=new ResizeObserver(()=>{if(anchor)place()});

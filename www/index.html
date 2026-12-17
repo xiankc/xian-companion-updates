@@ -6708,7 +6708,7 @@ window.XianChecklist = { mount() {
  for(const [key,title] of [['basic','Odyle Energy'],['charged','Charged Energy'],['cube','Hidden Cube Keys'],['shugo','Shugo Keys']]){
   const card=block(resources,key,'cl-tile',title),inner=node('div',null,'cl-tile-inner');card.append(inner);tiles.set(key,inner);
  }
- page.append(head,window.XianS2.launcher(3),resources,bar,content);
+ page.append(head,resources,bar,content);
  const periods=new Map([...daily.map(r=>[r[0],'daily']),...weekly.map(r=>[r[0],'weekly'])]);
  const cacheKey='xian-checklist-bakarma-XIAN-daily-v1', cubeCacheKey='xian-checklist-1316-elyos-XIAN-cube-v1';
  const ownDaily={};
