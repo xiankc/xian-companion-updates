@@ -1205,17 +1205,19 @@ window.XianArmory = (() => {
       order.append(new Option('Best gains','all'),new Option('Lowest price first','price'));
       const refresh=button('Refresh prices',()=>loadAsks(true));
       controls.append(refresh);panel.append(summary,controls,status,picks,offers);planner.append(panel);
+      const price=x=>{const q=asks.get(x.itemId);return q&&q.at>=Date.now()-86400000?q:null};
+      let showCost=null;
       let asks=new Map(),loading=false,loaded=false,failed=false,compare=()=>{},scope;
       async function loadAsks(force){
         if(loading||v!==version)return;
-        loading=true;refresh.disabled=true;compare();
+        loading=true;refresh.disabled=true;compare();showCost?.();
         try{
           const sheet=await window.XianBakarmaAsks(force);
           if(v!==version)return;
           asks=sheet.prices;failed=sheet.error;loaded=true;
-          if(sheet.busy)setTimeout(()=>{if(panel.open&&v===version)loadAsks(false)},900);
+          if(sheet.busy)setTimeout(()=>{if((panel.open||showCost)&&v===version)loadAsks(false)},900);
         }catch{failed=true}
-        finally{loading=false;refresh.disabled=false;if(v===version)compare()}
+        finally{loading=false;refresh.disabled=false;if(v===version){compare();showCost?.()}}
       }
       panel.ontoggle=()=>{if(panel.open)loadAsks(false)};
       controls.onchange=()=>compare();
@@ -1233,7 +1235,6 @@ window.XianArmory = (() => {
         const changes=(n,o)=>Object.fromEntries(Object.keys(pantheonStats).map(stat=>[stat,(n?.stats[stat]||0)-(o?.stats[stat]||0)]));
         const scoreDiff=d=>focus.value==='all'?['Illusion','Wisdom','Death','Freedom','Time','Destruction'].reduce((sum,k)=>sum+d[k],0):d[focus.value];
         const pack=x=>x?.custom?x:x?.name||null;
-        const price=x=>{const q=asks.get(x.itemId);return q&&q.at>=Date.now()-86400000?q:null};
         function choose(i,x){
           if(x)chosen.set(i,x);else chosen.delete(i);
           store(id,Object.fromEntries([...chosen].map(([j,t])=>[j,{from:board[j]?.name||'',target:t.name}])),owner);
@@ -1342,6 +1343,49 @@ window.XianArmory = (() => {
         compare();
       }
 
+      // Auto and Planner 1 use the same most recent reading for this character.
+      function comparePlan(board,partial){
+        showCost=null;
+        if(preview||currentPreset())return null;
+        const presets=panSync.presets(owner),latest=presets[0];
+        const unavailable=text=>{totals.append(node('small','xp-message',text));return null};
+        if(!latest)return unavailable('Waiting for a game preset to compare with Planner 1.');
+        const baseline=measured(latest);
+        if(partial||baseline.some(x=>x?.unknown))return unavailable('Comparison pending · Unidentified decorations on the board.');
+        const before={};
+        for(const x of baseline)if(x)for(const [k,n] of Object.entries(x.stats))before[k]=(before[k]||0)+Number(n);
+        totals.append(node('small','xp-message xp-baseline','Planner 1 vs Game · Preset '+latest.data.key.slice(1)+' · '+date(latest.updatedAt)));
+        // A decoration can move or be shared across presets. Never charge for it twice.
+        const owned=new Set(),key=(x,i)=>type(i)+'/'+x.name;
+        for(const preset of presets)measured(preset).forEach((x,i)=>{if(x&&!x.unknown)owned.add(key(x,i))});
+        const added=board.filter((x,i)=>x&&(x.custom||!owned.has(key(x,i))));
+        if(!added.length){
+          totals.append(node('strong','xp-no-cost','No new decorations · 0 Kinah'));
+          return before;
+        }
+        const cost=node('div','xp-budget'),details=node('details','xp-plan xp-prices'),summary=node('summary');
+        const refreshCost=button('Refresh prices',()=>loadAsks(true));
+        const rows=node('div'),hint=node('small','xp-message');
+        details.append(summary,rows);cost.append(details,refreshCost,hint);totals.append(cost);
+        showCost=()=>{
+          refreshCost.disabled=loading;
+          let total=0,missing=0;
+          rows.replaceChildren();
+          for(const x of added){
+            const q=x.custom?null:price(x),row=node('div');
+            if(q)total+=q.price;else missing++;
+            row.append(node('span','',x.name),node('b','',q?fmt(q.price):'Unpriced'));
+            if(q)row.title='Bakarma Elyos · '+date(q.at);
+            rows.append(row);
+          }
+          summary.textContent=loading?'Checking Bakarma…':missing===added.length?'Price unknown · '+missing+' unpriced':
+            (missing?'Subtotal':'Estimated cost')+' · '+fmt(total)+' Kinah'+(missing?' + '+missing+' unpriced':'');
+          hint.textContent=(failed?'Market unavailable. ':'')+'Bakarma Elyos · Listings ≤ 24h · Excludes saved game pieces.';
+        };
+        showCost();
+        return before;
+      }
+
       function draw(){
         closeTip();
         const live=preview?null:currentPreset();
@@ -1388,6 +1432,8 @@ window.XianArmory = (() => {
         const title=node('div','xp-stat-head');
         title.append(node('strong','',partial?'Known effects · partial':'Total effects'));
         totals.append(title);
+        totals.classList.remove("xp-with-deltas");
+        const before=comparePlan(board,partial);
         const slots=[...stage.querySelectorAll('.xp-slot')];
         let pinnedStat='';
         function light(stat){
@@ -1407,10 +1453,22 @@ window.XianArmory = (() => {
           line.className='xp-stat';line.dataset.stat=stat;line.setAttribute('aria-pressed','false');
           icon.src=base+'stat-lords-'+stat.toLowerCase()+'.webp';icon.alt='';
           t.append(node('strong','',stat),node('b','','+'+n));
+          const delta=before?n-(before[stat]||0):0;
+          if(delta){
+            totals.classList.add('xp-with-deltas');
+            const sign=delta>0?'+':'−';
+            const change=node('small',delta>0?'xp-gain':'xp-loss',sign+Math.abs(delta)+(Math.abs(delta)===1?' pt':' pts'));
+            change.title='Game +'+(before[stat]||0)+' → Planner +'+n;
+            t.append(change);
+          }
           const pair=node('span','xp-pair');
           for(const effect of sub.split(' · ')){
             const effectRow=node('span');
             effectRow.append(node('span','',effect),node('b','',(n?'+':'')+pct(n)));
+            if(delta){
+              const value=effectRow.lastChild;
+              value.append(node('span',delta>0?'xp-gain':'xp-loss',' '+(delta>0?'+':'−')+pct(Math.abs(delta))));
+            }
             pair.append(effectRow);
           }
           line.append(icon,t,pair);
@@ -1419,11 +1477,15 @@ window.XianArmory = (() => {
             line.onpointerenter=e=>{if(e.pointerType!=='touch')light(stat)};
             line.onfocus=()=>light(stat);line.onblur=line.onpointerleave=()=>light(pinnedStat);
             line.onkeydown=e=>{if(e.key==='Escape'){pinnedStat='';light('')}};
-          }else line.disabled=true;
+          }else{
+            line.disabled=true;
+            if(delta)line.classList.add('xp-removed');
+          }
           totals.append(line);
         }
         totals.append(node('small','xp-message','Board bonuses before caps · Select a stat to highlight its sources.'));
         upgrades(board,preview?'example':live?.data.key||'plan',partial);
+        if(showCost&&!loaded&&!loading)void loadAsks(false);
       }
       function entry(x,k,click){
         const row=click?button('',click):node('div');row.className='xp-piece';

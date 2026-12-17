@@ -1693,3 +1693,22 @@ html[data-mobile-app] .mobile-bsheet .mobile-banner-thumb{min-height:0!important
 @media(max-width:520px){.xp-swap>div{flex-direction:column;align-items:flex-start;height:100%}.xp-swap>div>span:last-child{width:100%}.xp-arrow{align-self:start;padding-top:6px}}
 
 @media(prefers-reduced-motion:reduce){.xp-filter .btn,.xp-wheel .xp-slot{transition:none}.xp-filter .btn:active{transform:none}}
+
+.xp-baseline,.xp-no-cost{display:block;margin:9px 4px}
+.xp-no-cost{font-size:13px}
+.xp-budget{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start;padding:4px 4px 12px;border-bottom:1px solid #ffffff20}
+.xp-budget .btn{font-size:11px!important;padding:7px!important}
+.xp-budget>.xp-message,.xp-prices[open]{grid-column:1/-1}
+.xp-budget .xp-prices>summary{font-size:13px;font-weight:600;white-space:normal;line-height:1.4}
+.xp-prices>div>div{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 0;font-variant-numeric:tabular-nums}
+.xp-prices>div>div>span{overflow-wrap:anywhere}
+.xp-with-deltas .xp-pair b{display:grid;grid-template-columns:1fr 47px;text-align:right}
+.xp-with-deltas .xp-pair b>span{font-size:12px}
+.xp-budget .xp-prices[open]+.btn{grid-column:1/-1}
+.xp-budget>.xp-message{line-height:1.45}
+.xp-stat :is(.xp-gain,.xp-loss){font-weight:600;font-variant-numeric:tabular-nums}
+@layer xianQuestlog{
+  #character .xp-stat .xp-gain{color:#7fe4ac!important}
+  #character .xp-stat .xp-loss{color:#ff918b!important}
+  #character .xp-stat.xp-removed{opacity:1!important;cursor:default}
+}

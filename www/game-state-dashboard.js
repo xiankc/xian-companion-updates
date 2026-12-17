@@ -56,6 +56,8 @@
   }
   panel.title='Saved own Ranger reading · '+new Date(a.at).toLocaleString()+' · Npcap'+(now-a.at>86400000?' · outdated':'');
   panel.dataset.rankObservedAt=String(a.at);delete panel.dataset.rankExpired;
+  const source=panel.querySelector('.hero-rank-source');
+  if(source&&!a.expired){source.textContent='';source.hidden=true;}
  }
  const api={rankForGrade,abyss,bosses,bossSpawn,renderAbyss,seasonBoundary};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
