@@ -20,11 +20,15 @@ html[data-mobile-app] body .app main .hero > .hero-art{
 html[data-mobile-app] .hero-art img{object-position:62% 18%!important}
 html[data-mobile-app] .hero-profile{display:none!important}
 html[data-mobile-app] .hero-rank-data{transform:none!important;height:auto!important;top:14px!important;left:14px!important;right:14px!important;bottom:auto!important;width:auto!important;display:flex!important;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(14,14,14,.62);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(6px)}
-html[data-mobile-app] .hero-abyss{display:flex!important;flex-direction:row-reverse;justify-content:flex-end!important;align-items:center;gap:8px;margin:0!important;text-align:left!important}
-html[data-mobile-app] .hero-abyss img{width:34px!important;height:34px!important}
-html[data-mobile-app] .hero-abyss>div{text-align:left!important}
-html[data-mobile-app] .hero-abyss b{font-size:14px!important;white-space:nowrap!important;width:auto!important}
-html[data-mobile-app] .hero-abyss>div{width:auto!important;flex:none}
+html[data-mobile-app] .hero-abyss{display:flex!important;flex-direction:row-reverse;justify-content:flex-end!important;align-items:center;gap:5px;margin:0!important;text-align:left!important}
+/* The rank art has different transparent margins. Scale the visible crest within one fixed slot. */
+html[data-mobile-app] .hero-abyss img{width:40px!important;height:40px!important;flex:none;pointer-events:none;transform:scale(var(--rank-zoom,1))}
+html[data-mobile-app] .hero-abyss img:is([src$="2-star-officer.webp"],[src$="3-star-officer.webp"],[src$="4-star-officer.webp"]){--rank-zoom:1.1}
+html[data-mobile-app] .hero-abyss img:is([src$="1-star-officer.webp"],[src$="-class-soldier.webp"]){--rank-zoom:1.36}
+html[data-mobile-app] .hero-abyss img:is([src$="sixth-class-soldier.webp"],[src$="seventh-class-soldier.webp"],[src$="eighth-class-soldier.webp"],[src$="ninth-class-soldier.webp"]){--rank-zoom:1.75}
+html[data-mobile-app] .hero-abyss img[src$="abyss-trainee.webp"]{--rank-zoom:2.1}
+html[data-mobile-app] .hero-abyss>div{text-align:left!important;width:auto!important;min-width:0;line-height:1.3;overflow-wrap:anywhere}
+html[data-mobile-app] .hero-abyss b{font-size:clamp(12px,3.55vw,14px)!important;white-space:normal!important;width:auto!important;text-wrap:balance}
 html[data-mobile-app] .hero-abyss-stats{display:grid!important;gap:2px;margin:0!important;text-align:right}
 html[data-mobile-app] .hero-abyss-stats span{display:flex!important;justify-content:flex-end;gap:6px;font-size:9.5px!important;letter-spacing:.06em;white-space:nowrap}
 html[data-mobile-app] .hero-abyss-stats b{font-size:12px!important;position:static!important}
@@ -210,8 +214,8 @@ html[data-mobile-app] #market .section-head h2{width:auto!important;margin:0 0 8
 html[data-mobile-app] #extras .xian-boss-feed-line{display:none!important}
 html[data-mobile-app][data-desktop-app] body .app main>section:not(#overview)>.section-head>*{grid-column:1!important;grid-row:auto!important}
 
-/* Hero: rank pill spans the card with equal side padding; clock notes removed */
-html[data-mobile-app] .hero .hero-rank-data{position:absolute!important;left:14px!important;right:14px!important;width:auto!important;max-width:none!important;min-width:0!important;box-sizing:border-box;padding:10px 14px!important}
+/* Keep the rank crest close to the left edge and the title clear of KDA. */
+html[data-mobile-app] .hero .hero-rank-data{position:absolute!important;left:14px!important;right:14px!important;width:auto!important;max-width:none!important;min-width:0!important;box-sizing:border-box;padding:8px 10px 8px 6px!important;gap:6px}
 html[data-mobile-app] .hero .hero-abyss{flex:1 1 auto;min-width:0}
 html[data-mobile-app] .hero .hero-abyss-stats{flex:none;margin-left:auto!important}
 html[data-mobile-app] .hero .clock-note{display:none!important}
@@ -343,6 +347,15 @@ html[data-mobile-app] .hero .hero-abyss-stats>span::before{margin-right:5px;font
 html[data-mobile-app] .hero .hero-abyss-stats>span:nth-child(1)::before{content:'KDA:'}
 html[data-mobile-app] .hero .hero-abyss-stats>span:nth-child(2)::before{content:'RANK POINTS:'}
 html[data-mobile-app] .hero .hero-abyss-stats>span>b{white-space:nowrap}
+@media(max-width:365px){
+ html[data-mobile-app] .hero .hero-abyss-stats>span::before{font-size:9px;letter-spacing:.02em;margin-right:4px}
+ html[data-mobile-app] .hero .hero-abyss-stats>span>b{font-size:11px!important;margin-left:0}
+ html[data-mobile-app] .hero .hero-rank-data .hero-abyss span{font-size:9px;letter-spacing:.04em}
+}
+@media(max-width:310px){
+ html[data-mobile-app] .hero .hero-abyss-stats>span{display:grid!important;justify-items:end}
+ html[data-mobile-app] .hero .hero-abyss-stats>span::before{margin-right:0}
+}
 
 /* Home clocks: no fixed gap (Weekly reset stays inside), title close to its time */
 html[data-mobile-app] .hero .hero-clock-strip{gap:0!important;column-gap:0!important;padding-top:12px!important}
@@ -1685,8 +1698,8 @@ s-visible,.xp-lit):before{background:var(--edge)}
 :is(.xp-tip,.xp-piece,.xp-trade) .xp-art[data-grade]{flex:0 0 42px;width:42px;border-radius:7px;background:radial-gradient(ellipse at bottom,var(--shine),var(--base) 80%);box-shadow:inset 0 0 0 1px var(--edge)}
 .xp-plan>summary{cursor:pointer;color:#a8d7ff;font-size:14px;list-style:none;display:flex;align-items:center;gap:12px;min-height:36px;padding:0 12px 0 0}
 .xp-plan>summary::-webkit-details-marker{display:none}
-.xp-plan>summary::after{content:"";flex:none;width:8px;height:8px;margin-left:auto;border:solid #9eb6ca;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg);transition:transform .18s ease}
-.xp-plan[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+.xp-plan>summary::after{content:"";flex:none;width:8px;height:8px;margin-left:auto;border:solid #fff;border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);transition:transform .18s ease}
+.xp-plan[open]>summary::after{transform:translateY(-2px) rotate(45deg)}
 #arm-pantheon-ranger-upgrades .xp-plan select{appearance:none!important;-webkit-appearance:none!important;background-image:var(--select-chevron)!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:14px 14px!important;padding-right:38px!important;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.xp-plan>summary::after{transition:none}}
 .xp-plan select{flex:1 1 145px;max-width:100%;min-width:0;padding:8px 32px 8px 10px!important;border:1px solid #ffffff26;border-radius:7px;color:inherit;background-color:#1b1f26;font:inherit;text-overflow:ellipsis}

@@ -184,8 +184,6 @@ function mountHomeTimers(){
   icon.src='assets/home-hourglass.svg';icon.alt='';
   if(!icon.isConnected)eventHead.prepend(icon);
  }
- const basic=$('#overview [data-layout-item="basic-energy"]');
- if(basic&&!basic.dataset.mobileTick){basic.dataset.mobileTick='1';basic.addEventListener('click',()=>basic.classList.toggle('mobile-show-tick'))}
 }
 /* Alerts on the phone: every timer with its bell on becomes an Android notification at the
    chosen lead time (5 minutes unless set otherwise), so it arrives with the app closed too. */
@@ -573,7 +571,7 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
  const back=el('div','mobile-sheet-backdrop mobile-home-editor'),sheet=el('section','mobile-home-sheet mobile-layout-editor');
  sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Edit '+title);
  const head=el('div','mobile-home-sheet-head');
- const hint=groups.length?'Use the switches to show or hide blocks and the arrows to move them. Set two neighbours to Half to place them side by side.':'This view has no separate blocks to arrange.';
+ const hint=groups[0]?.orderOnly?'Move Character tabs with the arrows. The first tab appears on the left.':groups.length?'Use the switches to show or hide blocks and the arrows to move them. Set two neighbours to Half to place them side by side.':'This view has no separate blocks to arrange.';
  head.append(el('div','mobile-sheet-grip'),el('h2','','Edit '+title),el('p','mobile-home-hint',hint));
  if(home){
   const bannerBtn=el('button','mobile-banner-entry');bannerBtn.type='button';bannerBtn.innerHTML='<span class="mobile-banner-entry-icon" aria-hidden="true"></span><span><b>Home banner</b><small>Photo, position, look and animation</small></span><i aria-hidden="true">›</i>';
@@ -608,8 +606,13 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
     const move=d=>{[items[i],items[i+d]]=[items[i+d],items[i]];changed('order')};
     up.onclick=()=>move(-1);down.onclick=()=>move(1);
     const sw=el('input');sw.type='checkbox';sw.className='app-switch';sw.checked=!item.hidden;sw.setAttribute('aria-label','Show '+item.label);
-    sw.onchange=()=>{item.hidden=!sw.checked;changed('visibility')};row.append(sw);row.classList.toggle('is-off',item.hidden);
-    row.classList.toggle('is-selected',item===selected);row.append(name,size,up,down);list.append(row);
+    sw.onchange=()=>{item.hidden=!sw.checked;changed('visibility')};
+    if(group.orderOnly){
+     const icon=item.node.querySelector('.arm-tab-icon')?.cloneNode();
+     if(icon)row.append(icon);
+     up.setAttribute('aria-label','Move '+item.label+' tab up');down.setAttribute('aria-label','Move '+item.label+' tab down');
+    }else{row.append(sw);row.classList.toggle('is-off',item.hidden)}
+    row.classList.toggle('is-selected',item===selected);row.append(name);if(!group.orderOnly)row.append(size);row.append(up,down);list.append(row);
    });
   }
   list.scrollTop=top;
@@ -1254,6 +1257,14 @@ function armTabLine(nav){
  if(!line){
   line=el('span','mobile-arm-line');line.setAttribute('aria-hidden','true');nav.append(line);
   nav.addEventListener('click',()=>setTimeout(()=>armTabLine(nav)));
+  nav.addEventListener('arm-order',()=>{
+   armTabLine(nav);
+   const active=nav.querySelector('button[aria-pressed=true]');
+   if(active&&active.offsetWidth){
+    if(active.offsetLeft<nav.scrollLeft)nav.scrollLeft=active.offsetLeft;
+    else if(active.offsetLeft+active.offsetWidth>nav.scrollLeft+nav.clientWidth)nav.scrollLeft=active.offsetLeft+active.offsetWidth-nav.clientWidth;
+   }
+  });
   window.addEventListener('resize',()=>{line.dataset.ready='';armTabLine(nav)});
  }
  const tabs=[...nav.querySelectorAll(':scope>button:not(.mobile-hidden-tab)')],cur=tabs.find(b=>b.getAttribute('aria-pressed')==='true');

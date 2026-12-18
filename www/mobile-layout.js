@@ -43,15 +43,22 @@ function groupsFor(page){
   break;
  }
  case 'character':{
+  const nav=find('.arm-tablist');
+  if(nav?.defaultTabs){
+   const items=all(nav,':scope>button[data-arm-tab]').filter(b=>nav.defaultTabs.includes(b.dataset.armTab))
+    .map(b=>block(b,b.dataset.armTab,b.dataset.armTab));
+   groups.push({root:nav,id:'tabs',label:'Character menu',items,orderOnly:true});
+  }
   const overview=find('.arm-views .arm-overview');
   const root=overview||find('.arm-views');
   const order=['equipment','attributes','arcana','skills','equipped stigmas','daevanion','pet & wings','appearance','titles'];
   const cards=all(root,':scope > article.arm-card').map(n=>{
-   const label=text(n,'h2');
+   const label=n.querySelector('h2 .xp-count')?'Pantheon':text(n,'h2');
    return block(n,label.toLowerCase(),label);
   });
   if(overview)cards.sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));
-  add(root,overview?'overview':text(page,'.arm-tablist .active')||'details',cards);break;
+  const active=nav?.querySelector('button[aria-pressed=true]')?.dataset.armTab;
+  add(root,overview?'overview':active?'tab-'+active:'details',cards,'Page blocks');break;
  }
  case 'desktop-events':{
   const list=find('.mobile-timers-list'),tab=find('.mobile-timers-head .active')?.dataset.tab;
@@ -94,6 +101,7 @@ function read(id){
 }
 // Restore the chosen widths and order, keeping newly available blocks at the end.
 function arrange(group,prefs){
+ if(group.id.startsWith('tab-')&&!prefs[group.id]&&prefs.details)prefs[group.id]=structuredClone(prefs.details);
  const saved=prefs[group.id],rank=new Map((Array.isArray(saved?.order)?saved.order:[]).map((key,i)=>[key,i]));
  const hidden=new Set(Array.isArray(saved?.hidden)?saved.hidden:[]);
  for(const item of group.items){
@@ -130,9 +138,10 @@ function restore(){
 // Change only customised grids so other sections keep their original layout.
 function apply(prefs,groups){
  for(const node of originals.keys())if(!node.isConnected)originals.delete(node);
- const roots=new Set(groups.filter(g=>prefs[g.id]).map(g=>g.root));
+ const roots=new Set(groups.filter(g=>prefs[g.id]||(g.id.startsWith('tab-')&&prefs.details)).map(g=>g.root));
  for(const group of groups){
   const {root,offset}=group;if(!roots.has(root))continue;
+  if(group.orderOnly){root.setTabOrder(prefs[group.id]?.order);continue}
   prepare(root,true);root.dataset.phoneGrid='';
   arrange(group,prefs);
   group.items.forEach(({node,half,hidden},i)=>{
@@ -195,7 +204,7 @@ app.editPage=()=>{
  };
  const reset=()=>{
   if(timer){delete prefs[timer.id];timer.reset();localStorage.setItem(prefix+id,JSON.stringify(prefs))}
-  else localStorage.removeItem(prefix+id);
+  else{localStorage.removeItem(prefix+id);if(id==='character')page.querySelector('.arm-tablist')?.setTabOrder?.([])}
   watch();dispatchEvent(new Event('resize'));
  };
  app.openLayoutEditor({title,groups,save,reset,custom:timer?!!prefs[timer.id]||timer.custom:!!Object.keys(prefs).length});

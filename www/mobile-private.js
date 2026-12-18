@@ -83,7 +83,8 @@ function linkTicketPictures(){
   if(!photo||!img?.src.startsWith('blob:')||!img.naturalWidth||!card.clientWidth)return;
   const scale=Math.max(card.clientWidth/img.naturalWidth,card.clientHeight/img.naturalHeight)*photo.zoom/100;
   card.style.setProperty('--ticket-photo','url("'+img.src+'")');
-  card.style.setProperty('--ticket-size',Math.ceil(img.naturalWidth*scale)+'px '+Math.ceil(img.naturalHeight*scale)+'px');
+  card.style.setProperty('--ticket-width',Math.ceil(img.naturalWidth*scale)+'px');
+  card.style.setProperty('--ticket-height',Math.ceil(img.naturalHeight*scale)+'px');
   card.style.setProperty('--ticket-position',photo.x+'% '+photo.y+'%');
   card.style.setProperty('--ticket-filter','brightness('+photo.brightness+'%) saturate('+photo.saturation+'%)');
   card.style.setProperty('--ticket-opacity',photo.opacity/100);
@@ -123,13 +124,13 @@ function linkTicketPictures(){
 ready.then(linkTicketPictures);
 
 /* ---------- PC link panel (Settings, and a shortcut row in Daeva Assistant) ---------- */
-const syncState={online:null,at:0,error:''};
+const syncState={online:null,at:0,error:'',busy:false,result:'',warning:false};
 sync?.onStatus(s=>{syncState.online=s.online;syncState.error=s.error;if(s.online)syncState.at=Date.now();changed()});
 function pcPanel(){
  const panel=el('section','settings-panel mobile-pc-link');panel.id='mobilePcLink';
  const title=el('div','settings-panel-title'),icon=el('span','settings-panel-icon');icon.setAttribute('aria-hidden','true');
  icon.innerHTML='<svg viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
- const head=el('div');head.append(el('h3','','PC link'),el('p','','Share notes, farm sessions and Daeva Assistant chats with XIAN Companion on your PC'));
+ const head=el('div');head.append(el('h3','','PC link'),el('p','','Sync Home balances, weekly Abyss Points, Genus Insight, notes, farm sessions and chats with your PC.'));
  title.append(icon,head);const body=el('div','mobile-pc-body');panel.append(title,body);
  function draw(){
   body.replaceChildren();
@@ -152,9 +153,24 @@ function pcPanel(){
    body.append(field,row,note);return;
   }
   const line=syncState.error&&syncState.online===false?syncState.error:syncState.at?'Last synced '+new Intl.DateTimeFormat(undefined,{timeStyle:'short'}).format(syncState.at):'Notes and chats sync with your PC.';
-  const info=el('p','mobile-pc-note',line);info.dataset.mode=syncState.online===false?'warning':'success';
+  const info=el('p','mobile-pc-note',syncState.busy?'Syncing with PC…':syncState.result||line);
+  info.setAttribute('role','status');info.dataset.mode=syncState.warning||syncState.online===false?'warning':'success';
   const row=el('div','settings-inline-actions'),now=el('button','btn subtle','Sync now'),off=el('button','btn subtle','Unpair');now.type=off.type='button';
-  now.onclick=()=>sync?.syncAll(0);
+  now.disabled=off.disabled=syncState.busy;
+  now.onclick=async()=>{
+   if(syncState.busy)return;
+   syncState.busy=true;syncState.warning=false;syncState.result='';changed();
+   try{
+    const results=await refreshPrivate();
+    const missing=results?.filter(x=>x.startsWith('missing:')).map(x=>x.slice(8))||[];
+    syncState.warning=!results?.length||results.some(x=>x!=='ok');
+    syncState.result=missing.length?'Waiting for PC · '+missing.join(', '):
+     !results?.length?'PC not linked':results.includes('failed')?'Sync incomplete · Check PC connection':
+     results.includes('deferred')?'Finish editing to sync pending changes':
+     'Synced · '+new Intl.DateTimeFormat(undefined,{timeStyle:'short'}).format(Date.now());
+   }catch{syncState.warning=true;syncState.result='Sync failed · Saved readings kept'}
+   finally{syncState.busy=false;changed()}
+  };
   off.onclick=()=>{
    row.replaceChildren(el('span','mobile-pc-confirm','Stop syncing on this phone?'));
    const cancel=el('button','btn subtle','Cancel'),yes=el('button','btn danger','Unpair');cancel.type=yes.type='button';
@@ -459,36 +475,44 @@ function askCharacter(force,manual=false){
  return characterRequest;
 }
 setInterval(askCharacter,1000);
-// Repair a missing reading once on entry, or on demand when the normal
-// incremental sync has already acknowledged the same roster revision.
-let recoveringPets=null,petChecked=false;
-async function recoverPets(manual){
- await ready;
- if(!state.paired||!window.XianContent||XianContent.profile()?.pets)return;
- if(recoveringPets)return recoveringPets;
- if(petChecked&&!manual)return;
- petChecked=true;
- recoveringPets=transport({action:'sync',store:'notes',since:0,items:[]}).then(reply=>{
-  if(state.paired&&Array.isArray(reply.items))XianContent.restorePets(reply.items);
- }).finally(()=>{recoveringPets=null});
- return recoveringPets;
+// Earlier versions acknowledged the note revision before they understood
+// all of its PC-only fields. A read-only fetch bypasses that cursor and
+// restores just the two validated snapshots, even when the revision matches.
+function missingReadings(){
+ const profile=window.XianContent?.profile(),missing=[];
+ if(!profile?.wallets?.XIAN?.[930100029])missing.push('missing:Season Points');
+ if(!window.XianChecklist?.hasWeeklyAP?.())missing.push('missing:Weekly Abyss Points');
+ if(!window.XianContent?.gameReadings()?.insight)missing.push('missing:Genus Insight');
+ return missing;
 }
-const loadPets=()=>{if(location.hash==='#pets')recoverPets(false).catch(()=>{})};
-window.addEventListener('hashchange',loadPets);
-ready.then(loadPets);
+let readingRequest=null,autoChecked=false;
+function readFromPC(){
+ if(readingRequest)return readingRequest;
+ const device=state.deviceName;
+ readingRequest=transport({action:'sync',store:'notes',since:0,items:[]}).then(reply=>{
+  if(!state.paired||state.deviceName!==device||!Array.isArray(reply.items))throw Error('PC link changed');
+  XianContent.restoreReadings(reply.items);
+ }).finally(()=>{readingRequest=null});
+ return readingRequest;
+}
+function checkOnEntry(){
+ if(!state.paired||!window.XianContent?.restoreReadings||autoChecked||!['','#overview','#pets','#checklist','#character'].includes(location.hash))return;
+ if(!missingReadings().length&&window.XianContent?.profile()?.pets)return;
+ autoChecked=true;
+ readFromPC().catch(()=>{autoChecked=false});
+}
+window.addEventListener('hashchange',checkOnEntry);
+ready.then(checkOnEntry);
 async function refreshPrivate(contentOnly=false){
  await ready;
  if(!state.paired)return null;
- if(contentOnly){
-  const pets=location.hash==='#pets',results=await sync.syncNow();
-  if(pets&&!XianContent.profile()?.pets){
-   try{await recoverPets(true)}catch{return ['failed']}
-   if(!XianContent.profile()?.pets)return ['no-pets'];
-  }
-  return results;
- }
- const [character,stores]=await Promise.all([askCharacter(true,true),sync.syncNow()]);
- return [character,...stores];
+ const pets=location.hash==='#pets';
+ const [character,stores]=await Promise.all([contentOnly?null:askCharacter(true,true),sync.syncNow()]);
+ const results=character?[character,...stores]:stores;
+ if(contentOnly&&!pets)return results;
+ try{await readFromPC()}catch{return [...results,'failed']}
+ if(pets)return XianContent.profile()?.pets?results:[...results,'no-pets'];
+ return [...results,...missingReadings()];
 }
 window.XianRefreshPrivate=refreshPrivate;
 window.addEventListener('hashchange',()=>askCharacter(true));

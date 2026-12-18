@@ -216,23 +216,31 @@ const changeLogTopics=[
  ['Genus Insight','Characters',[
   ['Game reading','Start the Windows Companion before signing in to AION 2. Open any of the five account presets on Windows or a paired phone. Check the reading time after a reroll.','character','Genus Insight'],
   ['Roll, Best and MAX','Tap Best for the ranges by grade. A full board (9/9) can still have room for improvement. MAX marks the best known roll for that effect and slot.','character','Genus Insight'],
-  ['Effects and crystals','Presets and the wheel stay together while you scroll long effect lists on desktop. Check genus and Universal crystal counts from the last compatible login. Manual entries are available for missing counts and locks.','character','Genus Insight']]],
+  ['Effects and crystals','Compact square presets stay with the wheel when you scroll long effect lists on desktop. Crystal icons and counts now share one row. Hover over a crystal for its name and source. Manual entries are available for missing counts and locks.','character','Genus Insight']]],
  ['Pets','Collection',[
-  ['Level-up alerts','Preview level-up shows two example pets with their progress bars. The preview leaves your real alerts untouched.','pets'],
+  ['Pet filters','Use the fixed tabs and filters to browse your collection. Filter options and counts are more compact. Reset has a rounded highlight.','pets'],
+  ['Level-up alerts','Open Pets after leveling up to see the pets that gained levels since your last visit.','pets'],
   ['All Owned Effects','Review the twelve bonuses from learned pets, grouped by stat. The colors match the genus filters. Farming filters do not affect these totals.','pets',null,'owned']]],
  ['Pantheon','Characters',[
   ['Your board and effects','Inspect all 17 positions, rarity backgrounds and blue bonus percentages. Select an effect to highlight its sources.','character','Pantheon'],
   ['Ranger upgrades','Open Ranger upgrades from its title. Compare green gains and red losses per swap, with percentage changes and unbound Kinah prices. Artworks favor Illusion, Wisdom and Life. Statues favor Freedom, Space and Death. Kaisinel is the Season 2 Colossus target.','character','Pantheon','swaps'],
   ['Planner 1','Compare the plan with your latest game preset. Green shows gains and red shows losses. Missing Bakarma prices are listed separately.','character','Pantheon']]],
  ['Stats and equipment','Characters',[
-  ['Stats wheel','Point to an icon to highlight its value without blurring the icon, or open Sub Stats. Windows and your paired phone use the same recorded character data.','character','Stats'],
+  ['Upgrade priority','Red marks the roll to replace. Each item lists its own missing targets. Review explains missing data and Keep for now shows strong rolls.','character','Upgrades','rolls'],
+  ['Character menu','Use Edit layout to reorder the tabs. Stats has a bar chart and Genus Insight uses the Pets paw.','character','Overview'],
+  ['Skill levels','Learned skills on Overview keep their full icon brightness. Each level lines up with its bar.','character','Overview','skills'],
+  ['Sub Stats','Expand a group like Combat to see its stats together. The filter keeps your groups open or closed.','character','Stats','substats'],
+  ['Stats wheel','White inner icons stay sharp when highlighted. Main values are grouped in a rounded panel. Windows and your paired phone use the same recorded character data.','character','Stats'],
   ['PvE and PvP equipment','Slot 1 is PvE and slot 2 is PvP. Equip the set in game, then use Refresh & save. Check the runes before confirming. Saved gear stays on this device.','character','Overview','equipment'],
   ['Arcana','Scales is the sixth slot. Skill icons and checkmarks show bonuses and the set tiers that meet the card count.','character','Arcana']]],
  ['Home and Checklist','Progress',[
-  ['Abyss and Season Points','Open Abyss Points for your weekly progress and limit. Season Points shows your Oath Coin balance. The rank notice clears when a rank arrives.','overview'],
+  ['Sync now','PC link checks Season Points, weekly Abyss Points and Genus Insight. A refresh also recovers readings missed by earlier versions.','settings'],
+  ['Ticket photos','Your Home photos zoom from the center of the visible crop. Custom positions and zoom levels are preserved.','overview'],
+  ['Abyss and Season Points','Open Odyle Energy or Abyss Points to see both the recovery timer and weekly progress. Close either card to hide both details.','overview'],
   ['Daily Kinah','Check your bound Kinah earned today and your weekly Abyss Points limit.','checklist'],
   ...changeLogPhone?[]:[['Card backgrounds','Hover over a Home card to zoom from the center. Your chosen crop and position stay in place.','overview']]]],
  ['News and guides','Season 2',[
+  ['News read status','Open an article, mark it unread or clear your unread list. The next private sync updates matching articles on your paired device.','news'],
   ['Season 2 shortcuts','Open Season 2 on News. Click or tap the shaded area outside the guide to close it.','news'],
   ['Ranger guide','Check the revised skill chains, stigma priorities and Resonance cue, then practice the burst rotation.','guides']]],
  ...changeLogPhone?[]:[['Combat and alerts','Windows',[
@@ -243,19 +251,72 @@ const changeLogTopics=[
 const xcReadKey='xian.changelog.read.v1';
 const xcArticles=changeLogTopics.flatMap(([, ,items])=>items);
 const xcKey=entry=>JSON.stringify(entry);
+const xcPending=new Set();
 function xcLoadRead(){
+ const recent=new Set(['News read status','Sync now','Abyss and Season Points','Pet filters','Ticket photos','Upgrade priority','Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
  try{
   const read=JSON.parse(localStorage.getItem(xcReadKey));
-  if(Array.isArray(read))return new Set(read);
+  if(Array.isArray(read)){
+   const saved=new Set(read);
+   // Older versions also stored unmarked history as read. Only migrate actual NEW entries.
+   for(const entry of xcArticles)if(recent.has(entry[0])&&saved.has(xcKey(entry)))xcPending.add(entry);
+   return saved;
+  }
  }catch{}
- const recent=new Set(['Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
  return new Set(xcArticles.filter(([title])=>!recent.has(title)).map(xcKey));
 }
 const xcRead=xcLoadRead();
 const xcNew=entry=>!xcRead.has(xcKey(entry));
+// Match only identical articles. Reading an earlier version never hides a revision.
+const xcDigests=new Map();
+function xcMergeRead(){
+ const receipts=window.XianContent?.seenChanges?.();
+ if(!receipts)return;
+ let changed=false;
+ for(const [entry,code] of xcDigests){
+  if(xcNew(entry)&&receipts.has(code)){xcRead.add(xcKey(entry));changed=true}
+ }
+ if(changed)xcSaveRead();
+}
+function xcPublishRead(entries){
+ if(!xcDigests.size){for(const entry of entries)xcPending.add(entry);return}
+ try{window.XianContent?.markChanges?.(entries.map(entry=>xcDigests.get(entry)).filter(Boolean))}catch{}
+}
+async function xcStartSync(){
+ if(!window.XianContent?.seenChanges||!window.XianPrivate)return;
+ const encoder=new TextEncoder();
+ const pairs=await Promise.all(xcArticles.map(async entry=>{
+  const hash=await crypto.subtle.digest('SHA-256',encoder.encode(xcKey(entry)));
+  return [entry,Array.from(new Uint8Array(hash,0,16),byte=>byte.toString(16).padStart(2,'0')).join('')];
+ }));
+ for(const pair of pairs)xcDigests.set(...pair);
+ window.addEventListener('xian-changelog-read',xcMergeRead);
+ xcMergeRead();
+ // Import read changes saved before private sync was introduced. Already-known
+ // codes are ignored, including reads received from another installation.
+ xcPublishRead([...xcPending]);xcPending.clear();
+}
+function xcRefreshBadges(count){
+ const tools=dialog.querySelector('.xc-read-tools');
+ if(!tools)return;
+ tools.firstChild.textContent=count+' new '+(count===1?'change':'changes');
+ tools.hidden=!count;
+ dialog.querySelectorAll('.xc-topic').forEach((group,i)=>{
+  const items=changeLogTopics[i][2],tag=group.querySelector('summary .xc-new');
+  const left=items.filter(xcNew).length;
+  if(tag){
+   if(left)tag.textContent=left>1?'NEW · '+left:'NEW';
+   else tag.remove();
+  }
+  group.querySelectorAll('.xc-item').forEach((row,j)=>{
+   if(!xcNew(items[j]))row.querySelector('.xc-new')?.remove();
+  });
+ });
+}
 function xcSaveRead(){
  try{localStorage.setItem(xcReadKey,JSON.stringify(xcArticles.filter(entry=>!xcNew(entry)).map(xcKey)))}catch{}
  const count=xcArticles.filter(xcNew).length;
+ xcRefreshBadges(count);
  const trigger=document.querySelector('.app-changelog-button');
  if(trigger){
   trigger.classList.toggle('xc-unread',count>0);
@@ -266,6 +327,7 @@ function xcSaveRead(){
 function xcMarkRead(entries){
  for(const entry of entries)xcRead.add(xcKey(entry));
  xcSaveRead();
+ xcPublishRead(entries);
 }
 const logView={open:new Set(),top:0,focus:null};
 let logNavigation;
@@ -306,6 +368,16 @@ function visitChange(page,tab,part){
    if(!target)return;
    if(target.getAttribute('aria-pressed')!=='true')target.click();
   }
+  if(part==='rolls'){target=host.querySelector('#arm-upgrades-upgrade-priority');if(!target)return}
+  if(part==='skills'){
+   target=host.querySelector('.arm-overview :is(.dc-skills,.mobile-skills)');
+   if(!target)return;
+  }
+  if(part==='substats'){
+   target=host.querySelector('#arm-stats-stats .gi-tabs button:last-child');
+   if(!target)return;
+   if(target.getAttribute('aria-pressed')!=='true')target.click();
+  }
   if(part==='swaps'){
    target=host.querySelector('#arm-pantheon-ranger-upgrades .xp-plan');
    if(!target)return;
@@ -323,6 +395,7 @@ function visitChange(page,tab,part){
  requestAnimationFrame(visit);
 }
 function changeLogList(){
+ if(window.XianPrivate?.status?.().available)window.XianPrivate.changed('notes',100);
  const header=el('div',undefined,'xc-version');
  header.append(el('strong',changeLogPhone?'XIAN · Android':'XIAN Companion '+(window.XianVersionLabel||'')),el('small',changeLogPhone?window.XIAN_MOBILE?.webVersion:'Season 2'));
  dialog.append(header);
@@ -331,12 +404,11 @@ function changeLogList(){
  if(fresh.length){
   const tools=el('div',undefined,'xc-read-tools');
   tools.append(el('span',fresh.length+' new '+(fresh.length===1?'change':'changes')));
-  button('Mark all as read',()=>{
+  const markAll=button('Mark all as read',()=>{
    xcMarkRead(fresh);
-   dialog.querySelectorAll('.xc-new').forEach(mark=>mark.remove());
-   tools.hidden=true;
    dialog.querySelector('.xc-tabs [aria-pressed=true]')?.focus({preventScroll:true});
   },tools);
+  markAll.title='Also marks these changes as read on paired devices.';
   dialog.append(tools);
  }
  const list=el('div',undefined,'xc-topics');dialog.append(list);
@@ -351,18 +423,11 @@ function changeLogList(){
   for(const entry of items){
    const [title,copy,page,tab,part]=entry;
    const item=el('div',undefined,'xc-item');
-   const label=part==='owned'?'All Owned Effects':part==='swaps'?'Ranger upgrades':part==='equipment'?'Equipment':tab||({news:'News',overview:'Home',checklist:'Checklist',guides:'Ranger guide',pets:'Pets','combat-meter':'Combat Meter',settings:'Settings'})[page];
+   const label=part==='substats'?'Sub Stats':part==='owned'?'All Owned Effects':part==='swaps'?'Ranger upgrades':part==='equipment'?'Equipment':tab||({news:'News',overview:'Home',checklist:'Checklist',guides:'Ranger guide',pets:'Pets','combat-meter':'Combat Meter',settings:'Settings'})[page];
    item.append(el('strong',title));
    if(xcNew(entry)){
     const badge=button('NEW',()=>{
      xcMarkRead([entry]);
-     badge.remove();
-     const left=items.filter(xcNew).length,tag=head.querySelector('.xc-new');
-     if(left)tag.textContent=left>1?'NEW · '+left:'NEW';
-     else tag.remove();
-     const total=xcArticles.filter(xcNew).length,tools=dialog.querySelector('.xc-read-tools');
-     tools.firstChild.textContent=total+' new '+(total===1?'change':'changes');
-     tools.hidden=!total;
      link.focus({preventScroll:true});
     },item);
     badge.className='xc-new';badge.title='Mark as read';badge.setAttribute('aria-label','Mark as read · '+title);
@@ -416,6 +481,7 @@ window.XianOpenChangelog=()=>openChangelog();
 
 const bottom=document.querySelector('.desktop-menu-bottom');if(bottom){const changes=button('◷',()=>openChangelog(),bottom);changes.title='Changelog and my edits';changes.setAttribute('aria-label','Changelog and my edits');changes.className='app-changelog-button'}
 xcSaveRead();
+xcStartSync().catch(()=>{});
 // Soft removal affects the layout only. Original modules and their live values remain.
 prefs.deletedWidgets??={};prefs.deletedRows??={};
 const trashSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>';

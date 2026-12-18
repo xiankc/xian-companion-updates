@@ -50,11 +50,13 @@ window.XianRangerRankings = (() => {
       list(v.lines,t=>skill(t)&&Number.isInteger(t.level)&&finite(t.level,100)&&finite(t.levelMax,100))&&
       list(v.best,skill)&&v.lines.length>0&&v.best.length>0&&(v.beats==null||finite(v.beats,1));
   }
+  // A new optional slot must not invalidate the other equipment or the previous cache.
+  const optional=(group,key)=>group==='pieces'?key==='Bracelet1':key==='Arcana6';
   function validate(mode,baseline){
     for(const [group,test] of [['pieces',piece],['cards',card]]){
       const slots=Object.keys(baseline[group]);
-      requireData(mode?.[group]&&Object.keys(mode[group]).length===slots.length&&
-        slots.every(key=>Object.hasOwn(mode[group],key)&&test(mode[group][key])));
+      requireData(mode?.[group]&&slots.every(key=>Object.hasOwn(mode[group],key))&&
+        Object.keys(mode[group]).every(key=>(slots.includes(key)||optional(group,key))&&test(mode[group][key])));
     }
     return mode;
   }
@@ -94,7 +96,7 @@ window.XianRangerRankings = (() => {
     for(const [group,source] of [['pieces',equipment[0]],['cards',arcana[0]]]){
       const rows=source.props.pieces;
       for(const row of rows){
-        const key=row.key;requireData(Object.hasOwn(baseline[group],key)&&!Object.hasOwn(data[group],key)&&text(row.name));
+        const key=row.key;requireData(text(key)&&(Object.hasOwn(baseline[group],key)||optional(group,key))&&!Object.hasOwn(data[group],key)&&text(row.name));
         const match=gear.find(g=>g.slotPosName===key&&g.name===row.name&&g.icon===row.icon);
         const item={...row.check,id:match?.id??null};
         if(group==='pieces'){
@@ -111,71 +113,132 @@ window.XianRangerRankings = (() => {
     }
     return validate(data,baseline);
   }
-  const lineKey=line=>line.kind+'|'+line.name;
-  // Global item weights and Ranger skill counts: aion2.gg/database/items (26 Nov 2026).
-  // A Sync replaces one line. Only the other held lines are excluded from its draw.
+  // Match labels across NC and the two ranking sources. Keep "Attack" and
+  // "Attack increase", and identically named skills and stats, distinct.
+  const keyOf=name=>name.normalize('NFKC').toLowerCase().replace(/[‐‑‒–—−-]/g,' ').replace(/[’‘]/g,"'").trim().replace(/\s+/g,' ');
+  const lineKey=line=>line.kind+'|'+keyOf(line.name);
+  const sameName=(a,b)=>typeof a==='string'&&typeof b==='string'&&keyOf(a)===keyOf(b);
+  const distinct=list=>new Set(list.map(lineKey)).size===list.length;
+  const total=list=>list.reduce((sum,t)=>sum+t.chance,0);
+  // Global weights (26 Nov 2026). Only retained rolls leave the draw pool.
+  // A repeat of the discarded stat still consumes probability, but is never a gain.
   function targetOdds(pool,held,targets,maxSkills){
     if(!pool||!targets.length)return null;
+    const weights=new Map(Object.entries(pool.weights).map(([name,value])=>[keyOf(name),value]));
+    if(weights.size!==Object.keys(pool.weights).length)return null;
     const stats=held.filter(v=>v.kind==='stat'),skills=held.length-stats.length;
-    if(stats.some(v=>!Object.hasOwn(pool.weights,v.name)))return null;
-    const weightLeft=Object.values(pool.weights).reduce((a,b)=>a+b,0)-stats.reduce((sum,v)=>sum+pool.weights[v.name],0);
+    const weightLeft=[...weights.values()].reduce((a,b)=>a+b,0)-stats.reduce((sum,v)=>sum+weights.get(keyOf(v.name)),0);
+    if(!finite(weightLeft))return null;
     const skillsLeft=pool.skillCount-skills;
     const skillRate=skillsLeft>0&&skills<(maxSkills??Infinity)?pool.skillChance:0;
     const outcomes=targets.map(t=>({...t,chance:t.kind==='skill'?(skillsLeft>0?skillRate/skillsLeft:0):
-      weightLeft>0?(1-skillRate)*pool.weights[t.name]/weightLeft:NaN}));
-    if(outcomes.some(t=>!Number.isFinite(t.chance)))return null;
+      weightLeft>0?(1-skillRate)*weights.get(keyOf(t.name))/weightLeft:NaN}));
+    if(outcomes.some(t=>!finite(t.chance,1)))return null;
     return outcomes.filter(t=>t.chance>0);
   }
-
   function assess(item,detail,ref,pool){
     const raw=[...(detail.subStats||[]).map(v=>({...v,kind:'stat'})),
       ...(detail.subSkills||[]).map(v=>({...v,kind:'skill',value:'+'+v.level}))];
+    const valid=raw.every(v=>text(v.name));
     const catalogue=new Map([...(ref.sync?.targets||[]),...ref.lines].map(v=>[lineKey(v),v]));
-    const lines=raw.map(v=>({...catalogue.get(lineKey(v)),...v}));
-    const signature=v=>JSON.stringify([lineKey(v),String(v.value)]);
+    const lines=raw.map(v=>({...valid&&catalogue.get(lineKey(v)),...v,name:text(v.name)?v.name:'Unknown roll'}));
     const sameItem=ref.id!=null&&item.id===ref.id;
+    const held=new Set(lines.map(lineKey)),unheld=t=>!held.has(lineKey(t));
+    const signature=v=>JSON.stringify([lineKey(v),String(v.value).trim().replace(',','.')]);
     const original=ref.lines.map(signature).sort();
-    const exact=sameItem&&lines.length===original.length&&lines.map(signature).sort().every((v,i)=>v===original[i]);
-    const held=new Set(lines.map(lineKey));
-    const sameLineTypes=held.size===raw.length&&ref.lines.length===raw.length&&ref.lines.every(l=>held.has(lineKey(l)));
+    const sameLineTypes=valid&&held.size===raw.length&&ref.lines.length===raw.length&&ref.lines.every(l=>held.has(lineKey(l)));
+    const exact=sameItem&&sameLineTypes&&lines.map(signature).sort().every((v,i)=>v===original[i]);
     const ranked=[...catalogue.values()].filter(v=>Number.isInteger(v.rank)&&v.rank>0).sort((a,b)=>a.rank-b.rank);
     const top=ranked.filter(v=>v.rank<=ref.capacity);
     const completeTop=new Set(top.map(v=>v.rank)).size===ref.capacity;
     const publishedTargets=new Set((ref.sync?.targets||[]).map(lineKey));
-    const missing=ranked.filter(v=>!held.has(lineKey(v))&&(v.rank<=ref.capacity||publishedTargets.has(lineKey(v))));
-    // If the source changes the odds after a patch, keep its published advice but
-    // suspend local estimates for this item until the item table agrees again.
-    if(pool&&ref.sync){
-      const retained=ref.lines.filter(l=>l.name!==ref.sync.line);
-      const check=targetOdds(pool,retained,ref.sync.targets,detail.subSkillCountMax);
-      if(!check||check.length!==ref.sync.targets.length||
-        check.some((t,i)=>Math.abs(t.chance-ref.sync.targets[i].chance)>0.0001))pool=null;
+    const missing=ranked.filter(v=>unheld(v)&&(v.rank<=ref.capacity||publishedTargets.has(lineKey(v))));
+    // Only reuse source odds when they describe these exact types and distinct outcomes.
+    const sync=ref.sync,replaceable=v=>ref.replace.some(n=>sameName(n,v.name));
+    const cleanSync=sync&&distinct(sync.targets)&&sync.targets.every(t=>t.chance>0&&t.chance<=1)&&
+      Math.abs(total(sync.targets)-sync.chanceUseful)<.0001&&ref.lines.filter(l=>sameName(l.name,sync.line)).length===1;
+    if(pool&&sync){
+      const retained=ref.lines.filter(l=>!sameName(l.name,sync.line));
+      const check=targetOdds(pool,retained,sync.targets,detail.subSkillCountMax);
+      if(!cleanSync||!check||check.length!==sync.targets.length||
+        check.some((t,i)=>Math.abs(t.chance-sync.targets[i].chance)>.0001))pool=null;
     }
+    const poolStats=new Set(Object.keys(pool?.weights||{}).map(keyOf));
+    const unknownStat=lines.some(l=>l.kind==='stat'&&!catalogue.has(lineKey(l))&&!poolStats.has(keyOf(l.name)));
     const plans=[];
-    if(sameItem&&raw.length===ref.capacity&&held.size===raw.length){
+    const problem=!sameItem?'Different item':!valid?'Unknown roll':!distinct(lines)?'Duplicate roll':
+      raw.length!==ref.capacity?'Line count differs':!distinct(ref.lines)?'Ambiguous reference':unknownStat?'Unrecognized stat':null;
+    if(!problem){
       for(const line of lines){
         if(line.standing==='best'||(line.rank!=null&&line.rank<=ref.capacity))continue;
-        if(!(ref.replace.includes(line.name)||(!exact&&(line.standing==='off'||(completeTop&&line.rank==null)))))continue;
-        const published=sameLineTypes&&ref.sync?.line===line.name;
-        const eligible=missing.filter(t=>line.rank==null||t.rank<line.rank);
-        const options=published?ref.sync.targets:targetOdds(pool,lines.filter(v=>v!==line),eligible,detail.subSkillCountMax);
+        if(!(replaceable(line)||(!exact&&(line.standing==='off'||(completeTop&&line.rank==null)))))continue;
+        const eligible=t=>unheld(t)&&(line.rank==null||t.rank<line.rank);
+        const published=sameLineTypes&&cleanSync&&sameName(sync.line,line.name);
+        const options=published?sync.targets.filter(eligible):
+          targetOdds(pool,lines.filter(v=>v!==line),missing.filter(eligible),detail.subSkillCountMax);
         if(!options?.length)continue;
-        const chance=published?ref.sync.chanceUseful:options.reduce((sum,t)=>sum+t.chance,0);
+        const chance=total(options);
         if(!(chance>0&&chance<=1+1e-8))continue;
-        // Share is a preference signal, not the probability of obtaining a line.
         const gain=options.reduce((sum,t)=>sum+t.chance*(t.share-(line.share??0)),0);
-        plans.push({line:line.name,chance:Math.min(1,chance),gain,targets:options});
+        plans.push({line:line.name,key:lineKey(line),chance:Math.min(1,chance),gain,targets:options.slice().sort((a,b)=>a.rank-b.rank)});
       }
     }
     plans.sort((a,b)=>b.chance-a.chance||b.gain-a.gain||a.line.localeCompare(b.line));
-    const needsReview=!exact&&!plans.length&&(!sameItem||raw.length!==ref.capacity||held.size!==raw.length||
-      lines.some(l=>l.rank==null||l.rank>ref.capacity&&ref.replace.includes(l.name)));
-    return {...(exact?ref:{}),lines,exact,plans,needsReview,targets:missing,replace:plans.map(p=>p.line)};
+    const uncertain=missing.length&&lines.some(l=>l.rank==null||l.rank>ref.capacity&&replaceable(l));
+    const reason=problem||(!plans.length&&uncertain?'Unverified odds':null);
+    return {...(exact?ref:{}),lines,exact,sameLineTypes,plans,needsReview:!!reason,reason,targets:problem?[]:missing,replace:plans.map(p=>p.line)};
   }
+  // Secondary PvE check, KISK gear/upgrades and scoring, 17 Dec 2026.
+  // A high-share stat is not a disposable roll just because skills rank above it.
+  // The KISK comparison is a dated guide, never a second probability pool.
+  function advise(item,detail,ref,pool,mode){
+    const a=assess(item,detail,ref,pool);
+    const has=(name,kind='stat')=>a.lines.some(l=>l.kind===kind&&sameName(l.name,name));
+    const slot=item.slotPosName;
+    if(mode==='pve'&&!a.needsReview){
+      const good=l=>l.status==='best'||l.standing==='best'||l.share>=90;
+      const protect=a.lines.filter(good);
+      a.plans=a.plans.filter(p=>!protect.some(l=>lineKey(l)===p.key));
+      if(/^Ring[12]$/.test(slot)&&has('Precision')&&has('Attack')&&a.lines.filter(l=>l.kind==='skill'&&l.share>=50).length===4){
+        a.plans=[];a.note='Strong PvE combination. Keep the four skill bonuses, Attack and Precision.';
+      }
+      if(slot==='SubHand'&&['Multi-hit Chance','Might','Weapon Damage Boost','Combat Speed'].every(n=>has(n))){
+        const plan=a.plans.find(p=>sameName(p.line,'Accuracy'));
+        if(plan){
+          const preferred=plan.targets.filter(t=>t.kind==='stat'&&['Damage Boost','Attack'].some(n=>sameName(t.name,n)));
+          if(preferred.length===2){
+            const other=plan.targets.filter(t=>!preferred.includes(t));
+            if(other.length===1&&sameName(other[0].name,'Precision')){
+              plan.also={target:other[0],combined:plan.chance};
+              plan.targets=preferred;plan.chance=total(preferred);
+              plan.gain=preferred.reduce((s,t)=>s+t.chance*t.share,0);
+            }
+          }
+        }
+      }
+    }
+    // A verified choice of line takes precedence over a slightly higher chance
+    // of any improvement. Never reintroduce a plan filtered out above.
+    if(a.sameLineTypes&&ref.sync){
+      a.plans.sort((x,y)=>Number(sameName(y.line,ref.sync.line))-Number(sameName(x.line,ref.sync.line)));
+    }
+    a.replace=a.plans.map(p=>p.line);
+    if(!a.plans.length){
+      if(a.reason==='Different item')a.note='The slot reference is for '+ref.name+'. Refresh the equipped set. No odds are applied across items.';
+      else if(a.reason==='Line count differs')a.note='Your item has '+a.lines.length+' lines. The reference has '+ref.capacity+'. Refresh the item before spending a Sync.';
+      else if(a.reason==='Unrecognized stat')a.note='A stat is missing from this item’s verified roll pool. Refresh the roll list before spending a Sync.';
+      else if(a.reason==='Unverified odds')a.note='The current lines differ from the ranked sample and their odds cannot be verified. Treat missing stats as ideas only.';
+      else if(a.reason)a.note='This reading cannot identify each line uniquely. Refresh the equipped item before rerolling.';
+      else if(!a.note)a.note=a.targets.length?'Your existing rolls are strong for this slot. No clear replacement. Alternatives are shown for comparison only.':'No higher priority roll is missing from this slot reference.';
+    }
+    return a;
+  }
+
+
   function priorityOrder(a,b){
     return b.plans[0].chance-a.plans[0].chance||b.plans[0].gain-a.plans[0].gain;
   }
-  return {parse,validate,assess,priorityOrder};
+  return {parse,validate,assess,advise,priorityOrder};
 })();
 
 // Global Season 2, 16 Dec 2026. A local practice tool, independent of game input.
@@ -352,7 +415,9 @@ window.XianS2=(()=>{
 window.XianArmory = (() => {
   'use strict';
   const base='assets/armory/', tabs=['Overview','Stats','Arcana','Pantheon','Genus Insight','Daevanion','Upgrades','Skills','Titles','History','Alts'];
-  const tabIcons=['layout-grid','trending-up','cards','temple','users','network','trending-up','zap','crown','history','users'];
+  const tabIcons={Overview:'layout-grid',Arcana:'cards',Pantheon:'temple',Daevanion:'network',Upgrades:'trending-up',Skills:'zap',Titles:'crown',History:'history',Alts:'users'};
+  const statsIcon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 21h20" stroke="black" stroke-width="2" stroke-linecap="round"/><rect x="4" y="12" width="4" height="6" rx=".8"/><rect x="10" y="7" width="4" height="11" rx=".8"/><rect x="16" y="2" width="4" height="16" rx=".8"/></svg>');
+  const tabIcon=name=>name==='Stats'?statsIcon:name==='Genus Insight'?'assets/menu/paw-print.svg':base+'tab-'+tabIcons[name]+'.svg';
   const date=at=>new Date(at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
   const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
   const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el};
@@ -486,9 +551,30 @@ window.XianArmory = (() => {
       const b=button('',action);b.title=label;b.setAttribute('aria-label',label);
       const glyph=node('span','arm-action-icon');glyph.style.maskImage='url('+image+')';b.append(glyph);return b;
     }
-    const refresh=iconButton('Refresh',base+'refresh.svg',()=>update(true));
+    const refresh=iconButton('Refresh',base+'refresh.svg',()=>{
+      if(location.hash==='#character'&&window.XianRefreshPrivate)window.dispatchEvent(new Event('xian-phone-refresh'));
+      else update(true);
+    });
     const nav=node('nav','arm-tablist');nav.setAttribute('aria-label','Character');
-    const controls=tabs.map((name,i)=>{const b=button('',()=>show(name));const icon=node('span','arm-tab-icon');icon.style.maskImage='url('+base+'tab-'+tabIcons[i]+'.svg)';icon.setAttribute('aria-hidden','true');b.append(icon,document.createTextNode(name));nav.append(b);return b});
+    const controls=tabs.map(name=>{
+      const b=button('',()=>show(name)),icon=node('span','arm-tab-icon');
+      b.dataset.armTab=name;icon.style.maskImage='url("'+tabIcon(name)+'")';icon.setAttribute('aria-hidden','true');
+      b.append(icon,document.createTextNode(name));nav.append(b);return b;
+    });
+    // Move the existing buttons, preserving their listeners and the selected view.
+    // The roster has its own picker. Missing or newly added tabs keep their default order.
+    nav.defaultTabs=tabs.filter(name=>name!=='Alts');
+    nav.setTabOrder=order=>{
+      const names=new Set([...(Array.isArray(order)?order:[]),...nav.defaultTabs]);
+      const sorted=[...names].filter(name=>nav.defaultTabs.includes(name)).map(name=>controls[tabs.indexOf(name)]);
+      let anchor=nav.firstElementChild;
+      if(sorted.every((b,i)=>nav.children[i]===b))return;
+      for(const b of sorted){
+        if(b===anchor)anchor=b.nextElementSibling;
+        else nav.insertBefore(b,anchor);
+      }
+      nav.dispatchEvent(new Event('arm-order'));
+    };
     const actions=node('div','arm-tab-actions');actions.append(iconButton('Edit banner','assets/menu/settings.svg',()=>window.dispatchEvent(new Event('armory-edit-banner'))),refresh);bar.append(nav,actions);root.append(head,bar,views);
     const tip=node('aside','arm-tip');tip.id='xian-armory-detail';tip.hidden=true;tip.tabIndex=0;document.body.append(tip);
     let anchor=null,pinned=false,timer,leaveTimer,drawId=0;
@@ -734,16 +820,20 @@ window.XianArmory = (() => {
       box.append(legend);card.append(box);
       if(!list.length){info(box,'No learned skills yet.');return}
       for(const category of new Set(list.map(x=>x.category))){
-        if(!full)box.append(part('h3','arc-title',category+' skills'));
+        let container=box;
+        if(!full){
+          container=part('div','skill-group');container.dataset.kind=category;box.append(container);
+          container.append(part('h3','arc-title',category+' skills'));
+        }
         const group=skills(list.filter(x=>x.category===category));
         if(category!=='Dp')group.sort((a,b)=>Number(!!b.equip)-Number(!!a.equip));
         for(const x of group){
-          const row=part('details','sk'+(x.equip?'':' unequipped')),top=node('summary'),icon=img(x.icon);icon.className='';
+          const row=part('details','sk'+(full&&!x.equip?' unequipped':'')),top=node('summary'),icon=img(x.icon);icon.className='';
           const mid=part('div','sk-mid'),bar=part('div','sk-bar'),chips=part('div','sk-chips'),more=part('div','sk-more');
           mid.append(node('strong','',x.name),bar,chips);top.append(icon,mid,part('b','sk-level','Lv. '+x.skillLevel));
-          row.append(top,more);box.append(row);
+          row.append(top,more);container.append(row);
           const line=(k,label,n)=>{const r=part('div','sk-line '+prefix+'sk-'+k);r.append(node('span','',label),node('b','',n));more.append(r)};
-          const total=()=>{line('total',!x.acquired?'Not learned':x.equip?'Total · equipped':'Total · not equipped','Lv. '+x.skillLevel);
+          const total=()=>{line('total',!x.acquired?'Not learned':x.category==='Passive'?'Total · passive':x.equip?'Total · equipped':'Total · not equipped','Lv. '+x.skillLevel);
             if(x.needLevel)line('required','Required level',x.needLevel);
             if(skillNotes[x.id]){const b=button('Skill details');bind(b,x);more.append(b)}
           };
@@ -1021,6 +1111,12 @@ window.XianArmory = (() => {
       // Paths stay sharp at fractional display scales. Keep ornaments outside every label.
       const pin='<path d="M288 8Q290 31 300 36Q310 31 312 8M296 14L300 9 304 14 300 19Z"/>';
       wheel.innerHTML=`<svg aria-hidden="true" viewBox="0 0 600 600" class="st-rims">
+       <defs>
+        <!-- The six source masks have 40% opacity. Restore their alpha without blurring the contours. -->
+        <filter id="st-attribute-ink" color-interpolation-filters="sRGB">
+         <feComponentTransfer><feFuncA type="linear" slope="2.5"/></feComponentTransfer>
+        </filter>
+       </defs>
        <g fill="none" stroke="currentColor">
         <circle cx="300" cy="300" r="297" opacity=".34"/>
         <circle cx="300" cy="300" r="291" opacity=".17" stroke-width="2"/>
@@ -1263,7 +1359,9 @@ window.XianArmory = (() => {
         const jewel=node('img');jewel.alt='';jewel.src='assets/atlas/soul-'+(531900004+k)+'.png';
         const source=observed!=null?'Login':entered!=null?'Manual':'Not read';
         b.title=title+' Soul Crystals · '+(observed!=null?'Last login · '+date(game.at):entered!=null?'Edit manual count':'No count received. Start the Companion before login, or click to enter a count.');
-        b.append(jewel,node('span','',title),node('b','',amount?.toLocaleString('en-US')??'Not read'),node('small','',source));
+        const count=amount?.toLocaleString('en-US');
+        b.setAttribute('aria-label',[title+' Soul Crystals',count,source].filter(Boolean).join(' · '));
+        b.append(jewel,node('b','',count??'—'));
         if(observed!=null)b.disabled=true;
         return b;
       }
@@ -1531,6 +1629,7 @@ window.XianArmory = (() => {
         'Recovery & movement':['HP Recovery','MP Recovery','MP Cost Reduction','Cooldown Reduction','Stamina','Flight Speed','Mount Ground Move Speed','Mount Sprint Stamina Cost Reduction Rate']};
       const key='stat-reading-v1',num=/^[+-]?\d{1,9}([.,]\d{1,3})?%?$/;
       let saved=read(key,owner)||{},page=0,available=true;
+      const collapsed=new Set();
       const rows=(profile?.stats||[]).filter(x=>x.type!=='ItemLevel');
       const gameGroups=Object.fromEntries(Object.entries(sheet).map(([k,rs])=>[k,rs.map(x=>x.name)]));
       let manual=false,game,values,editor;
@@ -1573,11 +1672,19 @@ window.XianArmory = (() => {
           const columns=node('div','st-columns');columns.append(wheel,side);content.append(columns);
         }else{
           const toggle=node('label','st-toggle'),box=node('input');box.type='checkbox';box.checked=available;
-          box.onchange=()=>{available=box.checked;draw()};toggle.append(box,' Show available stats only');content.append(toggle);
+          box.onchange=()=>{available=box.checked;draw();content.querySelector('.st-toggle input').focus({preventScroll:true})};toggle.append(box,' Show available stats only');content.append(toggle);
           let found=0;
           for(const [name,labels] of Object.entries(sections).slice(1)){
-            const group=node('details','xp-plan st-group');group.open=true;group.append(node('summary','',name));
-            const n=drawGrid(group,labels,available);if(n){content.append(group);found+=n}
+            const group=node('details','xp-plan st-group'),head=node('summary');
+            head.append(node('strong','st-heading',name));group.append(head);
+            const n=drawGrid(group,labels,available);
+            if(!n)continue;
+            group.open=!collapsed.has(name);
+            group.ontoggle=()=>{
+              if(!group.isConnected)return;
+              if(group.open)collapsed.delete(name);else collapsed.add(name);
+            };
+            content.append(group);found+=n;
           }
           if(!found)info(content,'No substats recorded. Turn off the filter to see the categories.');
         }
@@ -1621,9 +1728,7 @@ window.XianArmory = (() => {
       const updated=()=>{
         if(!host.isConnected||editor?.open||manual)return;
         if(game?.at===getSheet()?.at)return;
-        const opened=[...content.querySelectorAll('details')].filter(e=>!e.open).map(e=>e.firstChild.textContent);
         draw();
-        for(const e of content.querySelectorAll('details'))if(opened.includes(e.firstChild.textContent))e.open=false;
       };
       window.addEventListener('xian-game-readings',updated);
       stopInsight=()=>{window.removeEventListener('xian-game-readings',updated);editor?.close()};
@@ -1714,12 +1819,13 @@ window.XianArmory = (() => {
       }
     }
     let benchmarkMode='pve',arcanaSlot;
-    const rankingCacheKey='ranger-rankings-v1', sixHours=6*60*60*1000;
+    const rankingCacheKey='ranger-rankings-v2', sixHours=6*60*60*1000;
     let bundledRanks,rankChecked=0,lastRankAttempt=0,rankBusy=false,rankFailed=false,rankStored=true;
     function rankingNote(){
       const time=rankChecked?'Checked '+date(rankChecked):'Bundled reference · 25 Nov 2026';
       const state=rankFailed?' · Source unavailable; showing the last usable reference.':rankStored?'':' · Available for this session.';
-      return 'NCSOFT item rolls · Aion2Index Ranger rankings · '+time+state+' · Share is the percentage of ranked Korean Rangers with that line in this slot.';
+      return 'NCSOFT item rolls · Aion2Index Ranger rankings · '+time+state+' · Rangers = share of ranked Korean Rangers with this roll. Per Sync = estimated chance on one attempt.'+
+        (benchmarkMode==='pve'?' PvE cross-check · KISK, 17 Dec 2026.':'');
     }
     function restoreRankings(){
       const cached=read(rankingCacheKey);
@@ -1754,45 +1860,69 @@ window.XianArmory = (() => {
     function quality(b,assessment){
       const q=node('span','arm-quality'),marks=node('span','arm-marks');
       for(const line of assessment.lines){const status=line.status||'unknown';const m=node('span','',status==='weak'?'☆':status==='unknown'?'·':'★');m.dataset.line=status;m.title=line.name+' · '+status;marks.append(m)}
-      q.append(marks);
-      if(assessment.exact){const badge=node('strong','arm-score',assessment.score+' '+assessment.tier);badge.dataset.tier=assessment.tier;q.append(badge)}
-      b.append(q);
-    }
-    function compareLine(parent,line,replace,aim=false,note){
-      const row=node('div','arm-compare-line');row.dataset.replace=String(replace);
-      if(aim){const tier=line.kind==='skill'?'passive':line.status||'fine';row.dataset.tier=tier;row.append(node('small','arm-target-tier',[line.rank,tier.toUpperCase()].filter(Boolean).join(' · ')))}
-      const name=node('span','arm-line-label');const icon=line.icon||(line.kind==='skill'&&current.skills.find(s=>s.name===line.name)?.icon);if(icon)name.append(img(icon));name.append(node('strong','',line.name),node('small','',line.value));row.append(name);
-      const bar=node('progress');bar.max=100;bar.value=line.share||0;row.append(bar,node('span','',pct(line.share)));
-      row.append(node('small','',note??(aim?(line.chance!=null?pct(line.chance*100):'—'):replace?'Replace':line.share==null?'—':'Keep')));parent.append(row);
+      q.append(marks);b.append(q);
     }
     function recommendation(card,entry,number,expanded){
-      const {x,a}=entry,box=node('details','arm-recommend');box.open=expanded;
-      const summary=node('summary'),label=node('span','arm-rec-label');label.append(node('strong','',x.name),node('small','',[slot(x),a.plans.length?'Reroll '+a.plans[0].line:'Review current rolls',a.plans.length>1?a.plans.length+' eligible lines':null].filter(Boolean).join(' · ')));
+      const {x}=entry,a=entry.a||{plans:[],lines:[],targets:[],reason:'No item reading',note:'Open this item in the equipped set and refresh. Its rolls are not available yet.'};
+      const plan=a.plans[0],box=node('details','arm-recommend arm-rolls'),summary=node('summary');
+      box.dataset.slot=x.slotPos;box.open=expanded;
+      const label=node('span','arm-rec-label'),choice=plan?'Reroll '+plan.line:a.reason||'Keep current rolls';
+      label.append(node('strong','',x.name),node('small','',slot(x)+' · '+choice));
       const art=node('span','arm-tile-art');art.dataset.grade=x.grade;art.append(img(x.icon));
       if(x.exceedLevel||x.enchantLevel)art.append(node('b',x.exceedLevel?'arm-break':'arm-enh','+'+(x.exceedLevel||x.enchantLevel)));
-      box.dataset.slot=x.slotPos;summary.append(node('b','arm-index',number),art,label);
-      if(a.exact&&a.verdict==='sync')summary.append(node('b','arm-rec-score',a.score+' → '+a.projected));
-      if(a.plans.length)summary.append(node('b','arm-gain',pct(a.plans[0].chance*100)+' per Sync'));
-      summary.append(node('span','arm-chevron'));box.append(summary);
-      const body=node('div','arm-comparison'),left=node('div'),right=node('div');
-      left.append(node('h4','','Your lines · top Rangers’ share'));
-      const plan=a.plans[0];
-      right.append(node('h4','',plan?'Aim for on '+plan.line+' · share / per Sync':'Missing ranked targets'));
-      for(const line of a.lines){
-        const option=a.plans.find(p=>p.line===line.name);
-        compareLine(left,line,!!option,false,option?(option===plan?'Roll first':'Alternative')+' · '+pct(option.chance*100):line.standing==='off'?'Review':undefined);
+      if(plan)summary.append(node('b','arm-index',number));
+      summary.append(art,label);
+      if(plan)summary.append(node('b','arm-gain',pct(plan.chance*100)+' per Sync'));
+      const chevron=node('span','arm-chevron');chevron.setAttribute('aria-hidden','true');summary.append(chevron);box.append(summary);
+      const body=node('div','arm-comparison'),left=node('div','roll-panel'),right=node('div','roll-panel');
+      function head(panel,text,last){
+        const h=node('div','roll-title');h.append(node('strong','',text),node('span','','Rangers'),node('span','',last));panel.append(h);
       }
-      for(const t of plan?.targets||a.targets)compareLine(right,{...t,value:undefined},false,true,plan?undefined:'—');
-      if(plan)right.append(node('small','arm-note','Chance of any listed improvement on the next Sync: '+pct(plan.chance*100)));
-      else if(!a.targets.length)right.append(node('small','arm-note','No further ranked targets in this slot reference.'));
+      function add(panel,line,num,action,style){
+        const row=node('div','arm-compare-line');row.dataset.action=style;
+        const name=node('span','arm-line-label');
+        if(num)name.append(node('b','roll-number',num));
+        const icon=line.kind==='skill'&&current.skills.find(s=>s.name===line.name)?.icon;
+        if(icon)name.append(img(icon));
+        name.append(node('strong','',line.name));
+        if(!num&&line.value!=null)name.append(node('b','roll-value',String(line.value)));
+        const share=node('span','roll-share');
+        if(Number.isFinite(line.share)){const bar=node('progress');bar.max=100;bar.value=line.share;bar.setAttribute('aria-label','Rangers with '+line.name);share.append(bar)}
+        share.append(node('span','',pct(line.share)));
+        row.append(name,share,node('b','roll-action',action));panel.append(row);
+      }
+      const note=(panel,txt)=>panel.append(node('p','roll-note',txt));
+      head(left,'Current rolls','Action');
+      for(const line of a.lines){
+        const next=a.plans.some(p=>p.line===line.name);
+        const first=next&&line.name===plan?.line;
+        add(left,line,0,first?'Reroll':next?'Option':a.reason||line.share==null?'Check':'Keep',first?'reroll':next?'later':a.reason||line.share==null?'check':'keep');
+      }
+      if(!a.lines.length)note(left,'Rolls unavailable');
+      if(plan){
+        head(right,'Aim for','Per Sync');
+        plan.targets.forEach((t,i)=>add(right,t,i+1,pct(t.chance*100),'target'));
+        const outcome=node('div','roll-outcome');
+        outcome.append(node('span','','Any of these rolls'),node('strong','',pct(plan.chance*100)));right.append(outcome);
+        if(plan.also)note(right,'KISK PvE picks above. Aion2Index also counts '+plan.also.target.name+' ('+pct(plan.also.target.chance*100)+'), for '+pct(plan.also.combined*100)+' including that alternative.');
+        if(a.plans.length>1)note(left,'Options are alternatives. Choose only one roll, then refresh.');
+      }else{
+        right.append(node('strong','roll-advice',a.reason?'Check before rerolling':'Keep for now'));note(right,a.note);
+        if(a.targets.length){
+          head(right,'Other options','');
+          a.targets.forEach((t,i)=>add(right,t,i+1,'','option'));
+        }
+      }
       body.append(left,right);box.append(body);
-      if(a.exact&&a.swaps?.length&&a.sync?.line===a.plans[0]?.line){
-        const preview=node('details','arm-project'),title=node('summary','','Preview upgraded');preview.append(title);
-        a.swaps.forEach((swap,i)=>preview.append(node('div','arm-arc-target',(i+1)+'. '+swap.line+' → '+swap.target+(a.steps?.[i+1]!=null?' · '+a.steps[i+1]+' points':''))));
+      if(plan&&a.exact&&a.swaps?.length&&a.sync?.line===plan.line&&a.swaps.every(s=>a.plans.some(p=>p.line===s.line&&p.targets.some(t=>t.name===s.target)))){
+        const preview=node('details','arm-project');preview.append(node('summary','','Preview upgraded'));
+        a.swaps.forEach((swap,i)=>preview.append(node('div','arm-arc-target',(i+1)+'. '+swap.line+' → '+swap.target)));
         box.append(preview);
       }
       card.append(box);
     }
+
+
     // The comparison tables are Ranger-specific. Other classes use the limits on their own equipment.
     async function equipmentUpgrades(){
       const s=current,v=version,card=section('Equipment upgrades');
@@ -1845,7 +1975,7 @@ window.XianArmory = (() => {
       function apply(entry,result){
         if(!result)return;
         results.set(entry.x,result);
-        if(entry.b){const rule=ref.pieces[entry.x.slotPosName];entry.a=window.XianRangerRankings.assess(entry.x,result.data,rule,syncPools[entry.x.id]);
+        if(entry.b){const rule=ref.pieces[entry.x.slotPosName];entry.a=window.XianRangerRankings.advise(entry.x,result.data,rule,syncPools[entry.x.id],benchmarkMode);
           entry.b.querySelector('.arm-quality')?.remove();quality(entry.b,entry.a)}
       }
       const saved=await Promise.all(all.map(e=>savedDetail('item',e.x,s)));if(v!==version)return;
@@ -1861,20 +1991,17 @@ window.XianArmory = (() => {
         const focusedCard=document.activeElement?.closest('.arm-arcana-gallery button')?.dataset.slot;
         reports.replaceChildren();labels.querySelector('.arm-resonance')?.remove();
         status();
-        const priority=entries.filter(e=>e.a?.plans.length).sort((a,b)=>window.XianRangerRankings.priorityOrder(a.a,b.a)||a.x.slotPos-b.x.slotPos);
-        const scored=entries.filter(e=>e.a?.exact);
-        if(scored.length===items.length && scored.length){
-          const avg=fn=>Math.round(scored.reduce((sum,e)=>sum+fn(e),0)/scored.length);
-          const resonance=node('div','arm-resonance');resonance.append(node('span','','Soul resonance'),node('strong','',avg(e=>e.a.score)+' → '+avg(e=>priority.includes(e)?e.a.projected:e.a.score)),node('small','','After priority upgrades'));
-          switcher.after(resonance);
+        const fresh=e=>results.get(e.x)?.at===s.at;
+        const priority=entries.filter(e=>fresh(e)&&e.a?.plans.length).sort((a,b)=>window.XianRangerRankings.priorityOrder(a.a,b.a)||a.x.slotPos-b.x.slotPos);
+        function routes(title,rows,first,caption){
+          const c=section(title,reports);c.querySelector('h2').append(node('small','arm-count xian-count-badge',String(rows.length)));
+          info(c,caption);rows.forEach((e,i)=>recommendation(c,e,i+1,first&&i===0));
         }
-        function routes(title,entries,first,caption){
-          const c=section(title,reports);c.querySelector('h2').append(node('small','arm-count xian-count-badge',String(entries.length)));info(c,caption);entries.forEach((e,i)=>recommendation(c,e,i+1,first&&i===0));return c;
-        }
-        routes('Upgrade priority',priority,true,priority.length?'Highest chance of a useful next Sync first. Each attempt rerolls one line.':'No verified reroll with a useful target.');
-        const unverified=entries.filter(e=>e.a?.needsReview);
-        if(unverified.length){const c=section('Items to review',reports);info(c,'The available slot reference does not establish a useful next roll for these lines.');
-          for(const e of unverified)recommendation(c,e,'·',false);}
+        routes('Upgrade priority',priority,true,priority.length?'The red roll is the one to replace. Targets start at 1 for each item. Sorted by the chance of any listed target.':'No verified reroll for the current readings.');
+        const unverified=entries.filter(e=>!fresh(e)||!e.a||e.a.needsReview).map(e=>!fresh(e)&&e.a?{...e,a:{...e.a,plans:[],targets:[],reason:'Older reading',note:'Last read '+date(results.get(e.x).at)+'. Refresh this item in the equipped set before spending a Sync.'}}:e);
+        if(unverified.length)routes('Items to review',unverified,false,'No reroll recommended. Open an item to see which information needs checking.');
+        const kept=entries.filter(e=>fresh(e)&&e.a&&!e.a.needsReview&&!e.a.plans.length);
+        if(kept.length)routes('Keep for now',kept,false,'These items have no clear next upgrade in this comparison. Expand to check their rolls.');
         const cards=section('Arcana',reports);info(cards,'Allyria’s Season 2 goals are shown first. Comparisons below use historical KR samples.');const gallery=node('div','arm-arcana-gallery'),g=node('div','arm-arcana-grid');cards.append(gallery,g);
         const selected=arcana.some(x=>x.slotPos===arcanaSlot)?arcanaSlot:arcana[0]?.slotPos;
         function pick(pos){
@@ -1923,7 +2050,7 @@ window.XianArmory = (() => {
       const queue=all.filter(e=>results.get(e.x)?.at!==s.at);let changed=false;
       async function worker(){while(queue.length&&v===version){const e=queue.shift(),fresh=await details('item',e.x);if(v!==version)return;
         if(!fresh)continue;
-        if(JSON.stringify(results.get(e.x)?.data)!==JSON.stringify(fresh.data)){apply(e,fresh);changed=true}else results.set(e.x,fresh);
+        if(results.get(e.x)?.at!==fresh.at||JSON.stringify(results.get(e.x)?.data)!==JSON.stringify(fresh.data)){apply(e,fresh);changed=true}else results.set(e.x,fresh);
       }}
       await Promise.all([worker(),worker()]);if(v===version && changed)draw();else if(v===version){status();for(const note of reports.querySelectorAll('.arm-arcana-report .arm-note')){if(note.textContent.startsWith('Rolls saved')&&results.get(arcana.find(x=>String(x.slotPos)===note.parentElement.dataset.slot))?.at===s.at)note.remove()}}
     }
@@ -2017,7 +2144,7 @@ window.XianArmory = (() => {
           return x?.custom?x:catalogs[type(i)].find(t=>t.name===x)||null;
         });
       }
-      let mine=planned(),mode='auto',preview=false;
+      let mine=planned(),mode='auto';
       const modes=node('div','xp-filter xp-tabs'),syncLabel=node('small','xp-message');
       const currentPreset=()=>panSync.presets(owner).find(x=>mode==='auto'||mode===x.data.key);
       const measured=reading=>reading.data.value.map((n,i)=>n===0?null:panCatalog[type(i)].find(x=>x.displayId===n||x.alternateId===n)||{unknown:true,name:names[type(i)]+' #'+n,stats:{}});
@@ -2033,24 +2160,20 @@ window.XianArmory = (() => {
         modes.replaceChildren();
         const all=panSync.presets(owner),latest=all[0]?.data.key;
         const choose=(key,title,on)=>{
-          const b=button(title,()=>{const from=tabRect(modes);mode=key;preview=false;message.textContent='';draw();slide(modes,from);[...modes.children].find(t=>t.textContent===title)?.focus({preventScroll:true})});
-          b.setAttribute('aria-pressed',String(on&&!preview));modes.append(b);
+          const b=button(title,()=>{const from=tabRect(modes);mode=key;message.textContent='';draw();slide(modes,from);[...modes.children].find(t=>t.textContent===title)?.focus({preventScroll:true})});
+          b.setAttribute('aria-pressed',String(on));modes.append(b);
         };
         choose('auto',latest?'Auto · '+latest.slice(1):'Auto · Waiting',mode==='auto'&&!!latest);
         for(const x of [...all].sort((a,b)=>a.data.key.localeCompare(b.data.key)))choose(x.data.key,'Preset '+x.data.key.slice(1),mode===x.data.key);
         choose('plan','Planner 1',mode==='plan'||(!latest&&mode==='auto'));
       }
 
-      const sample=catalogs.map(group=>[...group].sort((a,b)=>score(b)-score(a)));
-      function score(x){return ['Illusion','Wisdom','Death','Freedom','Time','Destruction'].reduce((n,k)=>n+(x.stats[k]||0),0)}
-      const demo=[...sample[0].slice(0,12),...sample[1].slice(0,4),catalogs[2][0]];
-
-      const count=node('span','xp-count'),toggle=button('',()=>{preview=!preview;draw();animate(layout)});
+      const count=node('span','xp-count');
       c.querySelector('h2').append(count);
       const note=node('div','xp-note'),layout=node('div','xp-layout'),stage=node('div','xp-wheel'),totals=node('div','xp-totals'),caption=node('div','xp-caption');
       const left=node('div','xp-left'),right=node('div','xp-right'),foot=node('div','xp-foot');
       left.append(stage,caption);right.append(modes,totals);layout.append(left,right);
-      foot.append(note,syncLabel,toggle);c.append(layout,foot);
+      foot.append(note,syncLabel);c.append(layout,foot);
       const message=node('small','xp-message');message.setAttribute('role','status');c.append(message);
       const gallery=section('Decoration catalog'),filters=node('div','xp-filter'),results=node('div','xp-list');
       const catalog=node('details','xp-plan xp-catalog'),catalogHead=node('summary');
@@ -2241,7 +2364,7 @@ window.XianArmory = (() => {
             }
             if(!panSync.savePlan(owner,values)){desc.textContent='Could not save. Your previous plan is unchanged.';return}
             store('pantheon-v1',values);close();
-            mine=planned();mode='plan';preview=false;draw();
+            mine=planned();mode='plan';draw();
             message.textContent='Saved to Planner 1 · '+owner;
             modes.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
             c.scrollIntoView({block:'start'});
@@ -2285,7 +2408,7 @@ window.XianArmory = (() => {
       // Auto and Planner 1 use the same most recent reading for this character.
       function comparePlan(board,partial){
         showCost=null;
-        if(preview||currentPreset())return null;
+        if(currentPreset())return null;
         const presets=panSync.presets(owner),latest=presets[0];
         const unavailable=text=>{totals.append(node('small','xp-message',text));return null};
         if(!latest)return unavailable('Waiting for a game preset to compare with Planner 1.');
@@ -2330,16 +2453,14 @@ window.XianArmory = (() => {
 
       function draw(){
         closeTip();
-        const live=preview?null:currentPreset();
-        const board=preview?demo:live?measured(live):mine;
-        count.textContent=(preview?'Example · ':'')+board.filter(Boolean).length+' / 17';
+        const live=currentPreset();
+        const board=live?measured(live):mine;
+        count.textContent=board.filter(Boolean).length+' / 17';
         choicesForBoard();
         syncLabel.textContent=panSync.status();
-        toggle.textContent=preview?'Back':'Preview example';
-        if(preview||live)message.textContent='';
+        if(live)message.textContent='';
         const partial=board.some(x=>x?.unknown);
-        let text=preview?'Example with Kaisinel’s Illusion. Your board is unchanged.':
-          live?'Game · Preset '+live.data.key.slice(1)+' · '+date(live.updatedAt)+' · Read only. Use Planner 1 for changes.'+(partial?' Unknown decorations are excluded from totals.':''):
+        let text=live?'Game · Preset '+live.data.key.slice(1)+' · '+date(live.updatedAt)+' · Read only. Use Planner 1 for changes.'+(partial?' Unknown decorations are excluded from totals.':''):
           (panSync.presets(owner).length?'':'Waiting for a PC reading. Log in or switch Pantheon presets in AION 2. ')+'Select a slot to edit. Changes stay outside the game.';
         note.replaceChildren(node('span','',text));
 
@@ -2348,7 +2469,7 @@ window.XianArmory = (() => {
         const sum={};
         board.forEach((x,i)=>{
           const k=type(i),label=names[k]+(i===16?'':' '+(i<12?i+1:i-11));
-          const b=button('',()=>{if(preview||live)showPiece(true);else{closeTip();pick(i,label)}});
+          const b=button('',()=>{if(live)showPiece(true);else{closeTip();pick(i,label)}});
           b.className='xp-slot xp-k'+k;b.style.left=coords[i][0]+'%';b.style.top=coords[i][1]+'%';
           b.dataset.grade=x?.grade||0;b.setAttribute('aria-label',label+' · '+(x?x.name+' · '+effects(x):'Empty'));
           function showPiece(pin=false){
@@ -2433,7 +2554,7 @@ window.XianArmory = (() => {
           totals.append(line);
         }
         totals.append(node('small','xp-message','Board bonuses before caps · Select a stat to highlight its sources.'));
-        upgrades(board,preview?'example':live?.data.key||'plan',partial);
+        upgrades(board,live?.data.key||'plan',partial);
         if(showCost&&!loaded&&!loading)void loadAsks(false);
       }
       function entry(x,k,click){
@@ -2615,7 +2736,7 @@ window.XianArmory = (() => {
           for(const mode of ['pve','pvp']){
             const rule=benchmarks[mode].pieces[x.slotPosName];
             if(!rule)continue;
-            const assessment=window.XianRangerRankings.assess(x,detail.data,rule,syncPools[x.id]);
+            const assessment=window.XianRangerRankings.advise(x,detail.data,rule,syncPools[x.id],mode);
             if(assessment.plans.length)priorities[mode].push({item:x.name,assessment});
           }
         }
@@ -3922,20 +4043,25 @@ window.XianPetAtlas = (() => {
       try{localStorage.setItem(key,JSON.stringify(levels))}catch{}
       if(changes.length)showPetGains(page,changes);
     }
-    function showPetGains(page,changes,preview=false){
+    function showPetGains(page,changes){
       const dialog=page.querySelector('dialog');
       if(!changes.length||dialog.open)return;
-      dialog.firstChild.innerHTML='<h2 id="pet-gains">Congratulations!</h2><p>'+(preview?'Preview · Sample levels only':'Pet progress since your last visit')+'</p><div class="gi-gains">'+changes.map(({p,prev,next})=>'<div>'+pic(p)+'<div><strong>'+escape(p.name)+'</strong><span>'+ (prev?'Lv. '+prev:'New')+' → <b>Lv. '+next+'</b></span><i role="progressbar" aria-label="'+escape(p.name)+'" aria-valuenow="'+next+'" aria-valuemin="0" aria-valuemax="3"><i style="--from:'+prev/3+';--to:'+next/3+'"></i></i></div></div>').join('')+'</div>';
+      dialog.firstChild.innerHTML='<h2 id="pet-gains">Congratulations!</h2><p>Pet progress since your last visit</p><div class="gi-gains">'+changes.map(({p,prev,next})=>'<div>'+pic(p)+'<div><strong>'+escape(p.name)+'</strong><span>'+ (prev?'Lv. '+prev:'New')+' → <b>Lv. '+next+'</b></span><i role="progressbar" aria-label="'+escape(p.name)+'" aria-valuenow="'+next+'" aria-valuemin="0" aria-valuemax="3"><i style="--from:'+prev/3+';--to:'+next/3+'"></i></i></div></div>').join('')+'</div>';
       dialog.setAttribute('aria-labelledby','pet-gains');
       dialog.addEventListener('close',()=>dialog.removeAttribute('aria-labelledby'),{once:true});
       dialog.showModal();
     }
     function petTabs(page){
-      const tabs=page.querySelector('.gi-pet-tabs'),tools=document.createElement('div'),demo=document.createElement('button');
-      tools.className='gi-pet-actions';demo.type='button';demo.className='btn';demo.textContent='Preview level-up';
-      // Show examples through the real dialog without touching the stored collection or visit marker.
-      demo.onclick=()=>showPetGains(page,data.pets.slice(0,2).map((p,i)=>({p,prev:2-i,next:3-i})),true);
-      tabs.before(tools);tools.append(tabs,demo);
+      const tabs=page.querySelector('.gi-pet-tabs'),tools=document.createElement('div'),toggle=document.createElement('button');
+      tools.className='gi-pet-actions';toggle.type='button';toggle.className='btn at-filter-toggle';toggle.textContent='Filters';
+      page.querySelector('.at-filters').id='at-pet-filters';
+      toggle.setAttribute('aria-controls','at-pet-filters');toggle.setAttribute('aria-expanded','false');
+      toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
+      tabs.before(tools);tools.append(tabs,toggle);
+      // Keep the filters directly below the tab bar, including at larger text and zoom settings.
+      new ResizeObserver(()=>{
+        if(tools.offsetHeight)page.style.setProperty('--pet-nav-height',tools.offsetHeight+'px');
+      }).observe(tools);
       tabs.onclick=e=>{
         const target=e.target.closest('button');if(!target)return;
         const last=tabs.querySelector('[aria-pressed=true]'),dx=last.offsetLeft-target.offsetLeft;

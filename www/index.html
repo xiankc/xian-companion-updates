@@ -3395,7 +3395,49 @@ function renderNewsNotificationBadge(){
  badge.title=count===1?'1 new AION 2 news item or patch note':count+' new AION 2 news items or patch notes';
  badge.setAttribute('aria-label',badge.title);
 }
+// The old local list started with a newest-first baseline. Only later
+// arrivals were appended. Never infer a read from the initial feed.
+const newsLegacyKey='xian.news.read-migrated.v1';
+function migrateNewsReads(items){
+ try{
+  if(!window.XianContent?.markNews||localStorage.getItem(newsLegacyKey))return;
+  const byId=new Map(items.map(item=>[newsNotificationKey(item),item]));
+  const read=[],unread=new Set(newsNotificationState.unreadIds);
+  let oldest=Infinity;
+  for(const id of newsNotificationState.knownIds){
+   const item=byId.get(id);if(!item)continue;
+   if(item.date>oldest&&!unread.has(id)&&!id.startsWith('nc-event-'))read.push(item);
+   oldest=Math.min(oldest,item.date);
+  }
+  if(read.length)window.XianContent.markNews(read,false,true);
+  localStorage.setItem(newsLegacyKey,'1');
+ }catch{}
+}
+function applyNewsReads(items){
+ const states=window.XianContent?.newsStatus?.(items);
+ if(!states?.size)return false;
+ const archive=new Map(unreadArchive.map(item=>[newsNotificationKey(item),item]));
+ let changed=false;
+ for(const item of items){
+  const id=newsNotificationKey(item),stamp=states.get(id);
+  if(!stamp||archive.has(id)===(stamp<0))continue;
+  if(stamp<0)archive.set(id,{...item,content:''});else archive.delete(id);
+  changed=true;
+ }
+ if(changed){
+  unreadArchive=[...archive.values()];
+  newsNotificationState.unreadIds=[...archive.keys()];
+ }
+ return changed;
+}
+window.addEventListener('xian-news-reads',()=>{
+ if(applyNewsReads(newsItems))commitNewsReadState();
+});
+function recordNewsRead(items,unread){
+ try{window.XianContent?.markNews?.(items,unread)}catch{}
+}
 function trackNewsArrivals(items){
+ migrateNewsReads(items);
  const ids=items.map(newsNotificationKey);
  if(!newsNotificationState.initialized){
   // First successful feed load is the baseline; old posts are not treated as new.
@@ -3418,12 +3460,13 @@ function trackNewsArrivals(items){
  for(const n of items)if(unread.has(newsNotificationKey(n)))archive.set(newsNotificationKey(n),{...n,content:''});
  unreadArchive=[...archive.values()];
  newsNotificationState.unreadIds=unreadArchive.map(newsNotificationKey);
+ applyNewsReads([...items,...unreadArchive]);
  try{localStorage.setItem(archivedNewsKey,JSON.stringify(unreadArchive))}catch{}
  saveNewsNotificationState();renderNewsNotificationBadge();
 }
 function setNewsUnread(item,unread){
  const key=newsNotificationKey(item);
- if(newsNotificationState.unreadIds.includes(key)===unread)return;
+ if(newsNotificationState.unreadIds.includes(key)===unread){recordNewsRead([item],unread);return;}
  if(unread){
   newsNotificationState.unreadIds.push(key);
   unreadArchive.push({...item,content:''});
@@ -3433,6 +3476,18 @@ function setNewsUnread(item,unread){
   newsNotificationState.unreadIds=newsNotificationState.unreadIds.filter(id=>id!==key);
   unreadArchive=unreadArchive.filter(n=>newsNotificationKey(n)!==key);
  }
+ commitNewsReadState();
+ recordNewsRead([item],unread);
+}
+function markAllNewsRead(){
+ const batch=unreadArchive.slice();
+ if(!newsNotificationState.unreadIds.length)return;
+ newsNotificationState.unreadIds=[];
+ unreadArchive=[];
+ commitNewsReadState();
+ recordNewsRead(batch,false);
+}
+function commitNewsReadState(){
  try{localStorage.setItem(archivedNewsKey,JSON.stringify(unreadArchive))}catch{}
  saveNewsNotificationState();renderNewsNotificationBadge();renderNews();
 }
@@ -3538,12 +3593,7 @@ function openNewsReader(item){
  setNewsUnread(item,false);
  $('newsReaderUnread').onclick=()=>{setNewsUnread(item,true);dialog.close()};
 }
-window.markPhoneNewsRead=()=>{
- newsNotificationState.unreadIds=[];
- unreadArchive=[];
- try{localStorage.setItem(archivedNewsKey,'[]')}catch{}
- saveNewsNotificationState();renderNewsNotificationBadge();renderNews();
-};
+window.markPhoneNewsRead=markAllNewsRead;
 
 function renderNews(){
  const feed=$('newsFeed');
@@ -3606,6 +3656,7 @@ function initNews(){
    $('newsReaderOriginal').href=NEWS_APP_URL;$('newsReaderSource').textContent='NCSOFT · AION 2';
  }
  newsItems=unreadArchive.filter(item=>newsNotificationState.unreadIds.includes(newsNotificationKey(item)));
+ queueMicrotask(()=>{if(applyNewsReads(newsItems))commitNewsReadState()});
  if(newsItems.length)renderNews();
  renderNewsNotificationBadge();
  $('newsFeed')?.addEventListener('click',event=>{
@@ -4734,8 +4785,12 @@ window.XianPrivate=window.XianPrivate||(()=>{
   if(!transport)throw Object.assign(Error('Not connected.'),{status:0,code:'not-connected'});
   return transport(payload);
  }
+ const pcRecords=new Set(['xian_roster_v1','xian_readings_v1']);
  function loadMeta(store){
   let m;try{m=JSON.parse(localStorage.getItem(META+store)||'null')}catch{}
+  if(!desktop&&store==='notes'&&m?.deleted&&typeof m.deleted==='object'){
+   for(const id of pcRecords)delete m.deleted[id];
+  }
   return {epoch:typeof m?.epoch==='string'?m.epoch:null,since:Number.isInteger(m?.since)?m.since:0,base:m?.base&&typeof m.base==='object'?m.base:{},deleted:m?.deleted&&typeof m.deleted==='object'?m.deleted:{}};
  }
  const saveMeta=(store,m)=>{try{localStorage.setItem(META+store,JSON.stringify(m))}catch{}};
@@ -4743,6 +4798,9 @@ window.XianPrivate=window.XianPrivate||(()=>{
  function outgoing(store,meta,full){
   const out=[];
   for(const item of stores[store].items()){
+   // These two records are owned by the PC. A phone with an older decoder
+   // must never republish an incomplete snapshot on first sync or reset.
+   if(!desktop&&store==='notes'&&pcRecords.has(item.id))continue;
    if(!(item.updatedAt>1600000000000)||!/^[A-Za-z0-9_-]{1,80}$/.test(item.id)||JSON.stringify(item.data).length>1000000)continue;
    if(full||meta.base[item.id]!==item.updatedAt)out.push({id:item.id,updatedAt:item.updatedAt,base:meta.base[item.id]||0,data:item.data});
   }
@@ -4914,7 +4972,10 @@ window.XianPrivate=window.XianPrivate||(()=>{
   /** adapter: {items()->[{id,updatedAt,data}], apply(upserts,removals), busy()->bool, synced?(info)} */
   register(store,adapter){stores[store]={...adapter,running:false,again:false};schedule(store,1500)},
   changed(store,delay){schedule(store,delay)},
-  deleted(store,id,at=Date.now()){const m=loadMeta(store);m.deleted[id]=at;saveMeta(store,m);schedule(store)},
+  deleted(store,id,at=Date.now()){
+   if(!desktop&&store==='notes'&&pcRecords.has(id))return;
+   const m=loadMeta(store);m.deleted[id]=at;saveMeta(store,m);schedule(store)
+  },
   syncAll,
   syncNow(){return transport?Promise.all(Object.keys(stores).map(execute)):Promise.resolve([])},
   mountPhoneCard,
@@ -5063,6 +5124,80 @@ window.XianContent=(()=>{
   return out;
  }
  const records=new Map();
+ // Each installation only writes its own read receipts. Take the union across devices.
+ const changeReceipt=id=>/^xian_seen_[0-9a-f]{32}$/.test(id);
+ const newsReceipt=id=>/^xian_news_[0-9a-f]{32}$/.test(id);
+ const receiptId=id=>changeReceipt(id)||newsReceipt(id);
+ const articleId=id=>typeof id==='string'&&/^(?:nc-(?:(?:notice|update|event)-[a-f0-9]{24}|history-\d{1,20})|\d{1,24})$/.test(id);
+ const newsList=v=>Array.isArray(v)&&v.length<=512&&v.every(r=>Array.isArray(r)&&r.length===4&&articleId(r[0])&&typeof r[1]==='string'&&/^[a-f0-9]{16}$/.test(r[1])&&Number.isSafeInteger(r[2])&&r[2]>0&&Number.isSafeInteger(r[3])&&r[3]!==0&&Math.abs(r[3])<1e14);
+ // Windows uses PlayNC, mobile also uses Steam. Only bridge matching titles
+ // between feeds within a short publication window. Keep stable native IDs.
+ function newsIdentity(item){
+  const id=String(item.gid||item.id||''),date=Number(item.date);
+  if(!articleId(id)||!Number.isSafeInteger(date)||date<=0)return;
+  const title=String(item.title||'').normalize('NFKC').toLowerCase().replace(/^\s*\[(notice|event|update)\]\s*/,'').replace(/\s*\[updated [^\]]+\]$/,'').replace(/^twitch drops:\s*\w+ \d+ to \w+ \d+.*$/,'twitch drops').replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim();
+  if(!title)return;
+  let a=2166136261,b=5381;
+  for(let i=0;i<title.length;i++){
+   a=Math.imul(a^title.charCodeAt(i),16777619);
+   b=Math.imul(b,33)^title.charCodeAt(i);
+  }
+  return [id,[a,b].map(n=>(n>>>0).toString(16).padStart(8,'0')).join(''),date];
+ }
+ function newsStatus(items){
+  const receipts=[],result=new Map();
+  for(const [id] of records)if(newsReceipt(id))receipts.push(...read(id));
+  if(!receipts.length)return result;
+  for(const item of items){
+   const key=newsIdentity(item);if(!key)continue;
+   const [id,title,date]=key;
+   let latest=0;
+   for(const [other,hash,at,stamp] of receipts){
+    if(id!==other&&(id.startsWith('nc-')===other.startsWith('nc-')||title!==hash||Math.abs(date-at)>21600))continue;
+    if(Math.abs(stamp)>Math.abs(latest)||stamp===-latest&&stamp>0)latest=stamp;
+   }
+   if(latest)result.set(id,latest);
+  }
+  return result;
+ }
+ // Signed action time, positive = read. A deliberate reversal must beat
+ // even the last seen action from a device with a faster clock.
+ function markNews(items,unread,legacy=false){
+  const known=newsStatus(items),id=receiptDevice().replace('xian_seen_','xian_news_');
+  const rows=new Map((read(id)||[]).map(row=>[row[0],row]));
+  let dirty=false;
+  for(const item of items){
+   const key=newsIdentity(item);if(!key)continue;
+   const old=known.get(key[0])||0;
+   if(old&&(legacy||unread===(old<0)))continue;
+   const stamp=legacy?1:Math.max(Date.now(),Math.abs(old)+1)*(unread?-1:1);
+   rows.set(key[0],[...key,stamp]);dirty=true;
+  }
+  if(dirty)write(id,[...rows.values()].sort((a,b)=>Math.abs(a[3])-Math.abs(b[3])).slice(-512));
+ }
+ const receiptList=v=>Array.isArray(v)&&v.length<=512&&v.every(s=>typeof s==='string'&&/^[0-9a-f]{32}$/.test(s));
+ function seenChanges(){
+  const seen=new Set();
+  for(const [id] of records)if(changeReceipt(id))for(const code of read(id))seen.add(code);
+  return seen;
+ }
+ function markChanges(codes){
+  if(!receiptList(codes))return;
+  const known=seenChanges(),add=codes.filter(code=>!known.has(code));
+  if(!add.length)return;
+  const id=receiptDevice();
+  write(id,[...new Set([...(read(id)||[]),...add])].slice(-512));
+ }
+ function receiptDevice(){
+  const key='xian.changelog.device.v1';
+  let id=localStorage.getItem(key);
+  if(!changeReceipt(id)){
+   id='xian_seen_'+crypto.randomUUID().replaceAll('-','');
+   localStorage.setItem(key,id);
+  }
+  return id;
+ }
+
  // Keep the PC snapshot independent from the two editable preferences.
  const calcIds={stock:'xian_storage_v1',excluded:'xian_exclusions_v1',automatic:'xian_farm_auto_v1'};
  const calcKeys=[...Object.values(calcIds),calcIds.excluded+'_phone',calcIds.automatic+'_phone'];
@@ -5205,6 +5340,8 @@ window.XianContent=(()=>{
  function decode(item){
   try{
    const value=JSON.parse(item.data.body);
+   if(newsReceipt(item.id))return newsList(value)?value:null;
+   if(receiptId(item.id))return receiptList(value)?[...new Set(value)]:null;
    if(item.id===gameId)return gameReading(value);
    if(insightId(item.id))return insightValue(item.id,value);
    if(calcRecord(item.id))return calcValue(item.id,value);
@@ -5228,15 +5365,28 @@ window.XianContent=(()=>{
  }
  function make(id,value,updatedAt){
   const html=id===libraryId?value.map(image=>'<img data-note-image="'+image+'">').join(''):(id===guideId||id===ticketsId)?Object.values(value).filter(v=>v.image).map(v=>'<img data-note-image="'+v.image+'">').join(''):'';
-  return {id,updatedAt,data:{title:id===gameId?'Character readings':insightId(id)?'Genus Insight':calcRecord(id)?'Calculator':id===ticketsId?'Home card pictures':id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
+  return {id,updatedAt,data:{title:newsReceipt(id)?'News read status':changeReceipt(id)?'Changelog read status':id===gameId?'Character readings':insightId(id)?'Genus Insight':calcRecord(id)?'Calculator':id===ticketsId?'Home card pictures':id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
  }
- function receive(items,removed){
+ function receive(items,removed,repair=false){
   const next=new Map(records);
   for(const id of removed)next.delete(id);
   for(const row of items){
    const value=decode(row);
    if(!value||!Number.isSafeInteger(row.updatedAt))continue;
-   if((row.id===gameId||insightId(row.id)||calcRecord(row.id))&&next.get(row.id)?.updatedAt>=row.updatedAt)continue;
+   const saved=next.get(row.id);
+   if(repair&&saved){
+    if(saved.updatedAt>row.updatedAt)continue;
+    const old=decode(saved);
+    if(saved.updatedAt===row.updatedAt&&old?.epoch&&old.epoch!==value.epoch)continue;
+    if(row.id===gameId&&old&&value.epoch===old.epoch){
+     for(const [name,sheet] of Object.entries(old.sheets)){
+      if(!value.sheets[name]||sheet.at>value.sheets[name].at)value.sheets[name]=sheet;
+     }
+     if(old.insight&&(!value.insight||old.insight.at>value.insight.at))value.insight=old.insight;
+     else if(old.insight?.crystals&&old.insight.at===value.insight?.at&&!value.insight.crystals)value.insight.crystals=old.insight.crystals;
+    }
+   }
+   if((receiptId(row.id)||(row.id===gameId&&!repair)||insightId(row.id)||calcRecord(row.id))&&saved?.updatedAt>=row.updatedAt)continue;
    if(row.id===ticketsId&&next.get(ticketsId)?.updatedAt>=row.updatedAt)continue;
    if(row.id===profileId&&next.has(profileId)){
     if(next.get(profileId).updatedAt>row.updatedAt)continue;
@@ -5249,9 +5399,13 @@ window.XianContent=(()=>{
   const oldTickets=records.get(ticketsId),ticketsChanged=oldTickets!==next.get(ticketsId);
   const changed=records.get(guideId)!==next.get(guideId);
   const calcChanged=calcKeys.some(id=>records.get(id)!==next.get(id));
+  const newsChanged=items.some(row=>newsReceipt(row.id)&&records.get(row.id)!==next.get(row.id));
+  const readsChanged=items.some(row=>changeReceipt(row.id)&&records.get(row.id)!==next.get(row.id));
   const changedReading=records.get(gameId)!==next.get(gameId);
   const genusChanged=items.some(row=>insightId(row.id)&&records.get(row.id)!==next.get(row.id))||removed.some(insightId);
   records.clear();for(const [id,item] of next)records.set(id,item);
+  if(newsChanged)window.dispatchEvent(new Event('xian-news-reads'));
+  if(readsChanged)window.dispatchEvent(new Event('xian-changelog-read'));
   if(changedReading)window.dispatchEvent(new Event('xian-game-readings'));
   if(genusChanged)window.dispatchEvent(new Event('xian-insight'));
   if(calcChanged)window.dispatchEvent(new Event('xian-calculator'));
@@ -5282,6 +5436,7 @@ window.XianContent=(()=>{
   if(data?.type==='phone-pets')publishPets(data);
  });
  return {
+  receiptId,seenChanges,markChanges,newsStatus,markNews,
   calculator,publishStorage,changeCalculator,
   gameReadings:()=>read(gameId),
   insight:k=>read('xian_genus_'+k),
@@ -5304,6 +5459,15 @@ window.XianContent=(()=>{
   photo:id=>noteImages.imageId.test(id)?noteImages.get(id):null,
   updateLibrary(ids){if(window.XianPrivate?.status().role==='pc')write(libraryId,ids)},
   profile:()=>read(profileId),
+  // Recover fields that an older decoder stripped even though its sync cursor
+  // already acknowledged the revision. Leave note edits and the cursor alone.
+  restoreReadings(items){
+   if(window.XianPrivate?.status().role!=='phone'||!Array.isArray(items))return false;
+   const rows=items.filter(r=>r&&!r.deleted&&(r.id===profileId||r.id===gameId)&&Number.isSafeInteger(r.updatedAt)&&r.updatedAt>0&&r.updatedAt<=Date.now()+300000);
+   if(!rows.length)return false;
+   receive(rows,[],true);
+   return true;
+  },
   // Older phones persisted the roster revision but dropped the pets field.
   // Read only that field from the paired PC. Never rewind notes or wallets.
   restorePets(items){
@@ -5328,7 +5492,7 @@ window.XianContent=(()=>{
    if(signature(next)!==signature(old))write(profileId,next);
   },
   accept(items,removed){
-   const meta=id=>id===gameId||insightId(id)||calcRecord(id)||id===orderId||id===guideId||id===profileId||id===libraryId||id===ticketsId;
+   const meta=id=>receiptId(id)||id===gameId||insightId(id)||calcRecord(id)||id===orderId||id===guideId||id===profileId||id===libraryId||id===ticketsId;
    const incoming=items.filter(r=>meta(r.id)),deleted=removed.filter(meta);
    if(incoming.length||deleted.length)receive(incoming,deleted);
    return items.filter(r=>!meta(r.id));
@@ -5413,7 +5577,41 @@ window.XianContent=(()=>{
     }
     return out;
   }
-  const notes=()=>Array.isArray(state.noteCards)?state.noteCards.filter(n=>n&&typeof n.id==='string'&&typeof n.body==='string'): [];
+  // Older phones stored unknown PC records as ordinary notes. Only migrate
+  // unedited, machine-generated envelopes. Keep personal notes and conflict copies.
+  const isReceipt=id=>window.XianContent?.receiptId?.(id);
+  const isPcReading=id=>id==='xian_roster_v1'||id==='xian_readings_v1';
+  function isLegacyReading(note){
+    if(!isPcReading(note?.id))return false;
+    const roster=note?.id==='xian_roster_v1';
+    if(note.title!==(roster?'Character sync':'Character readings')||note.html||
+       typeof note.body!=='string'||!Number.isSafeInteger(Date.parse(note.updatedAt))||
+       note.updatedAt!==note.createdAt)return false;
+    try{
+      const value=JSON.parse(note.body);
+      const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+      return roster?Array.isArray(value.order)&&object(value.wallets):
+        object(value.sheets)&&(value.insight===null||Array.isArray(value.insight?.groups));
+    }catch{return false}
+  }
+  function migratePrivateNotes(){
+    const content=window.XianContent;
+    if(!content||!Array.isArray(state.noteCards))return;
+    const legacy=state.noteCards.filter(n=>isReceipt(n?.id)||isLegacyReading(n));
+    if(!legacy.length)return;
+    const revisions=()=>new Map(content.items().map(r=>[r.id,r.updatedAt]));
+    const current=revisions();
+    const rows=legacy.map(n=>({id:n.id,updatedAt:Date.parse(n.updatedAt),data:n}))
+      .filter(row=>row.updatedAt>(current.get(row.id)||0));
+    // Let the private store validate and save before removing any cached copy.
+    // A missing or rejected row must remain recoverable on the device.
+    try{if(rows.length)content.accept(rows,[])}catch{return}
+    const saved=revisions();
+    const migrated=new Set(legacy.filter(n=>saved.get(n.id)>=Date.parse(n.updatedAt)));
+    if(migrated.size)state.noteCards=state.noteCards.filter(n=>!migrated.has(n));
+  }
+  migratePrivateNotes();
+  const notes=()=>Array.isArray(state.noteCards)?state.noteCards.filter(n=>n&&!isReceipt(n.id)&&typeof n.id==='string'&&typeof n.body==='string'): [];
   const status=document.getElementById('saveState');
   function persist(changes){
     const old={};for(const k of Object.keys(changes))old[k]=state[k];
@@ -5605,9 +5803,12 @@ window.XianContent=(()=>{
     ids.splice(b,0,...ids.splice(a,1));XianContent.reorder(ids);render();
   });
   function confirmDelete(note){
-    confirmBox.replaceChildren(el('h2','Delete note?'),el('p','Delete “'+note.title+'”? It is also removed from your paired devices.'));
+    const localOnly=isPcReading(note.id);
+    confirmBox.replaceChildren(el('h2','Delete note?'),el('p','Delete “'+note.title+'”? '+(localOnly?'This copy exists only on this phone.':'It is also removed from your paired devices.')));
     const row=el('div','','note-actions'),cancel=button('Cancel','close',()=>confirmBox.close()),del=button('Delete note','trash',()=>{
-      if(persist({noteCards:notes().filter(n=>n.id!==note.id)})){window.XianPrivate?.deleted('notes',note.id);confirmBox.close();if(expanded===note.id)closeReader();else render();noteImages.discard(note,state).catch(()=>{})}
+      if(!persist({noteCards:notes().filter(n=>localOnly?n!==note:n.id!==note.id)}))return;
+      if(!localOnly)window.XianPrivate?.deleted('notes',note.id);
+      confirmBox.close();if(expanded===note.id)closeReader();else render();noteImages.discard(note,state).catch(()=>{});
     });del.classList.add('danger');row.append(cancel,del);confirmBox.append(row);confirmBox.showModal();cancel.focus();
   }
   function openSettings(){
@@ -5631,21 +5832,27 @@ window.XianContent=(()=>{
     if(!persist({noteDraft:null,noteCards:[note,...notes()]})){draft.value=previous;state.notesText=previous;return}
     startDraft();status.textContent='Note saved';render();
   });saveButton.classList.add('primary');document.getElementById('saveNotes').replaceWith(saveButton);actions.classList.add('note-actions');
-  window.addEventListener('xian-state-restored',()=>{clearTimeout(timer);closeReader();startDraft()});
+  window.addEventListener('xian-state-restored',()=>{migratePrivateNotes();clearTimeout(timer);closeReader();startDraft()});
   // Notes are the same on the PC and paired phones (private-sync.js). Latest edit wins per note;
   // when both sides changed one note, the other version comes back as a "conflict copy" note.
   // Screenshots stay on the device where they were pasted.
   const time=n=>Date.parse(n.updatedAt||n.createdAt)||0;
   window.XianPrivate?.register('notes',{
-    items:()=>XianContent.items().concat(notes().map(n=>({id:n.id,updatedAt:time(n),data:{title:n.title||'',body:n.body,html:n.html||'',createdAt:n.createdAt||''}}))),
+    items:()=>XianContent.items().concat(notes().filter(n=>!isPcReading(n.id)).map(n=>({id:n.id,updatedAt:time(n),data:{title:n.title||'',body:n.body,html:n.html||'',createdAt:n.createdAt||''}}))),
     busy:()=>!!editId||confirmBox.open,
     apply(upserts,removals){
+      if(upserts.every(r=>isReceipt(r.id))&&removals.every(isReceipt)){
+        XianContent.accept(upserts,removals);return;
+      }
       const byId=new Map(notes().map(n=>[n.id,n]));const replaced=[...removals,...upserts.map(u=>u.id)].map(id=>byId.get(id)).filter(Boolean);
+      // Edited or rejected copies stay local, outside the PC-owned ID space.
+      const localCopies=notes().filter(n=>isPcReading(n.id));
+      for(const note of localCopies)byId.delete(note.id);
       for(const id of removals)byId.delete(id);
-      for(const u of XianContent.accept(upserts,removals))byId.set(u.id,{...u.data,id:u.id,updatedAt:new Date(u.updatedAt).toISOString()});
+      for(const u of XianContent.accept(upserts,removals))if(!isPcReading(u.id))byId.set(u.id,{...u.data,id:u.id,updatedAt:new Date(u.updatedAt).toISOString()});
       const created=n=>Date.parse(n.createdAt)||time(n);
       applyingSync=true;
-      try{if(!persist({noteCards:[...byId.values()].sort((a,b)=>created(b)-created(a))}))return}finally{applyingSync=false}
+      try{if(!persist({noteCards:[...byId.values(),...localCopies].sort((a,b)=>created(b)-created(a))}))return}finally{applyingSync=false}
       for(const old of replaced)noteImages.discard(old,state).catch(()=>{});const open=expanded&&byId.get(expanded);
       if(expanded&&!open)closeReader();
       else{render();if(open&&dialog.open)showNote(open)}
@@ -6938,22 +7145,37 @@ window.XianChecklist = { mount() {
   apCard.dataset.editorRowTitle='Abyss Points';
   apAmount.id='homeAbyssBalance';apFill.id='homeAbyssMeter';apTrack.append(apFill);
   apWeek.id='homeAbyssWeek';apWeek.hidden=true;apWeek.append(apTitle,apTotals);
-  apCard.classList.add('app-home-action','home-abyss');apCard.tabIndex=0;
+  apCard.classList.add('home-abyss');
   apCard.append(title,apAmount,apTrack,apWeek);
-  apCard.setAttribute('role','button');apCard.setAttribute('aria-controls',apWeek.id);
-  apCard.setAttribute('aria-expanded','false');apCard.title='Weekly Abyss Points gain';
-  const toggleGain=e=>{
-   if(document.documentElement.classList.contains('dashboard-editing')||e.target.closest('[data-editor-ui],button,input,a'))return;
-   e.preventDefault();apWeek.hidden=!apWeek.hidden;
-   apCard.setAttribute('aria-expanded',String(!apWeek.hidden));
-  };
-  apCard.addEventListener('click',toggleGain);
-  apCard.addEventListener('keydown',e=>{if(e.target===apCard&&!e.repeat&&(e.key===' '||e.key==='Enter'))toggleGain(e)});
+ }
+ // Both Home cards control the same disclosure, even when reordered or one card is hidden.
+ const odyleCard=document.querySelector('#overview [data-layout-item="basic-energy"]');
+ const tick=odyleCard?.querySelector('.live-energy-line');
+ if(tick)tick.id='homeOdyleTick';
+ const controls=[tick?.id,apCard&&apWeek.id].filter(Boolean).join(' ');
+ const cards=[odyleCard,apCard].filter(Boolean);
+ function toggleHomeDetails(e){
+  if(document.documentElement.classList.contains('dashboard-editing')||document.querySelector('.mobile-home-editor')||
+     e.target.closest('[data-editor-ui],button,input,a,select,textarea,label,[contenteditable=true]'))return;
+  if(e.type==='keydown'&&(e.target!==e.currentTarget||e.repeat||(e.key!==' '&&e.key!=='Enter')))return;
+  e.preventDefault();
+  const expanded=apWeek.hidden;
+  apWeek.hidden=!expanded;
+  odyleCard?.classList.toggle('mobile-show-tick',expanded);
+  for(const card of cards)card.setAttribute('aria-expanded',String(expanded));
+ }
+ for(const card of cards){
+  card.classList.add('app-home-action');card.tabIndex=0;card.setAttribute('role','button');
+  card.title='Next Odyle Energy tick and weekly Abyss Points gain';
+  card.setAttribute('aria-controls',controls);card.setAttribute('aria-expanded','false');
+  card.addEventListener('click',toggleHomeDetails);
+  card.addEventListener('keydown',toggleHomeDetails);
  }
  let apLast;
+ window.XianChecklist.hasWeeklyAP=()=>ownDaily.abyssGain?.reset===nextWeeklyReset(Date.now())&&ownDaily.abyssGain.cap>0;
  function updateHomeAP(now){
   const entry=ownDaily.abyssGain;
-  const valid=entry?.reset===nextWeeklyReset(now)&&entry.cap>0;
+  const valid=window.XianChecklist.hasWeeklyAP();
   const balance=amount(lastBalances[930100003]?.count);
   const signature=balance+'|'+(valid?entry.count+'/'+entry.cap:'');
   if(apLast===signature)return;

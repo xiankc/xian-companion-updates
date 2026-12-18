@@ -140,8 +140,20 @@ html[data-mobile-app] body .app main #overview .quick-track-card.phone-ticket-ph
 html[data-mobile-app] body .app main #overview .quick-track-card.phone-ticket-photo::after{
  content:""!important;position:absolute!important;inset:0!important;grid-area:auto!important;pointer-events:none!important;
  width:auto!important;height:auto!important;transform:none!important;mask:none!important;z-index:0!important;
- background:var(--ticket-photo) var(--ticket-position)/var(--ticket-size) no-repeat!important;
+ background:var(--ticket-photo) var(--ticket-position)/var(--ticket-width) var(--ticket-height) no-repeat!important;
  filter:var(--ticket-filter)!important;opacity:var(--ticket-opacity)!important
+}
+/* Resize from the source image, preserving the visible centre even with an off-centre crop.
+   Animate only the zoom factor so a resize or edit never animates the crop itself. */
+@property --ticket-photo-zoom{syntax:"<number>";inherits:false;initial-value:1}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ html[data-mobile-app]:not(.dashboard-editing) body .app main #overview .quick-track-card.phone-ticket-photo::after{
+  --ticket-photo-zoom:1;
+  inset:calc((1 - var(--ticket-photo-zoom)) * 50%)!important;
+  background-size:calc(var(--ticket-width) * var(--ticket-photo-zoom)) calc(var(--ticket-height) * var(--ticket-photo-zoom))!important;
+  transition:--ticket-photo-zoom .3s ease-out!important
+ }
+ html[data-mobile-app]:not(.dashboard-editing) body .app main #overview .quick-track-card.phone-ticket-photo:hover::after{--ticket-photo-zoom:1.025}
 }
 html[data-mobile-app] body .app main #overview .quick-track-card.phone-ticket-photo::before{
  background:linear-gradient(90deg,rgba(8,10,14,.62),rgba(8,10,14,.27) 72%,rgba(8,10,14,.3))!important
@@ -224,8 +236,8 @@ html[data-mobile-app] body #pets :is(.at-filters details.pet-section,.at-table d
 #pets :is(.pet-section,[data-group])>summary>:is(span,small){
  margin-left:auto;text-align:right;font-size:12px;font-weight:500;line-height:1.35;color:var(--mobile-link);font-variant-numeric:tabular-nums
 }
-#pets :is(.pet-section,[data-group])>summary::after{content:'';flex:none;width:6px;height:6px;border:solid #aab0b6;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 3px 0}
-#pets :is(.pet-section,[data-group])[open]>summary::after{transform:rotate(225deg);margin-block:4px 0}
+#pets :is(.pet-section,[data-group])>summary::after{content:'';flex:none;width:6px;height:6px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin:0 4px 0 0}
+#pets :is(.pet-section,[data-group])[open]>summary::after{transform:translateY(-2px) rotate(45deg)}
 .pet-section>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:6px;padding:2px 0 12px}
 #pets .pet-section button{margin:0;width:100%;min-height:38px;justify-content:start}
 #pets .pet-section p{grid-column:1/-1}
