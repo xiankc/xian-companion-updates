@@ -741,7 +741,7 @@ window.XianArmory = (() => {
         const copy=node('div');copy.append(node('strong','arm-name',t.name),node('small','',t.desc));stone.append(img(t.icon),copy);tip.append(stone)}
       if(d.desc)group(tip,'Effect',[d.desc]);
       if(d.set){group(tip,d.set.name,d.set.items?.map(t=>({name:t.name,value:t.equipped?'Equipped':''})));group(tip,'Set effects',d.set.bonuses?.map(t=>t.degree+' pieces · '+t.descriptions.join(' · ')))}
-      const foot=node('footer');if(d.costumes?.length)foot.append(node('span','arm-skin','Skin · '+d.costumes.join(' · ')));
+      const foot=node('footer');if(d.costumes?.length)foot.append(node('span','arm-skin','Item skin · '+d.costumes.join(' · ')));
       if(d.equipLevel!=null)foot.append(node('span','','Requires level '+d.equipLevel));
       const sources=[d.classNames?.join(' / '),d.sources?.length?'Source · '+d.sources.join(' / '):null].filter(Boolean);
       if(sources.length)foot.append(node('small','',sources.join(' · ')));
@@ -1488,7 +1488,8 @@ window.XianArmory = (() => {
       function draw(){
         body.replaceChildren();
         const observed=sets[selected],source=observed||snapshot;
-        desc.textContent='Slot '+(selected+1)+' · '+(observed?'Saved profile · '+date(source.at):selected?'PvP preview · Suggested swaps':'Profile preview · Slot unverified');
+        desc.hidden=!!observed;
+        desc.textContent=observed?'':selected?'PvP preview · Suggested swaps':'Profile preview · Slot unverified';
         const choices={17:['Fighting Spirit Belt','Icon_Acc_Belt_C_021','Belt'],22:['Fierce Battle Amulet','Icon_Equip_EB_EmblemD_MI_abyssshop_L_u_003','Amulet'],23:['Devotion Rune','Icon_Acc_Rune_R_004','Rune 1'],24:['Devotion Rune','Icon_Acc_Rune_R_004','Rune 2']};
         const items=source.gear.map(x=>{
           const swap=choices[x.slotPos];
@@ -1618,12 +1619,25 @@ window.XianArmory = (() => {
     }
 
 
+    function skinSource(){return (liveAt===current.at?'NCSOFT profile':'Last known NCSOFT profile')+' · '+date(current.at)}
     function overview(){
       const layout=node('div','arm-overview');layout.dataset.layoutKey='character-overview';layout.dataset.defaultColumns='1';views.append(layout);
       const block=name=>section(name,layout);
       const gear=equipmentCopy(current).gear;
       equipmentPage(block('Equipment'));
-      const appearances=current.appearance.map(x=>({...x,summary:'Appearance · '+slot(x)}));if(current.companions.wingSkin?.name)appearances.push({...current.companions.wingSkin,summary:'Appearance · Wings'});grid(block('Appearance'),appearances);
+      const appearance=block('Appearance');
+      // The public skin list and the skins extractable from gear are different data.
+      if(current===seed){
+        appearance.append(node('p','arm-note','Waiting for the NCSOFT profile. Refresh to check for skins.'));
+      }else{
+        const skins=current.appearance.slice().sort((a,b)=>a.slotPos-b.slotPos).map(x=>({...x,summary:'Appearance · '+slot(x)}));
+        if(current.companions.wingSkin?.name)skins.push({...current.companions.wingSkin,summary:'Appearance · Wings'});
+        const note=node('p','arm-note');
+        const source=node('span','arm-skin-source',skinSource());
+        note.append(source,skins.length?' · Profile skins may differ from your visible outfit.':' · No skins reported.');
+        appearance.append(note);
+        if(skins.length)grid(appearance,skins);
+      }
       const attrs=block('Attributes'),basic=current.stats.filter(x=>x.type!=='ItemLevel');
       for(const [label,rows] of [['Attributes',basic.slice(0,6)],['Divine stats',basic.slice(6)]]){
         if(label==='Divine stats')attrs.append(node('h3','',label));const g=node('div',label==='Divine stats'?'arm-stat-grid arm-divine':'arm-stat-grid');
@@ -2555,9 +2569,12 @@ window.XianArmory = (() => {
       if(force && Date.now()-lastManual<5000){if(current)status.textContent='Last check · '+date(current.at);return lastSuccess>=lastManual;}
       busy=true;attempt=Date.now();if(force)lastManual=attempt;refresh.disabled=true;if(force)status.textContent='Refreshing profile…';
       try{const fresh=await json(live('profile',force?'refresh=1':''));if(selection!==characterChange)return;if(!valid(fresh))throw Error();
-        const unchanged=same(fresh,current)&&!force;
+        const unchanged=current!==seed&&same(fresh,current)&&!force;
         liveAt=fresh.at;rememberEquipment(fresh,who);store('profile',fresh);record(fresh);statusText='NCSOFT profile';
-        if(unchanged)status.textContent=statusText+' · '+date(fresh.at);
+        if(unchanged){
+          current.at=fresh.at;status.textContent=statusText+' · '+date(fresh.at);
+          const source=views.querySelector('.arm-skin-source');if(source)source.textContent=skinSource();
+        }
         else{current=fresh;detailCache.clear();inflight.clear();redraw()}
         lastSuccess=Date.now();return true;
       }catch{if(selection!==characterChange)return;statusText='Offline · saved profile';if(current)hero();else if(who)showLocalAlt(false);return false}

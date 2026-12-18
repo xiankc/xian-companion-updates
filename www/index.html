@@ -5306,6 +5306,31 @@ window.XianContent=(()=>{
   }
   return out;
  }
+ // These are cumulative weekly counters. Use the same rule for PC snapshots,
+ // public checklist readings and individual alt observations.
+ const weeklyCaps={buyOdyle:4,buyOdyleServer:16,morphOdyle:4,morphOdyleServer:16,commands:12,
+  abyssCommands:5,abyssCommandsVeteran:5,abyssCommandsElite:5,abyssCommandsSpecial:5};
+ const isTrackedWeekly=key=>typeof key==='string'&&Object.hasOwn(weeklyCaps,key);
+ function preferWeekly(key,old,v,now=Date.now()){
+  if(!isTrackedWeekly(key))return false;
+  const week=604800000;
+  // The Unix epoch was a Thursday. Week boundaries fall on Wednesday at 07:00 UTC.
+  const valid=x=>x&&Number.isSafeInteger(x.count)&&x.count>=0&&x.count<=weeklyCaps[key]&&
+   Number.isSafeInteger(x.reset)&&x.reset%week===6*86400000+7*3600000&&x.reset>now&&x.reset<=now+week&&
+   Number.isSafeInteger(x.at)&&x.at>=x.reset-week&&x.at<x.reset&&x.at<=now+300000;
+  return !!valid(v)&&(!valid(old)||v.count>old.count||v.count===old.count&&v.at>old.at);
+ }
+ function weeklyReadings(...lists){
+  const best=new Map(),now=Date.now();
+  for(const list of lists){
+   if(!Array.isArray(list))continue;
+   for(const v of list){
+    const key=v?.key;
+    if(preferWeekly(key,best.get(key),v,now))best.set(key,{key,count:v.count,at:v.at,reset:v.reset});
+   }
+  }
+  return best.size?[...best.values()]:undefined;
+ }
  function keepReadings(next,old){
   if(!old||old.epoch!==next.epoch)return next;
   for(const [name,wallet] of Object.entries(next.wallets)){
@@ -5314,6 +5339,7 @@ window.XianContent=(()=>{
    }
   }
   if(old.abyssGain&&(!next.abyssGain||old.abyssGain.at>next.abyssGain.at))next.abyssGain=old.abyssGain;
+  next.weeklyTasks=weeklyReadings(next.weeklyTasks,old.weeklyTasks);
   const bag=old.odyle;
   if(bag&&(!next.odyle||bag.at>next.odyle.at||bag.complete&&!next.odyle.complete))next.odyle=bag;
   if(old.pets&&(!next.pets||old.pets.at>next.pets.at))next.pets=old.pets;
@@ -5338,7 +5364,7 @@ window.XianContent=(()=>{
   const a=value.abyssGain;
   const abyssGain=a&&[a.count,a.cap,a.reset,a.at].every(Number.isSafeInteger)&&a.count>=0&&a.cap>0&&a.count<=a.cap&&a.cap<=100000000&&a.at>0&&a.at<a.reset&&a.at>=a.reset-604800000
     ?{key:'abyssGain',count:a.count,cap:a.cap,at:a.at,reset:a.reset,directAp:a.directAp===true}:undefined;
-  return {order,wallets,pets,odyle,epoch,abyssGain};
+  return {order,wallets,pets,odyle,epoch,abyssGain,weeklyTasks:weeklyReadings(value.weeklyTasks)};
  }
  function decode(item){
   try{
@@ -5440,6 +5466,7 @@ window.XianContent=(()=>{
  });
  return {
   receiptId,seenChanges,markChanges,newsStatus,markNews,
+  isTrackedWeekly,preferWeekly,
   calculator,publishStorage,changeCalculator,
   gameReadings:()=>read(gameId),
   insight:k=>read('xian_genus_'+k),
@@ -5880,6 +5907,10 @@ window.XianRoster = (() => {
  const format=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
  const profiles=new Map(), requests=new Map(), attempts=new Map();
  let members=read('members',{}), mainPlace=read('location',null);
+ // Validate cached counters independently for each character before the first render.
+ for(const member of Object.values(members))for(const [id,v] of Object.entries(member?.values||{})){
+  if(window.XianContent?.isTrackedWeekly?.(id)&&!window.XianContent.preferWeekly(id,null,v))delete member.values[id];
+ }
  function names(){
   const known=new Set([...initial,...Object.keys(members)]);known.delete(main);
   const order=window.XianContent?.profile()?.order||[];
@@ -5943,6 +5974,10 @@ window.XianRoster = (() => {
     if(!incoming||incoming.name!==name||name===main||['__proto__','constructor','prototype'].includes(name))continue;
     const prev=members[name],values={...prev?.values};
     for(const [k,v] of Object.entries(incoming.values||{})){
+     if(window.XianContent?.isTrackedWeekly?.(k)){
+      if(window.XianContent.preferWeekly(k,values[k],v))values[k]={count:v.count,at:v.at,reset:v.reset};
+      continue;
+     }
      if(Number.isSafeInteger(v?.at)&&v.at>0&&Number.isSafeInteger(v.count)&&v.count>=0&&!(values[k]?.at>v.at))values[k]=v;
     }
     const newer=!prev||incoming.seenAt>=prev.seenAt;
@@ -6653,6 +6688,11 @@ window.XianSupply = (() => {
 // Mounted inside the Checklist so the main view and the comparison use the same readings and reset boundaries.
 window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows,icon,refresh,requestSnapshot,duration}) {
  const R=window.XianRoster,{el,button}=R,main=R.main;
+ function preferShared(id,best,v,reset){
+  if(!v||reset!=null&&v.reset!==reset)return false;
+  if(window.XianContent.isTrackedWeekly(id))return window.XianContent.preferWeekly(id,best,v);
+  return !best||reset!=null&&best.reset!==reset||best.at<v.at;
+ }
  const prefs=R.read('checklist-settings',{});let rosterRevision=0,hiddenNames=new Set(prefs.characters||[]),hiddenRows=new Set(prefs.rows||[]),view=main, signature='';
  let mode=['show','hide','group'].includes(prefs.completed)?prefs.completed:box.checked?'hide':'show';
  const tabs=el('nav',null,'rr-tabs'),comparison=el('div',null,'rr-comparison'),controls=el('div',null,'rr-controls'),segments=el('div',null,'rr-segments');
@@ -6763,7 +6803,12 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
   }
   function current(v,r){return !v || r.period && v.reset!==(r.period==='daily'?dReset:wReset)?null:v}
   function shared(r){
-   let best=null;for(const name of R.names()){const v=current(reading(name,r),r);if(v&&(!best||v.at>best.at))best=v}return best;
+   let best=null;
+   for(const name of R.names()){
+    const v=current(reading(name,r),r);
+    if(preferShared(r.id,best,v))best=v;
+   }
+   return best;
   }
   function cell(v,r){
    const td=el('td');if(!v){
@@ -6819,7 +6864,10 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
  function sharedTasks(records,dr,wr){
   const tasks={...records};
   for(const r of rows.filter(r=>r.shared&&r.period)){const reset=r.period==='daily'?dr:wr;
-   for(const name of R.names()){const v=R.member(name)?.values?.[r.id];if(v&&v.reset===reset&&(!tasks[r.id]||tasks[r.id].reset!==reset||tasks[r.id].at<v.at))tasks[r.id]=v}
+   for(const name of R.names()){
+    const v=R.member(name)?.values?.[r.id];
+    if(preferShared(r.id,tasks[r.id],v,reset))tasks[r.id]=v;
+   }
   }return tasks;
  }
  // The desktop menu also navigates with history.pushState, which does not fire hashchange.
@@ -6976,22 +7024,41 @@ window.XianChecklist = { mount() {
  }
  const num=n=>Number.isSafeInteger(n)&&n>=0;
  const isMorph=key=>key==="morphOdyle"||key==="morphOdyleServer";
+ const {isTrackedWeekly,preferWeekly}=window.XianContent;
+ let weeklyEpoch=window.XianContent.profile()?.epoch||'';
  function acceptDaily(entry){
   if(!entry||!periods.has(entry.key)||!num(entry.count)||!num(entry.at))return false;
   const now=Date.now(),weekly=periods.get(entry.key)==='weekly';
   const reset=weekly?nextWeeklyReset(now):nextDailyReset(now);
+  if(isTrackedWeekly(entry.key)){
+   const {key,count,at}=entry;
+   if(entry.reset!==reset||!preferWeekly(key,ownDaily[key],entry,now))return false;
+   ownDaily[key]={key,count,at,reset,epoch:weeklyEpoch,...(isMorph(key)?{morphChecked:true}:{})};
+   return true;
+  }
   if(entry.reset!==reset||entry.at>=reset||entry.at<reset-(weekly?7:1)*86400000||entry.at>now+2000||
      (ownDaily[entry.key]?.at??0)>entry.at)return false;
   if(entry.key==='abyssGain'&&(!num(entry.cap)||!entry.cap||entry.count>entry.cap))return false;
   const old=ownDaily[entry.key];
   const directAp=entry.key==='abyssGain'&&entry.directAp===true;
   if(old?.directAp&&old.reset===reset&&!directAp)return false;
-  if(isMorph(entry.key)&&old?.reset===reset&&old.count>entry.count)return false;
   if(old?.at===entry.at&&old.count===entry.count&&old.cap===entry.cap&&!!old.directAp===directAp && JSON.stringify(old.lines)===JSON.stringify(entry.lines))return false;
-  ownDaily[entry.key]={key:entry.key,count:entry.count,at:entry.at,reset:entry.reset,cap:entry.cap,directAp,lines:entry.lines,...(isMorph(entry.key)?{morphChecked:true}:{})};return true;
+  ownDaily[entry.key]={key:entry.key,count:entry.count,at:entry.at,reset:entry.reset,cap:entry.cap,directAp,lines:entry.lines};return true;
+ }
+ function receiveProfileTasks(profile){
+  const epoch=profile?.epoch||'';
+  let changed=false;
+  if(epoch!==weeklyEpoch){
+   weeklyEpoch=epoch;
+   for(const key of Object.keys(ownDaily))if(isTrackedWeekly(key)){delete ownDaily[key];changed=true}
+  }
+  for(const entry of profile?.weeklyTasks||[])if(acceptDaily(entry))changed=true;
+  if(acceptDaily(profile?.abyssGain))changed=true;
+  if(changed)try{localStorage.setItem(cacheKey,JSON.stringify(ownDaily))}catch{}
  }
  try{
   for(const saved of Object.values(JSON.parse(localStorage.getItem(cacheKey)||'{}'))){
+   if(isTrackedWeekly(saved?.key)&&saved.epoch!=null&&saved.epoch!==weeklyEpoch)continue;
    if(isMorph(saved?.key)&&saved.count===0&&!saved.morphChecked)continue;
    acceptDaily(saved);
   }
@@ -7056,7 +7123,7 @@ window.XianChecklist = { mount() {
   if(inv&&num(inv.cubeKeys)&&num(invAt)&&invAt>Math.max(lastCube?.at??0,lastCube?.uncertainAt??0)){rememberCube(inv.cubeKeys,inv.largeKeys,inv.partial,invAt);changed=true}
   let tasks=false;
   for(const t of Array.isArray(snapshot.checklistTasks)?snapshot.checklistTasks:[])
-   if(!(ownDaily[t?.key]?.at>=t?.at)&&acceptDaily(t))tasks=true;
+   if((isTrackedWeekly(t?.key)||!(ownDaily[t?.key]?.at>=t?.at))&&acceptDaily(t))tasks=true;
   if(tasks)try{localStorage.setItem(cacheKey,JSON.stringify(ownDaily))}catch{}
   if(changed||tasks){last='';refresh()}
  };
@@ -7212,7 +7279,7 @@ window.XianChecklist = { mount() {
  if(energyGrid)energyGrid.after(walletStrip);else $('overviewQuickTrackers')?.before(walletStrip);
  function fromPC(){
   const profile=window.XianContent?.profile(),account=profile?.wallets.XIAN;
-  if(acceptDaily(profile?.abyssGain))try{localStorage.setItem(cacheKey,JSON.stringify(ownDaily))}catch{}
+  receiveProfileTasks(profile);
   showWallet(account?{homeWallet:account}:null);
   last='';refresh();
  }
@@ -7227,7 +7294,7 @@ window.XianChecklist = { mount() {
   }
  }
  const initial=window.XianContent?.profile();
- acceptDaily(initial?.abyssGain);
+ receiveProfileTasks(initial);
  showWallet({homeWallet:initial?.wallets.XIAN});
  updateHomeAP(Date.now());
 

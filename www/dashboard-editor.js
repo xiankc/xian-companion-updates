@@ -227,6 +227,7 @@ const changeLogTopics=[
   ['Planner 1','Compare the plan with your latest game preset. Green shows gains and red shows losses. Missing Bakarma prices are listed separately.','character','Pantheon']]],
  ['Stats and equipment','Characters',[
   ['Upgrade priority','Red marks the roll to replace. Each item lists its own missing targets. Review explains missing data and Keep for now shows strong rolls.','character','Upgrades','rolls'],
+  ['Equipment and appearance','Saved sets show just the PvE and PvP tabs. Appearance identifies the NCSOFT skin list and when it was checked.','character','Overview'],
   ['Character menu','After scrolling, switch tabs to see the new section from the top, just below the menu. This also works in Pets and Checklist. Use Edit layout to reorder Character tabs.','character','Overview'],
   ['Skill levels','Learned skills keep their full icon brightness on Overview and Skills. Each level lines up with its bar and arrow.','character','Skills'],
   ['Sub Stats','Expand a group like Combat to see its stats together. The filter keeps your groups open or closed.','character','Stats','substats'],
@@ -237,6 +238,7 @@ const changeLogTopics=[
   ['Sync now','PC link checks Season Points, weekly Abyss Points and Genus Insight. A refresh also recovers readings missed by earlier versions.','settings'],
   ['Ticket photos','Home ticket photos stay still when you hover. Only the border and shading change. Your crop and zoom settings are preserved.','overview'],
   ['Abyss and Season Points','Open Odyle Energy or Abyss Points to see both the recovery timer and weekly progress. Close either card to hide both details.','overview'],
+  ['Weekly purchases','Odyle purchases, morphs and Commands keep their confirmed progress until the weekly reset. Personal and server limits stay separate.','checklist'],
   ['Daily Kinah','Check your bound Kinah earned today and your weekly Abyss Points limit.','checklist'],
   ...changeLogPhone?[]:[['Card backgrounds','Hover over a Home card to zoom from the center. Your chosen crop and position stay in place.','overview']]]],
  ['News and guides','Season 2',[
@@ -253,7 +255,7 @@ const xcArticles=changeLogTopics.flatMap(([, ,items])=>items);
 const xcKey=entry=>JSON.stringify(entry);
 const xcPending=new Set();
 function xcLoadRead(){
- const recent=new Set(['News read status','Sync now','Abyss and Season Points','Pet filters','Ticket photos','Upgrade priority','Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
+ const recent=new Set(['Weekly purchases','Equipment and appearance','News read status','Sync now','Abyss and Season Points','Pet filters','Ticket photos','Upgrade priority','Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
  try{
   const read=JSON.parse(localStorage.getItem(xcReadKey));
   if(Array.isArray(read)){
