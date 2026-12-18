@@ -218,7 +218,7 @@ const changeLogTopics=[
   ['Roll, Best and MAX','Tap Best for the ranges by grade. A full board (9/9) can still have room for improvement. MAX marks the best known roll for that effect and slot.','character','Genus Insight'],
   ['Effects and crystals','Compact square presets stay with the wheel when you scroll long effect lists on desktop. Crystal icons and counts now share one row. Hover over a crystal for its name and source. Manual entries are available for missing counts and locks.','character','Genus Insight']]],
  ['Pets','Collection',[
-  ['Pet filters','Use the fixed tabs and filters to browse your collection. Filter options and counts are more compact. Reset has a rounded highlight.','pets'],
+  ['Pet filters','The tabs no longer cover the reading status or Open the map on Android. Tabs and filters stay in view while scrolling. Filter options and counts are more compact. Reset has a rounded highlight.','pets'],
   ['Level-up alerts','Open Pets after leveling up to see the pets that gained levels since your last visit.','pets'],
   ['All Owned Effects','Review the twelve bonuses from learned pets, grouped by stat. The colors match the genus filters. Farming filters do not affect these totals.','pets',null,'owned']]],
  ['Pantheon','Characters',[

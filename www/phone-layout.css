@@ -222,6 +222,8 @@ html[data-mobile-app] body #guides .gd-filter-btn.active::after{background:color
 
 /* Pets: compact disclosure rows keep the collection and search close to the top. */
 html[data-mobile-app] #pets .at-header{margin-bottom:14px;gap:12px}
+/* body::before already covers the status bar. The desktop spacer would cover the map button before the tabs stick. */
+html[data-mobile-app] #pets .gi-pet-actions::before{content:none}
 html[data-mobile-app] #pets .at-header-actions{width:100%;gap:6px}
 html[data-mobile-app] #pets .at-status{margin-right:auto;white-space:normal;flex:1;min-width:100px;border:0;padding:0;background:none;color:var(--muted)}
 html[data-mobile-app] #pets .at-status.has-reading::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#48d5a5;margin-right:6px;vertical-align:2px}
