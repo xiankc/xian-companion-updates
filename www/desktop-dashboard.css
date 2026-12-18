@@ -1463,8 +1463,9 @@ html[data-dashboard-theme=questlog] .at-layer-list [data-layer]:checked::after{c
 .st-point:focus-visible{outline:1px solid #78daf9;outline-offset:3px;border-radius:8px}
 .st-source{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-block:10px}
 .st-source .arm-note{margin:0;flex:1 1 200px}
-.st-readout{
- min-width:0;box-sizing:border-box;container-type:inline-size;border-radius:14px;overflow:hidden;
+.st-readout{container-type:inline-size}
+.st-readout,.gi-readout{
+ min-width:0;box-sizing:border-box;border-radius:14px;overflow:hidden;
  background:#ffffff03;border:1px solid #ffffff20;font-variant-numeric:tabular-nums
 }
 .st-readout .st-grid{margin:0;padding:7px;gap:2px 10px}
@@ -1666,8 +1667,23 @@ html body #pets.at-page .at-filters{
 .gi-context .gi-rail{align-items:stretch}
 .gi-context .gi-crystal{padding:5px 10px!important;min-height:36px}
 .gi-context .gi-crystal b{font-variant-numeric:tabular-nums;color:#e3edf8!important;white-space:nowrap}
-.gi-host .gi-detail{border-left:1px solid #ffffff17;padding-left:clamp(16px,2cqw,30px);box-sizing:border-box}
-.gi-detail>.gi-tabs{margin:0 0 16px}
+.gi-detail>.gi-tabs{margin:0 0 13px}
+.gi-readout{padding:7px}
+.gi-readout .gi-heading{
+ margin:-7px -7px 0;padding:13px 16px;background:#ffffff09;line-height:1.35
+}
+.gi-readout .gi-heading span{font-size:13px;font-weight:600;white-space:nowrap}
+.gi-layout .gi-readout progress{width:calc(100% + 14px);margin-inline:-7px;border-radius:0;height:3px}
+.gi-readout .gi-columns{margin-top:0}
+.gi-readout .gi-line{border:0;border-radius:7px}
+.gi-readout .gi-line:nth-child(even of .gi-line){background:#ffffff06}
+.gi-host .gi-readout .gi-slot{min-height:40px}
+.gi-readout .gi-incomplete,.gi-readout>p{padding:6px 9px;margin:0}
+.gi-host .gi-readout .gi-line:not(.gi-slot){padding:11px 10px}
+.gi-host .gi-readout .gi-line:is(:focus-within,.gi-lit){background:#318bd525}
+@media(hover:hover){
+ .gi-host .gi-readout .gi-line:hover{background:#318bd525}
+}
 .gi-detail .gi-incomplete{display:block;color:#dbb975;margin:0 0 12px;line-height:1.5}
 .gi-host .gi-detail{--gi-roll:64px;--gi-best:86px;--gi-edge:12px}
 .gi-host .gi-columns,.gi-host .gi-detail .gi-slot{
@@ -1681,8 +1697,9 @@ html body #pets.at-page .at-filters{
 #character .gi-limit:after{width:6px;height:6px;border-color:#94acc2}
 #character .gi-host button:hover,#character .gi-host button:hover *{text-decoration:none!important}
 #character .gi-detail button.gi-limit:is(:hover,:focus-visible) span{color:#8ed2ff!important}
-.gi-host .gi-line:not(.gi-slot){padding:10px var(--gi-edge) 10px 4px;line-height:1.35}
-.gi-detail .gi-ranges{margin:5px 0 10px}
+.gi-host .gi-line:not(.gi-slot){line-height:1.35}
+.gi-readout .gi-slot:has(.gi-limit){cursor:pointer;scroll-margin-block:100px 76px}
+.gi-detail .gi-ranges{margin:5px 0 10px;cursor:default}
 @media(min-height:640px){
  .gi-context{position:sticky;top:82px;align-self:start}
  .gi-context .gi-dial{max-width:calc(100dvh - 248px)}
@@ -1703,7 +1720,6 @@ html body #pets.at-page .at-filters{
 @container(max-width:750px){
  .gi-host .gi-layout{grid-template-columns:minmax(0,1fr);gap:18px}
  .gi-layout .gi-context{position:static}
- .gi-host .gi-detail{border:none;padding-left:0}
  .gi-context .gi-top{margin-bottom:10px}
  .gi-host .gi-context .gi-dial{width:min(100%,254px);min-width:0;max-width:none}
  .gi-host .gi-columns,.gi-host .gi-detail .gi-slot{grid-template-columns:17px minmax(0,1fr) var(--gi-roll) var(--gi-best);column-gap:4px;padding-inline-start:0}

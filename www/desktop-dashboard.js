@@ -1266,9 +1266,9 @@ window.XianArmory = (() => {
       }
 
       const top=node('div','gi-top'),presets=node('div','xp-tabs gi-tabs'),counters=node('div','gi-counters');
-      const layout=node('div','gi-layout'),rail=node('div','gi-rail'),dial=node('div','gi-dial'),detail=node('div','gi-detail');
+      const layout=node('div','gi-layout'),rail=node('div','gi-rail'),dial=node('div','gi-dial'),panel=node('div','gi-detail');
       const context=node('div','gi-context'),board=node('div','gi-board');
-      top.append(presets,counters);board.append(rail,dial);context.append(top,board);layout.append(context,detail);
+      top.append(presets,counters);board.append(rail,dial);context.append(top,board);layout.append(context,panel);
       const source=node('div','st-source'),stamp=node('small','arm-note');
       source.append(stamp);host.append(layout,source);
       let game;
@@ -1296,7 +1296,8 @@ window.XianArmory = (() => {
           b.setAttribute('aria-pressed',String(i===selected));group.append(b);
         });
       }
-      const modes=node('div','xp-tabs gi-tabs');
+      const modes=node('div','xp-tabs gi-tabs'),detail=node('div','gi-readout');
+      panel.append(modes,detail);
       function crystal(k){
         const title=k===5?'Universal':names[k];
         // Login counters are currency. Unused crystal items in Storage are separate.
@@ -1341,7 +1342,7 @@ window.XianArmory = (() => {
           b.setAttribute('aria-label',b.title);dial.append(b);
         });
         selectTab(modes,['Insight Info','All Applied Effects'],+allApplied,i=>allApplied=!!i);
-        detail.replaceChildren(modes);
+        detail.replaceChildren();
         if(allApplied){
           const sums=new Map();
           for(let j=0;j<names.length;j++)for(const row of lines(j))if(row){
@@ -1362,6 +1363,7 @@ window.XianArmory = (() => {
         const columns=node('div','gi-columns');
         columns.append(node('span','','Analysis effect'),node('span','','Roll'),node('span','','Best'));
         detail.append(heading,bar,columns);
+        let openRange=null;
         list.forEach((row,i)=>{
           const line=node('div','gi-line'),slot=node('span','gi-lock',String(i+1)),name=button(row?.stat||'—',null);
           slot.setAttribute('aria-label','Slot '+(i+1));
@@ -1373,13 +1375,11 @@ window.XianArmory = (() => {
           if(roll){
             const label=roll.max?'MAX':roll.best+suffix;
             const ranges=node('div','gi-ranges');
-            ranges.hidden=true;
             const currentRange=roll.ranges[row.grade];
             const action='Best '+row.stat+' · '+roll.best+suffix;
             best.title=action+(currentRange?' · '+grades[row.grade]+' '+currentRange[0]+suffix+' – '+currentRange[1]+suffix:'');
             best.className='gi-limit';
-            best.setAttribute('aria-label',best.title+' · Show roll ranges');
-            best.setAttribute('aria-expanded','false');
+            best.setAttribute('aria-label',best.title+' · Roll ranges');
             best.append(node('span','',label));
             if(roll.max)line.classList.add('gi-max');
             for(const [j,pair] of roll.ranges.entries()){
@@ -1389,9 +1389,22 @@ window.XianArmory = (() => {
               part.append(tier,node('b','',pair[0]+suffix+' – '+pair[1]+suffix));
               ranges.append(part);
             }
-            best.onclick=()=>{ranges.hidden=!ranges.hidden;best.setAttribute('aria-expanded',String(!ranges.hidden))};
-            name.onclick=()=>best.click();name.disabled=false;name.title=best.title;
-            orb.disabled=false;orb.onclick=()=>{best.click();best.focus({preventScroll:true});best.scrollIntoView({block:'nearest'})};
+            const setExpanded=open=>{
+              ranges.hidden=!open;
+              for(const control of [best,name,orb])control.setAttribute('aria-expanded',String(open));
+            };
+            setExpanded(false);
+            const toggleRange=()=>{
+              if(openRange&&openRange!==setExpanded)openRange(false);
+              setExpanded(ranges.hidden);
+              openRange=ranges.hidden?null:setExpanded;
+            };
+            line.onclick=e=>{if(!ranges.contains(e.target))toggleRange()};
+            name.disabled=false;name.title=best.title;
+            orb.disabled=false;orb.onclick=()=>{
+              toggleRange();
+              if(!ranges.hidden){best.focus({preventScroll:true});line.scrollIntoView({block:'nearest'})}
+            };
             orb.title+=' · '+action;
             orb.setAttribute('aria-label',orb.title);
             line.append(slot,name,node('b','',row.value+suffix),best,ranges);

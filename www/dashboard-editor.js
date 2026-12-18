@@ -215,8 +215,8 @@ const changeLogPhone=document.documentElement.hasAttribute('data-mobile-app');
 const changeLogTopics=[
  ['Genus Insight','Characters',[
   ['Game reading','Start the Windows Companion before signing in to AION 2. Open any of the five account presets on Windows or a paired phone. Check the reading time after a reroll.','character','Genus Insight'],
-  ['Roll, Best and MAX','Tap Best for the ranges by grade. A full board (9/9) can still have room for improvement. MAX marks the best known roll for that effect and slot.','character','Genus Insight'],
-  ['Effects and crystals','Compact square presets stay with the wheel when you scroll long effect lists on desktop. Crystal icons and counts now share one row. Hover over a crystal for its name and source. Genus Insight and Stats use automatic readings. A dash means no value has been received.','character','Genus Insight']]],
+  ['Roll, Best and MAX','Select a wheel number or a stat to see its ranges by grade. Selecting another closes the previous one. A full board (9/9) can still have room for improvement. MAX marks the best known roll for that effect and slot.','character','Genus Insight'],
+  ['Effects and crystals','Insight Info and All Applied Effects now group your stats in a rounded panel below the wheel. Genus Insight and Stats use automatic readings. A dash means no value has been received.','character','Genus Insight']]],
  ['Pets','Collection',[
   ['Pet filters','The tabs no longer cover the reading status or Open the map on Android. Tabs and filters stay in view while scrolling. Filter options and counts are more compact. Reset has a rounded highlight.','pets'],
   ['Level-up alerts','Open Pets after leveling up to see the pets that gained levels since your last visit.','pets'],
