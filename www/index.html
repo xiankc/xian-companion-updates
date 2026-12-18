@@ -6697,7 +6697,7 @@ window.XianRoster.checklist = function({page,head,resources,bar,content,box,rows
    pending=null;feedbackUntil=Date.now()+3000;tick();
   },Math.max(0,350-(performance.now()-pending.start)));
  }
- function select(name){view=name;check();if(tabBar.getBoundingClientRect().top<=24)tabBar.scrollIntoView({block:'start'})}
+ function select(name){window.XianMobile?.startTab(tabBar);view=name;check()}
  function openMain(){select(main)}
  const modeButtons={};segments.append(el('small','Completed'));
  for(const id of ['show','hide','group']){const b=button(id[0].toUpperCase()+id.slice(1),()=>{mode=id;update()});modeButtons[id]=b;segments.append(b)}

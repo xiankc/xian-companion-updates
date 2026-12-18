@@ -216,7 +216,7 @@ const changeLogTopics=[
  ['Genus Insight','Characters',[
   ['Game reading','Start the Windows Companion before signing in to AION 2. Open any of the five account presets on Windows or a paired phone. Check the reading time after a reroll.','character','Genus Insight'],
   ['Roll, Best and MAX','Tap Best for the ranges by grade. A full board (9/9) can still have room for improvement. MAX marks the best known roll for that effect and slot.','character','Genus Insight'],
-  ['Effects and crystals','Compact square presets stay with the wheel when you scroll long effect lists on desktop. Crystal icons and counts now share one row. Hover over a crystal for its name and source. Manual entries are available for missing counts and locks.','character','Genus Insight']]],
+  ['Effects and crystals','Compact square presets stay with the wheel when you scroll long effect lists on desktop. Crystal icons and counts now share one row. Hover over a crystal for its name and source. Genus Insight and Stats use automatic readings. A dash means no value has been received.','character','Genus Insight']]],
  ['Pets','Collection',[
   ['Pet filters','The tabs no longer cover the reading status or Open the map on Android. Tabs and filters stay in view while scrolling. Filter options and counts are more compact. Reset has a rounded highlight.','pets'],
   ['Level-up alerts','Open Pets after leveling up to see the pets that gained levels since your last visit.','pets'],
@@ -227,7 +227,7 @@ const changeLogTopics=[
   ['Planner 1','Compare the plan with your latest game preset. Green shows gains and red shows losses. Missing Bakarma prices are listed separately.','character','Pantheon']]],
  ['Stats and equipment','Characters',[
   ['Upgrade priority','Red marks the roll to replace. Each item lists its own missing targets. Review explains missing data and Keep for now shows strong rolls.','character','Upgrades','rolls'],
-  ['Character menu','Use Edit layout to reorder the tabs. Stats has a bar chart and Genus Insight uses the Pets paw.','character','Overview'],
+  ['Character menu','After scrolling, switch tabs to see the new section from the top, just below the menu. This also works in Pets and Checklist. Use Edit layout to reorder Character tabs.','character','Overview'],
   ['Skill levels','Learned skills keep their full icon brightness on Overview and Skills. Each level lines up with its bar and arrow.','character','Skills'],
   ['Sub Stats','Expand a group like Combat to see its stats together. The filter keeps your groups open or closed.','character','Stats','substats'],
   ['Stats wheel','White inner icons stay sharp when highlighted. Main values are grouped in a rounded panel. Windows and your paired phone use the same recorded character data.','character','Stats'],

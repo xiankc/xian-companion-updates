@@ -378,7 +378,25 @@ async function testNewsAlert(){
  const sent=await notifyNews(1,'[Test] New patch notes',5000).catch(()=>false);
  showDialog('Test news alert','The red dots now show 3 unread for 20 seconds.'+(sent?'\n\nA test notification arrives in about 5 seconds; close the app to see it in the notification bar.':native?'\n\nAllow notifications for XIAN Companion to get the test notification.':''));
 }
-window.XianMobile={checkForUpdate,testNotification,openSheet,closeSheet,go,swipeToClose,openMenuEditor,ensureNotifications};
+// Measure the menu in its normal position before replacing the current tab.
+// If the header is still on screen, show it in full.
+function startTab(bar){
+ const style=getComputedStyle(bar),inset=parseFloat(style.top);
+ if(style.position!=='sticky'||!Number.isFinite(inset)||!bar.offsetHeight)return false;
+ const showHeader=()=>window.scrollTo({top:0,behavior:'instant'});
+ if(bar.getBoundingClientRect().top>inset+1){showHeader();return false}
+ const previous=bar.style.top;
+ bar.style.top='auto';
+ const delta=bar.getBoundingClientRect().top-inset;
+ bar.style.top=previous;
+ window.scrollBy({top:delta,behavior:'instant'});
+ // Short lists can leave too little scroll range to keep the menu pinned.
+ requestAnimationFrame(()=>{
+  if(bar.isConnected&&bar.offsetHeight&&bar.getBoundingClientRect().top>inset+1)showHeader();
+ });
+ return true;
+}
+window.XianMobile={checkForUpdate,testNotification,openSheet,closeSheet,go,swipeToClose,openMenuEditor,ensureNotifications,startTab};
 
 // Android back button: close the sheet or dialog first, then go back through pages.
 plugins.App?.addListener?.('backButton',({canGoBack})=>{

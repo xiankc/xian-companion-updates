@@ -556,8 +556,13 @@ window.XianArmory = (() => {
       else update(true);
     });
     const nav=node('nav','arm-tablist');nav.setAttribute('aria-label','Character');
+    // Reset only on navigation. Profile refreshes and in-tab changes still call show directly.
+    function showFromNav(name){
+      views.classList.toggle('arm-pinned-view',!!window.XianMobile?.startTab(bar));
+      show(name);
+    }
     const controls=tabs.map(name=>{
-      const b=button('',()=>show(name)),icon=node('span','arm-tab-icon');
+      const b=button('',()=>showFromNav(name)),icon=node('span','arm-tab-icon');
       b.dataset.armTab=name;icon.style.maskImage='url("'+tabIcon(name)+'")';icon.setAttribute('aria-hidden','true');
       b.append(icon,document.createTextNode(name));nav.append(b);return b;
     });
@@ -769,7 +774,7 @@ window.XianArmory = (() => {
       copy.append(name,node('small','',sub||x.summary||[slot(x),x.grade].filter(Boolean).join(' · ')));b.append(copy);
       if(x.enchantLevel>0&&!x.exceedLevel)art.append(node('b','arm-enh','+'+x.enchantLevel));
       if(x.exceedLevel>0)art.append(node('b','arm-break','+'+x.exceedLevel));
-      if(kind==='board-link')b.onclick=()=>{boardId=x.id;closeTip();show('Daevanion');root.querySelector('.arm-tabs')?.scrollIntoView({block:'start'})};
+      if(kind==='board-link')b.onclick=()=>{boardId=x.id;showFromNav('Daevanion')};
       else bind(b,x,kind);
       return b;
     }
@@ -1262,22 +1267,13 @@ window.XianArmory = (() => {
 
       const top=node('div','gi-top'),presets=node('div','xp-tabs gi-tabs'),counters=node('div','gi-counters');
       const layout=node('div','gi-layout'),rail=node('div','gi-rail'),dial=node('div','gi-dial'),detail=node('div','gi-detail');
-      const bottom=node('div','gi-foot'),notice=node('small','arm-note'),file=node('input');
-      file.type='file';file.accept='.json';file.hidden=true;
       const context=node('div','gi-context'),board=node('div','gi-board');
       top.append(presets,counters);board.append(rail,dial);context.append(top,board);layout.append(context,detail);
-      const reset=button('Import reading',()=>file.click());
-      bottom.append(node('small','arm-note','Account-wide · Entries and locks are editable here. Changes stay outside the game.'),reset,file);
-      host.append(layout,bottom,notice);
-      const id=(g=genusIndex)=>genusPreset+'_'+g;
       const source=node('div','st-source'),stamp=node('small','arm-note');
-      let manual=false,game;
-      const switchSource=button('',()=>{manual=!manual;render()});
-      source.append(stamp,switchSource);bottom.before(source);
-      const read=k=>store.insight(k);
+      source.append(stamp);host.append(layout,source);
+      let game;
       const lines=(g=genusIndex)=>{
-        if(!game)return read(id(g))||Array(9).fill(null);
-        const page=game.groups[g].pages[genusPreset-1]||[];
+        const page=game?.groups[g].pages[genusPreset-1]||[];
         return Array.from({length:Math.max(9,page.length)},(_,i)=>{
           const [kind,stat,raw]=page[i]||[];
           if(!stat)return null;
@@ -1285,13 +1281,7 @@ window.XianArmory = (() => {
           return {stat:item?.[0]||('Stat #'+stat+' (raw)'),value:raw/(percent?100:1),percent,grade:kind>=1&&kind<=5?kind-1:-1};
         });
       };
-      const level=g=>game?game.groups[g].level:read('level_'+g)?.n;
-      const save=(k,value)=>store.saveInsight(k,value);
-      const icon=(locked,label)=>{
-        const b=button('',null);b.className='gi-lock';b.setAttribute('aria-label',label);
-        b.setAttribute('aria-pressed',String(locked));
-        b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="12" rx="3"/><path d="'+(locked?'M8 10V7a4 4 0 0 1 8 0v3':'M8 10V7a4 4 0 0 1 8 0')+'M12 14v4"/></svg>';return b;
-      };
+      const level=g=>game?.groups[g].level;
       function selectTab(group,options,selected,change){
         group.replaceChildren();
         options.forEach((text,i)=>{
@@ -1307,72 +1297,22 @@ window.XianArmory = (() => {
         });
       }
       const modes=node('div','xp-tabs gi-tabs');
-      let dialog;
-      function edit(title,fields,commit,clear){
-        const d=dialog=node('dialog','gi-editor'),form=node('form'),actions=node('div','gi-foot'),error=node('small');
-        const cancel=button('Cancel',()=>d.close()),submit=button('Save',null);
-        submit.type='submit';form.append(node('h2','',title));
-        fields.forEach(([text,input])=>{const label=node('label','',text);label.append(input);form.append(label)});
-        if(clear)actions.append(button('Clear',()=>{clear();d.close();render()}));
-        actions.append(cancel,submit);form.append(error,actions);d.append(form);
-        form.onsubmit=e=>{e.preventDefault();try{commit();d.close();render()}catch{error.textContent='Check your entry and try again.'}};
-        d.onclose=()=>{d.remove();if(dialog===d)dialog=null};
-        document.body.append(d);d.showModal();
-      }
-      function number(value,max,min=0,step=1){
-        const el=node('input');el.type='number';el.min=min;el.max=max;el.step=step;el.required=true;el.value=value??'';return el;
-      }
-      function setCount(key,title,value,max,min){
-        const input=number(value,max,min);
-        edit(title,[['Account value',input]],()=>save(key,{n:input.valueAsNumber}),()=>save(key,{n:null}));
-      }
-      function editSlot(i){
-        const group=id(),list=lines(),old=list[i],stat=node('input'),value=number(old?.value,10000000,0,.01);
-        const grade=node('select'),unit=node('select'),suggest=node('datalist');
-        stat.required=true;stat.maxLength=60;stat.value=old?.stat||'';stat.placeholder='Effect name';
-        suggest.id='gi-options';stat.setAttribute('list',suggest.id);
-        const choices=slotEffects(genusIndex,i),options=Object.keys(choices);
-        const info=node('small','arm-note');
-        function suggestRange(e){
-          const name=options.find(n=>n.toLowerCase()===stat.value.trim().toLowerCase());
-          const range=rollRanges[choices[name]];
-          const pair=range?.[+grade.value+1],suffix=range?.[0]?'%':'';
-          if(e?.target===stat&&range)unit.value=suffix||'p';
-          info.textContent=pair?grades[grade.value]+' · '+pair[0]+suffix+' – '+pair[1]+suffix:range?'No known range for this grade.':'';
-        }
-        stat.oninput=grade.onchange=suggestRange;
-        options.sort().forEach(x=>suggest.append(new Option(x,x)));
-        grades.forEach((x,j)=>grade.append(new Option(x,j)));grade.value=old?.grade??0;
-        unit.append(new Option('Points','p'),new Option('Percent','%'));unit.value=old?.percent?'%':'p';
-        edit(names[genusIndex]+' · Slot '+(i+1),[['Effect',stat],['Value',value],['Unit',unit],['Grade',grade]],()=>{
-          list[i]={stat:stat.value.trim(),value:value.valueAsNumber,percent:unit.value==='%',grade:+grade.value,locked:old?.locked||false};
-          save(group,list);
-        },old?()=>{list[i]=null;save(group,list)}:null);
-        stat.after(suggest);grade.after(info);suggestRange();
-      }
       function crystal(k){
-        const title=k===5?'Universal':names[k],key='crystal_'+k,entered=read(key)?.n;
+        const title=k===5?'Universal':names[k];
         // Login counters are currency. Unused crystal items in Storage are separate.
-        const observed=game?.crystals?.[[1,0,2,3,4,5][k]];
-        const amount=observed??entered;
-        const b=button('',()=>setCount(key,title+' Soul Crystals',amount,2147483647,0));
+        const amount=game?.crystals?.[[1,0,2,3,4,5][k]];
+        const b=button('',null);b.disabled=true;
         b.className='gi-crystal';
         const jewel=node('img');jewel.alt='';jewel.src='assets/atlas/soul-'+(531900004+k)+'.png';
-        const source=observed!=null?'Login':entered!=null?'Manual':'Not read';
-        b.title=title+' Soul Crystals · '+(observed!=null?'Last login · '+date(game.at):entered!=null?'Edit manual count':'No count received. Start the Companion before login, or click to enter a count.');
-        const count=amount?.toLocaleString('en-US');
-        b.setAttribute('aria-label',[title+' Soul Crystals',count,source].filter(Boolean).join(' · '));
-        b.append(jewel,node('b','',count??'—'));
-        if(observed!=null)b.disabled=true;
+        b.title=title+' Soul Crystals · '+(amount!=null?'Last login · '+date(game.at):'Waiting for a login reading');
+        const count=amount?.toLocaleString('en-US')??'—';
+        b.setAttribute('aria-label',title+' Soul Crystals · '+count);
+        b.append(jewel,node('b','',count));
         return b;
       }
       function render(){
-        const observation=store.gameReadings()?.insight;
-        game=manual?null:observation;
-        switchSource.hidden=!observation;switchSource.textContent=game?'Manual entries':'Game reading';
-        reset.hidden=!!game;
-        stamp.textContent=game?'Game · '+date(game.at)+(game.groups[genusIndex].pages[genusPreset-1]?'':' · Preset unavailable'):observation?'Manual entries':'Waiting for a game login · Manual entries';
-        bottom.firstChild.textContent=game?'Account-wide · Last login snapshot. Lock states are unavailable.':'Account-wide · Entries and locks are editable here. Changes stay outside the game.';
+        game=store.gameReadings()?.insight;
+        stamp.textContent=game?'Account-wide · '+date(game.at)+(game.groups[genusIndex].pages[genusPreset-1]?'':' · Preset unavailable'):'Waiting for a game login';
         const g=genusIndex,lv=level(g),list=lines();
         selectTab(presets,['1','2','3','4','5'],genusPreset-1,i=>genusPreset=i+1);
         counters.replaceChildren(crystal(g),crystal(5));
@@ -1391,13 +1331,13 @@ window.XianArmory = (() => {
         });
         dial.replaceChildren();dial.style.setProperty('--tone',shards[g]);
         const center=node('div','gi-center');
-        center.append(emblem(g),node('strong','',names[g]),node('small','',lv?'Lv. '+lv:game?'—':'Set level'));
+        center.append(emblem(g),node('strong','',names[g]),node('small','',lv!=null?'Lv. '+lv:'—'));
         dial.append(center);
         list.forEach((row,i)=>{
-          const a=(-104-i*264/(list.length-1))*Math.PI/180,b=button(String(i+1),game?null:()=>editSlot(i));b.disabled=!!game;
+          const a=(-104-i*264/(list.length-1))*Math.PI/180,b=button(String(i+1),null);b.disabled=true;
           b.className='gi-orb';b.style.left=50+44*Math.cos(a)+'%';b.style.top=50+44*Math.sin(a)+'%';
           b.style.setProperty('--tone',row&&row.grade>=0?colors[row.grade]:'#546271');
-          b.title='Slot '+(i+1)+' · '+(row?row.stat+' '+row.value+(row.percent?'%':''):game?'No reading':'Add effect');
+          b.title='Slot '+(i+1)+' · '+(row?row.stat+' '+row.value+(row.percent?'%':''):'No reading');
           b.setAttribute('aria-label',b.title);dial.append(b);
         });
         selectTab(modes,['Insight Info','All Applied Effects'],+allApplied,i=>allApplied=!!i);
@@ -1408,8 +1348,8 @@ window.XianArmory = (() => {
             const key=row.stat.toLowerCase()+'|'+row.percent;
             const item=sums.get(key)||{...row,value:0};item.value+=row.value;sums.set(key,item);
           }
-          const received=game?game.groups.filter(x=>x.pages[genusPreset-1]?.length).length:5;
-          if(received<5)detail.append(node('small','gi-incomplete','Partial total · '+received+' of 5 groups available'));
+          const received=game?.groups.filter(x=>x.pages[genusPreset-1]?.length).length??0;
+          if(received>0&&received<5)detail.append(node('small','gi-incomplete','Partial total · '+received+' of 5 groups available'));
           for(const row of sums.values()){
             const line=node('div','gi-line');line.append(node('span','',row.stat),node('b','',Number(row.value.toFixed(2))+(row.percent?'%':'')));detail.append(line);
           }
@@ -1417,23 +1357,16 @@ window.XianArmory = (() => {
           return;
         }
         const heading=node('div','gi-heading');
-        heading.append(node('strong','',names[g]+' Insight'),button(lv?'Lv. '+lv+(lv===10?' (MAX)':''):'Set level',()=>setCount('level_'+g,names[g]+' Insight',lv,10,1)));
-        if(game)heading.lastChild.disabled=true;
+        heading.append(node('strong','',names[g]+' Insight'),node('span','',lv==null?'—':'Lv. '+lv+(lv===10?' (MAX)':'')));
         const bar=node('progress');bar.max=10;bar.value=lv||0;bar.setAttribute('aria-label','Genus level');
         const columns=node('div','gi-columns');
         columns.append(node('span','','Analysis effect'),node('span','','Roll'),node('span','','Best'));
         detail.append(heading,bar,columns);
         list.forEach((row,i)=>{
-          const line=node('div','gi-line'),lock=icon(!!row?.locked,'Lock slot '+(i+1)),name=button(row?.stat||'Add effect · '+(i+1),()=>editSlot(i));
-          lock.disabled=!row;
-          lock.onclick=()=>{row.locked=!row.locked;save(id(),list);render()};
+          const line=node('div','gi-line'),slot=node('span','gi-lock',String(i+1)),name=button(row?.stat||'—',null);
+          slot.setAttribute('aria-label','Slot '+(i+1));
           name.className='gi-effect';name.style.setProperty('--tone',row&&row.grade>=0?colors[row.grade]:'#98aaba');
-          name.title=row?grades[row.grade]+' · Edit':'Enter your analysis result';
-          if(game){
-            lock.replaceChildren();lock.disabled=true;lock.onclick=null;lock.removeAttribute('aria-pressed');lock.setAttribute('aria-label','Slot '+(i+1));lock.textContent=String(i+1);
-            name.disabled=true;name.textContent=row?.stat||'Slot '+(i+1);
-            name.title=grades[row?.grade]||'Game reading';
-          }
+          name.disabled=true;name.title=grades[row?.grade]||'Game reading';
           const roll=rollInfo(g,i,row),suffix=row?.percent?'%':'',orb=dial.querySelectorAll('.gi-orb')[i];
           const best=roll?button('',null):node('span','gi-missing','—');
           line.classList.add('gi-slot');
@@ -1457,15 +1390,13 @@ window.XianArmory = (() => {
               ranges.append(part);
             }
             best.onclick=()=>{ranges.hidden=!ranges.hidden;best.setAttribute('aria-expanded',String(!ranges.hidden))};
-            if(game){
-              name.onclick=()=>best.click();name.disabled=false;name.title=best.title;
-              orb.disabled=false;orb.onclick=()=>{best.click();best.focus({preventScroll:true});best.scrollIntoView({block:'nearest'})};
-            }
+            name.onclick=()=>best.click();name.disabled=false;name.title=best.title;
+            orb.disabled=false;orb.onclick=()=>{best.click();best.focus({preventScroll:true});best.scrollIntoView({block:'nearest'})};
             orb.title+=' · '+action;
             orb.setAttribute('aria-label',orb.title);
-            line.append(lock,name,node('b','',row.value+suffix),best,ranges);
+            line.append(slot,name,node('b','',row.value+suffix),best,ranges);
           }else{
-            line.append(lock,name,node('b','',row?row.value+suffix:'—'),best);
+            line.append(slot,name,node('b','',row?row.value+suffix:'—'),best);
           }
           const highlight=on=>{orb.classList.toggle('gi-lit',on);line.classList.toggle('gi-lit',on)};
           for(const el of [line,orb]){
@@ -1475,22 +1406,8 @@ window.XianArmory = (() => {
           detail.append(line);
         });
       }
-      file.onchange=async()=>{
-        const f=file.files[0];file.value='';if(!f)return;
-        try{
-          if(f.size>16384)throw Error();
-          const x=JSON.parse(await f.text()),g=names.indexOf(x.genus);
-          if(g<0||!Number.isInteger(x.preset)||x.preset<1||x.preset>5||!Array.isArray(x.rows)||x.rows.length!==9||
-            !Number.isInteger(x.level)||x.level<1||x.level>10||![x.crystals,x.universal].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=2147483647))throw Error();
-          edit('Import '+x.genus+' · Preset '+x.preset,[['Replace nine effects, level and crystal counts with this saved reading?',node('span')]],()=>{
-            save(x.preset+'_'+g,x.rows);save('level_'+g,{n:x.level});save('crystal_'+g,{n:x.crystals});save('crystal_5',{n:x.universal});
-            genusPreset=x.preset;genusIndex=g;allApplied=false;notice.textContent='Imported reading · Update manual values when they change.';
-          });
-        }catch{notice.textContent='Invalid Genus Insight file.'}
-      };
-      const update=()=>{if(!dialog)render()};
-      for(const event of ['xian-insight','xian-calculator','xian-game-readings'])window.addEventListener(event,update);
-      stopInsight=()=>{dialog?.close();for(const event of ['xian-insight','xian-calculator','xian-game-readings'])window.removeEventListener(event,update)};
+      window.addEventListener('xian-game-readings',render);
+      stopInsight=()=>window.removeEventListener('xian-game-readings',render);
       render();
     }
 
@@ -1570,7 +1487,7 @@ window.XianArmory = (() => {
         const equipment=node('div','arm-grid');body.append(equipment);
         for(const x of items)equipment.append(x.preview?tile(x):tile(x,'item'));
         if(!items.some(x=>Number(x.slotPos)===46||x.slotPosName==='Arcana6'||/^Scales\b/i.test(x.name))){
-          const empty=button('',()=>show('Arcana'));empty.className='arm-tile gi-scales';
+          const empty=button('',()=>showFromNav('Arcana'));empty.className='arm-tile gi-scales';
           const copy=node('span','arm-tile-copy');copy.append(node('strong','arm-name','Scales'),node('small','','Arcana 6 · Not on profile'));
           empty.append(node('span','arm-tile-art','⚖'),copy);equipment.append(empty);
         }
@@ -1620,39 +1537,26 @@ window.XianArmory = (() => {
     function statsPage(){
       const host=section('Stats'),owner=who,profile=current;
       const getSheet=()=>window.XianContent.gameReadings()?.sheets?.[owner||'XIAN'];
-      const content=node('div','st-body'),entry=node('input'),status=node('small','arm-note');
-      const groups={
-        'Main Stats':['Attack','Defense','Accuracy','Evasion','Critical Hit','Critical Hit Resist','HP','MP','Combat Speed','Move Speed'],
-        'Combat':['Penetration','Power Shard Damage','Critical Attack','Critical Damage Defense','Back Attack','Back Defense','Front Attack','Front Defense','Damage Boost','Damage Tolerance','Weapon Damage Boost','Critical Damage Boost','Critical Damage Tolerance'],
-        'Hit Detection':['Multi-Hit Chance','Back Attack Critical Hit','Back Attack Critical Hit Resist','Front Attack Critical Hit','Front Attack Critical Hit Resist','Block Penetration','Block','Endurance Penetration','Endurance','Restoration Penetration','Restoration','Perfect Chance','Perfect Resist','Double Chance','Double Resist'],
-        'PvE':['PvE Attack','PvE Defense','PvE Damage Boost','PvE Damage Tolerance','Boss Damage Boost'],
-        'PvP':['PvP Attack','PvP Defense','PvP Damage Boost','PvP Damage Tolerance'],
-        'Recovery & movement':['HP Recovery','MP Recovery','MP Cost Reduction','Cooldown Reduction','Stamina','Flight Speed','Mount Ground Move Speed','Mount Sprint Stamina Cost Reduction Rate']};
-      const key='stat-reading-v1',num=/^[+-]?\d{1,9}([.,]\d{1,3})?%?$/;
-      let saved=read(key,owner)||{},page=0,available=true;
+      const content=node('div','st-body'),status=node('small','arm-note');
+      let page=0,available=true;
       const collapsed=new Set();
       const rows=(profile?.stats||[]).filter(x=>x.type!=='ItemLevel');
-      const gameGroups=Object.fromEntries(Object.entries(sheet).map(([k,rs])=>[k,rs.map(x=>x.name)]));
-      let manual=false,game,values,editor;
-      const switchSource=button('',()=>{manual=!manual;draw()});
+      const sections=Object.fromEntries(Object.entries(sheet).map(([k,rs])=>[k,rs.map(x=>x.name)]));
+      let game,values;
       function drawGrid(container,labels,filter){
         const grid=node('div','st-grid');
         for(const name of labels){
           const value=values[name];
-          if(filter&&(value==null||game&&parseFloat(value)===0))continue;
+          if(filter&&(value==null||parseFloat(value)===0))continue;
           const line=node('div');line.append(node('span','',name),node('b','',value??'—'));grid.append(line);
         }
         container.append(grid);return grid.childElementCount;
       }
       function draw(){
         content.replaceChildren();
-        const snapshot=getSheet();
-        game=manual?null:snapshot;
-        values=game?sheetValues(game):saved;
-        const sections=game?gameGroups:groups;
-        switchSource.hidden=!snapshot;switchSource.textContent=game?'Manual entries':'Game reading';
-        edit.hidden=importButton.hidden=!!game;
-        status.textContent=game?'Game · '+(owner||'XIAN')+' · '+date(game.at):Object.keys(saved).length?'Manual entries · '+(owner||'XIAN'):'Waiting for a game reading · Manual entries';
+        game=getSheet();
+        values=game?sheetValues(game):{};
+        status.textContent=game?'Game · '+(owner||'XIAN')+' · '+date(game.at):'Waiting for a game reading';
         if(page===0){
           const wheel=statWheel();
           const inner=['STR','DEX','AGI','WIS','INT','CON'],outer=['Destruction','Death','Wisdom','Destiny','Space','Time','Life','Illusion','Freedom','Justice'];
@@ -1691,48 +1595,12 @@ window.XianArmory = (() => {
         }
       }
       const footer=node('div','gi-foot');
-      entry.type='file';entry.accept='.json';entry.hidden=true;
-      const labels=Object.values(groups).flat();
-      function storeValues(values){
-        const next={};
-        for(const k of labels)if(values[k]!=null&&values[k]!==''){
-          const s=String(values[k]).trim().replace(',','.');
-          if(!num.test(s))throw Error();next[k]=s;
-        }
-        store(key,next,owner);saved=next;draw();
-      }
-      entry.onchange=async()=>{
-        const f=entry.files[0];entry.value='';if(!f)return;
-        try{
-          if(f.size>16000)throw Error();const v=JSON.parse(await f.text());
-          if(v.character!==(owner||'XIAN')||!v.values||!labels.some(k=>Object.hasOwn(v.values,k)))throw Error();
-          storeValues({...saved,...v.values});
-        }catch{status.textContent='Check the file and character name.'}
-      };
-      const edit=button('Edit values',()=>{
-        const dialog=node('dialog','gi-editor'),form=node('form'),fields=[];
-        for(const [group,list] of Object.entries(groups)){
-          form.append(node('h3','',group));
-          for(const k of list){
-            const label=node('label','',k),input=node('input');input.value=saved[k]??'';input.placeholder='Value or %';
-            input.pattern='[+\\-]?[0-9]{1,9}([.,][0-9]{1,3})?%?';label.append(input);form.append(label);fields.push([k,input]);
-          }
-        }
-        const actions=node('div','gi-foot st-save'),save=button('Save',null);save.type='submit';
-        actions.append(button('Cancel',()=>dialog.close()),save);form.prepend(actions);
-        form.onsubmit=e=>{e.preventDefault();storeValues(Object.fromEntries(fields.map(([k,x])=>[k,x.value])));dialog.close()};
-        dialog.append(form);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
-        editor=dialog;
-      });
-      const importButton=button('Import stats',()=>entry.click());
-      footer.append(status,switchSource,edit,importButton,entry);
+      footer.append(status);
       const updated=()=>{
-        if(!host.isConnected||editor?.open||manual)return;
-        if(game?.at===getSheet()?.at)return;
-        draw();
+        if(host.isConnected&&game?.at!==getSheet()?.at)draw();
       };
       window.addEventListener('xian-game-readings',updated);
-      stopInsight=()=>{window.removeEventListener('xian-game-readings',updated);editor?.close()};
+      stopInsight=()=>window.removeEventListener('xian-game-readings',updated);
       host.append(slidingTabs(['Main Stats','Sub Stats'],0,i=>{page=i;draw()}),content,footer);draw();
     }
 
@@ -1752,12 +1620,12 @@ window.XianArmory = (() => {
           if(label==='Divine stats'){copy.append(node('span','arm-stat-effect',x.statSecondList?.[0]));const scale=node('meter');scale.min=0;scale.max=Math.max(...rows.map(stat=>stat.value),1);scale.value=x.value;b.append(si,copy,scale)}else b.append(si,copy);
           b.append(node('strong','',x.value));bind(b,{name:x.name,summary:String(x.value),notes:x.statSecondList||[]});g.append(b)}attrs.append(g)}
       const deck=grid(block('Arcana'),gear.filter(x=>x.slotPos>=41),'item');
-      if(!gear.some(x=>Number(x.slotPos)===46||x.slotPosName==='Arcana6'||/^Scales\b/i.test(x.name)))deck.append(button('Scales · View Arcana',()=>show('Arcana')));
+      if(!gear.some(x=>Number(x.slotPos)===46||x.slotPosName==='Arcana6'||/^Scales\b/i.test(x.name)))deck.append(button('Scales · View Arcana',()=>showFromNav('Arcana')));
       grid(block('Pet & Wings'),Object.entries(current.companions).filter(([,x])=>x?.name).map(([k,x])=>({...x,summary:human(k)+(x.level?' · Lv. '+x.level:'')})));
-      const sk=block('Skills');skillRows(sk,current.skills.filter(x=>x.acquired&&x.category!=='Dp'));sk.append(button('All skills  →',()=>show('Skills')));
+      const sk=block('Skills');skillRows(sk,current.skills.filter(x=>x.acquired&&x.category!=='Dp'));sk.append(button('All skills  →',()=>showFromNav('Skills')));
       grid(block('Equipped Stigmas'),skills(current.skills.filter(x=>x.equip&&x.category==='Dp')));
-      const bd=block('Daevanion');grid(bd,boardRows().map(x=>({...x,summary:x.openNodeCount+' / '+x.totalNodeCount+' Nodes'})),'board-link');bd.append(button('All boards  →',()=>show('Daevanion')));
-      const tt=block('Titles');grid(tt,titleRows());tt.append(button('All titles  →',()=>show('Titles')));
+      const bd=block('Daevanion');grid(bd,boardRows().map(x=>({...x,summary:x.openNodeCount+' / '+x.totalNodeCount+' Nodes'})),'board-link');bd.append(button('All boards  →',()=>showFromNav('Daevanion')));
+      const tt=block('Titles');grid(tt,titleRows());tt.append(button('All titles  →',()=>showFromNav('Titles')));
     }
     function boards(){
       const card=section('Daevanion'),layout=node('div','arm-board-layout'),choices=node('div','arm-board-picker');
@@ -1854,7 +1722,6 @@ window.XianArmory = (() => {
       }catch{rankFailed=true}
       finally{
         rankBusy=false;
-        const note=views.querySelector('.arm-ranking-source');if(note)note.textContent=rankingNote();
       }
     }
     const pct=n=>Number.isFinite(n)?Number(n.toFixed(1))+'%':'—';
@@ -1966,7 +1833,7 @@ window.XianArmory = (() => {
       const v=version,s=current,ref=benchmarks[benchmarkMode];
       const labels=section('Soul lines'),switcher=node('div','arm-board-choices');
       for(const [mode,text] of [['pve','PvE'],['pvp','PvP']]){const b=button(text,()=>{benchmarkMode=mode;show('Upgrades')});b.setAttribute('aria-pressed',String(mode===benchmarkMode));switcher.append(b)}
-      labels.append(switcher,node('p','arm-note arm-ranking-source',rankingNote()));
+      labels.append(switcher);
       const slots=Object.keys(ref.pieces),items=slots.map(key=>s.gear.find(x=>x.slotPosName===key)).filter(Boolean);
       const gridBox=node('div','arm-grid arm-rated-grid');labels.append(gridBox);
       const entries=items.map(x=>{const b=tile(x,'item');gridBox.append(b);return {x,b}});
@@ -4065,6 +3932,7 @@ window.XianPetAtlas = (() => {
       }).observe(tools);
       tabs.onclick=e=>{
         const target=e.target.closest('button');if(!target)return;
+        window.XianMobile?.startTab(tools);
         const last=tabs.querySelector('[aria-pressed=true]'),dx=last.offsetLeft-target.offsetLeft;
         last.setAttribute('aria-pressed','false');target.setAttribute('aria-pressed','true');
         if(!matchMedia('(prefers-reduced-motion: reduce)').matches)target.animate([{transform:'translateX('+dx+'px) scaleX('+last.offsetWidth/target.offsetWidth+')'},{transform:'none'}],{pseudoElement:'::after',duration:220,easing:'ease-out'});

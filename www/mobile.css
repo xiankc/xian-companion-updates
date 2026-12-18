@@ -1298,6 +1298,9 @@ html[data-mobile-app] #character .arm-hero .arm-rank{display:none!important;font
 html[data-mobile-app] #character.mobile-show-ranks .arm-hero .arm-rank{display:flex!important;animation:mobile-fade-in .18s ease}
 @keyframes mobile-fade-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 /* Tabs: plain icons and words in one sideways row; the chosen one is white with a blue line under it. */
+/* Keep the 44px tabs and 14px gap in place when switching to a short panel. */
+html[data-mobile-app] #character .arm-views.arm-pinned-view{min-height:calc(100dvh - var(--mobile-status,0px) - var(--mobile-bar,0px) - 58px);align-content:start}
+html[data-mobile-app] #character .arm-board-choices+.arm-rated-grid{margin-top:12px}
 html[data-mobile-app] #character .arm-tabs{position:sticky;top:var(--mobile-status,0px);z-index:20;display:block!important;margin:10px 0 14px!important;padding:0!important;border:0!important;border-bottom:0!important;background:#0d0d0d;box-shadow:0 0 0 100vmax #0d0d0d;clip-path:inset(0 -100vmax)}
 html[data-mobile-app] #character .arm-tablist{position:relative;box-shadow:inset 0 -1px 0 var(--mobile-line)!important;display:flex!important;flex-wrap:nowrap!important;gap:2px!important;overflow-x:auto;padding:0!important;margin:0!important;background:none!important;border:0!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 html[data-mobile-app] #character .arm-tablist::-webkit-scrollbar{display:none}
