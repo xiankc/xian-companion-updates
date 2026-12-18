@@ -825,10 +825,11 @@ window.XianArmory = (() => {
           container=part('div','skill-group');container.dataset.kind=category;box.append(container);
           container.append(part('h3','arc-title',category+' skills'));
         }
+        container.classList.add('arm-skill-rows');
         const group=skills(list.filter(x=>x.category===category));
         if(category!=='Dp')group.sort((a,b)=>Number(!!b.equip)-Number(!!a.equip));
         for(const x of group){
-          const row=part('details','sk'+(full&&!x.equip?' unequipped':'')),top=node('summary'),icon=img(x.icon);icon.className='';
+          const row=part('details','sk'+(!x.acquired?' unlearned':'')),top=node('summary'),icon=img(x.icon);icon.className='';
           const mid=part('div','sk-mid'),bar=part('div','sk-bar'),chips=part('div','sk-chips'),more=part('div','sk-more');
           mid.append(node('strong','',x.name),bar,chips);top.append(icon,mid,part('b','sk-level','Lv. '+x.skillLevel));
           row.append(top,more);container.append(row);

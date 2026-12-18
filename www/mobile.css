@@ -1418,7 +1418,7 @@ html[data-mobile-app] .mobile-sk-legend+.mobile-sk{margin-top:12px}
 html[data-mobile-app] .mobile-sk>summary{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 html[data-mobile-app] .mobile-sk>summary::-webkit-details-marker{display:none}
 html[data-mobile-app] .mobile-sk>summary>img{width:36px;height:36px;border-radius:8px;align-self:start}
-html[data-mobile-app] .mobile-sk.unequipped>summary>img{opacity:.55}
+html[data-mobile-app] .mobile-sk.unlearned>summary>img{opacity:.55}
 html[data-mobile-app] .mobile-sk-mid strong{display:block;font-size:14px;color:#f0f0f0;margin-bottom:5px}
 html[data-mobile-app] .mobile-sk-level{font-size:15px;color:#fff;font-variant-numeric:tabular-nums;align-self:start;padding-top:1px}
 html[data-mobile-app] .mobile-sk-bar{display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;background:#232323}

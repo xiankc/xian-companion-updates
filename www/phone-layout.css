@@ -143,18 +143,19 @@ html[data-mobile-app] body .app main #overview .quick-track-card.phone-ticket-ph
  background:var(--ticket-photo) var(--ticket-position)/var(--ticket-width) var(--ticket-height) no-repeat!important;
  filter:var(--ticket-filter)!important;opacity:var(--ticket-opacity)!important
 }
-/* Resize from the source image, preserving the visible centre even with an off-centre crop.
-   Animate only the zoom factor so a resize or edit never animates the crop itself. */
-@property --ticket-photo-zoom{syntax:"<number>";inherits:false;initial-value:1}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){
- html[data-mobile-app]:not(.dashboard-editing) body .app main #overview .quick-track-card.phone-ticket-photo::after{
-  --ticket-photo-zoom:1;
-  inset:calc((1 - var(--ticket-photo-zoom)) * 50%)!important;
-  background-size:calc(var(--ticket-width) * var(--ticket-photo-zoom)) calc(var(--ticket-height) * var(--ticket-photo-zoom))!important;
-  transition:--ticket-photo-zoom .3s ease-out!important
- }
- html[data-mobile-app]:not(.dashboard-editing) body .app main #overview .quick-track-card.phone-ticket-photo:hover::after{--ticket-photo-zoom:1.025}
+/* Leave the photo and crop untouched. Only fade the separate shade above it. */
+html[data-mobile-app]:not(.dashboard-editing) body .app main #overview .quick-track-card{transform:none!important;transition:none!important}
+html[data-mobile-app]:not(.dashboard-editing) body .app main #overview .quick-track-card::after{transition:none!important}
+html[data-mobile-app]:not(.dashboard-editing) body .app main #overview .quick-track-card::before{opacity:1!important;transition:none!important}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+ html[data-mobile-app]:not(.dashboard-editing) body .app main #overview .quick-track-card{transition:border-color .15s ease-out!important}
+ html[data-mobile-app]:not(.dashboard-editing) body .app main #overview .quick-track-card::before{transition:opacity .15s ease-out!important}
 }
+@media (hover:hover){
+ html[data-mobile-app]:not(.dashboard-editing) body .app main #overview .quick-track-card:hover{border-color:#4299e1!important}
+ html[data-mobile-app]:not(.dashboard-editing) body .app main #overview .quick-track-card:hover::before{opacity:.79!important}
+}
+html[data-mobile-app]:not(.dashboard-editing) body .app main #overview .quick-track-card:is(:active,:focus-visible)::before{opacity:.79!important}
 html[data-mobile-app] body .app main #overview .quick-track-card.phone-ticket-photo::before{
  background:linear-gradient(90deg,rgba(8,10,14,.62),rgba(8,10,14,.27) 72%,rgba(8,10,14,.3))!important
 }

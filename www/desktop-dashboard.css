@@ -1714,31 +1714,31 @@ html body #pets.at-page .at-filters{
  .gi-host .gi-context .gi-crystal{min-height:40px;padding:6px!important;gap:5px}
 }
 
-/* Character overview. The numeric level belongs to the bar's row, even when sources wrap. */
+/* Overview and Skills. The numeric level belongs to the bar's row, even when sources wrap. */
 html[data-desktop-app] body .dc-skills.skill-columns:has(>.dc-skill-group){column-gap:clamp(44px,5vw,84px)}
-:is(.dc-skill-group,.mobile-skill-group){container-type:inline-size}
-html[data-desktop-app] :is(.arm-overview,[data-pin-source]) :is(.dc-skill-group,.mobile-skill-group) details:is(.dc-sk,.mobile-sk)>summary{
+.arm-skill-rows{container-type:inline-size}
+html[data-desktop-app] body .arm-skill-rows details:is(.dc-sk,.mobile-sk)>summary{
  grid-template-columns:36px minmax(0,1fr) 46px 12px;padding-inline-end:0!important;
  grid-template-areas:"icon title title ." "icon bar level toggle" "icon chips chips .";
  grid-template-rows:auto 6px auto;gap:6px 10px
 }
-html[data-desktop-app] :is(.arm-overview,[data-pin-source]) :is(.dc-skill-group,.mobile-skill-group) summary>img{grid-area:icon;align-self:center}
-html[data-desktop-app] :is(.arm-overview,[data-pin-source]) :is(.dc-skill-group,.mobile-skill-group) :is(.dc-sk-mid,.mobile-sk-mid){display:contents}
-html[data-desktop-app] :is(.arm-overview,[data-pin-source]) :is(.dc-skill-group,.mobile-skill-group) summary strong{grid-area:title;min-width:0;margin:0}
-html[data-desktop-app] :is(.arm-overview,[data-pin-source]) :is(.dc-skill-group,.mobile-skill-group) :is(.dc-sk-bar,.mobile-sk-bar){grid-area:bar;min-width:0}
-html[data-desktop-app] :is(.arm-overview,[data-pin-source]) :is(.dc-skill-group,.mobile-skill-group) :is(.dc-sk-chips,.mobile-sk-chips){grid-area:chips;margin-top:0;min-width:0}
-html[data-desktop-app] :is(.arm-overview,[data-pin-source]) :is(.dc-skill-group,.mobile-skill-group) :is(.dc-sk-level,.mobile-sk-level){
+html[data-desktop-app] body .arm-skill-rows summary>img{grid-area:icon;align-self:center}
+html[data-desktop-app] body .arm-skill-rows :is(.dc-sk-mid,.mobile-sk-mid){display:contents}
+html[data-desktop-app] body .arm-skill-rows summary strong{grid-area:title;min-width:0;margin:0}
+html[data-desktop-app] body .arm-skill-rows :is(.dc-sk-bar,.mobile-sk-bar){grid-area:bar;min-width:0}
+html[data-desktop-app] body .arm-skill-rows :is(.dc-sk-chips,.mobile-sk-chips){grid-area:chips;margin-top:0;min-width:0}
+html[data-desktop-app] body .arm-skill-rows :is(.dc-sk-level,.mobile-sk-level){
  grid-area:level;place-self:center;white-space:nowrap;line-height:1;padding:0;min-width:0;font-variant-numeric:tabular-nums
 }
-html[data-desktop-app] body :is(.dc-skill-group,.mobile-skill-group) details:is(.dc-sk,.mobile-sk)>summary::before{grid-area:toggle;position:static;place-self:center;margin:0}
+html[data-desktop-app] body .arm-skill-rows details:is(.dc-sk,.mobile-sk)>summary::before{grid-area:toggle;position:static;place-self:center;margin:0}
 @container (max-width:380px){
- html[data-desktop-app] :is(.arm-overview,[data-pin-source]) :is(.dc-skill-group,.mobile-skill-group) details:is(.dc-sk,.mobile-sk)>summary{column-gap:8px;grid-template-columns:36px minmax(0,1fr) 44px 10px}
+ html[data-desktop-app] body .arm-skill-rows details:is(.dc-sk,.mobile-sk)>summary{column-gap:8px;grid-template-columns:36px minmax(0,1fr) 44px 10px}
 }
 @container (max-width:225px){
- html[data-desktop-app] :is(.arm-overview,[data-pin-source]) :is(.dc-skill-group,.mobile-skill-group) details:is(.dc-sk,.mobile-sk)>summary{
+ html[data-desktop-app] body .arm-skill-rows details:is(.dc-sk,.mobile-sk)>summary{
   grid-template-areas:"icon title title" "bar level toggle" "chips chips chips";grid-template-columns:minmax(0,1fr) 44px 10px!important;row-gap:10px
  }
- html[data-desktop-app] :is(.arm-overview,[data-pin-source]) :is(.dc-skill-group,.mobile-skill-group) summary strong{grid-column:1/-1;padding-inline-start:42px;overflow-wrap:anywhere;align-self:center}
+ html[data-desktop-app] body .arm-skill-rows summary strong{grid-column:1/-1;padding-inline-start:42px;overflow-wrap:anywhere;align-self:center}
 }
 html[data-desktop-app] #character .arm-reorder:not([hidden]){
  display:flex;align-items:center;gap:6px;cursor:pointer;margin:6px 0;padding:7px 12px;border:1px solid #444;

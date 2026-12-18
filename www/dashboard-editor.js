@@ -228,14 +228,14 @@ const changeLogTopics=[
  ['Stats and equipment','Characters',[
   ['Upgrade priority','Red marks the roll to replace. Each item lists its own missing targets. Review explains missing data and Keep for now shows strong rolls.','character','Upgrades','rolls'],
   ['Character menu','Use Edit layout to reorder the tabs. Stats has a bar chart and Genus Insight uses the Pets paw.','character','Overview'],
-  ['Skill levels','Learned skills on Overview keep their full icon brightness. Each level lines up with its bar.','character','Overview','skills'],
+  ['Skill levels','Learned skills keep their full icon brightness on Overview and Skills. Each level lines up with its bar and arrow.','character','Skills'],
   ['Sub Stats','Expand a group like Combat to see its stats together. The filter keeps your groups open or closed.','character','Stats','substats'],
   ['Stats wheel','White inner icons stay sharp when highlighted. Main values are grouped in a rounded panel. Windows and your paired phone use the same recorded character data.','character','Stats'],
   ['PvE and PvP equipment','Slot 1 is PvE and slot 2 is PvP. Equip the set in game, then use Refresh & save. Check the runes before confirming. Saved gear stays on this device.','character','Overview','equipment'],
   ['Arcana','Scales is the sixth slot. Skill icons and checkmarks show bonuses and the set tiers that meet the card count.','character','Arcana']]],
  ['Home and Checklist','Progress',[
   ['Sync now','PC link checks Season Points, weekly Abyss Points and Genus Insight. A refresh also recovers readings missed by earlier versions.','settings'],
-  ['Ticket photos','Your Home photos zoom from the center of the visible crop. Custom positions and zoom levels are preserved.','overview'],
+  ['Ticket photos','Home ticket photos stay still when you hover. Only the border and shading change. Your crop and zoom settings are preserved.','overview'],
   ['Abyss and Season Points','Open Odyle Energy or Abyss Points to see both the recovery timer and weekly progress. Close either card to hide both details.','overview'],
   ['Daily Kinah','Check your bound Kinah earned today and your weekly Abyss Points limit.','checklist'],
   ...changeLogPhone?[]:[['Card backgrounds','Hover over a Home card to zoom from the center. Your chosen crop and position stay in place.','overview']]]],
