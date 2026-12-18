@@ -245,7 +245,7 @@ const changeLogTopics=[
   ['Ranger guide','Check the revised skill chains, stigma priorities and Resonance cue, then practice the burst rotation.','guides']]],
  ...changeLogPhone?[]:[['Combat and alerts','Windows',[
   ['Combat Meter','The last attempt stays visible after a wipe or boss reset. New attempts restart the damage counter and timer.','combat-meter'],
-  ['Shugo and Hidden Cubes','Entry timers turn green when open and red for the final 30 seconds. Shugo shows base and bonus keys. Keep Invasion and Rift visible during entry in Event Alerts settings. Cube alerts with missing directions update when your position is known.','settings']]]]
+  ['Shugo and Hidden Cubes','An open event countdown no longer blocks startup or navigation. Entry timers turn green when open and red for the final 30 seconds. Shugo shows base and bonus keys. Keep Invasion and Rift visible during entry in Event Alerts settings. Cube alerts with missing directions update when your position is known.','settings']]]]
 ];
 // Remember read articles locally. Changing a description or destination makes it new again.
 const xcReadKey='xian.changelog.read.v1';

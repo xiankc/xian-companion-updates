@@ -4714,7 +4714,10 @@ function mirror(){
    if(tone){
     counter.style.setProperty('color',tone==='urgent'?'#ff8087':'#6de59e','important');
     // Match the visible 00:30 boundary even when a tick arrives between seconds.
-    counter.textContent=shortCountdown(Math.ceil((item.endAt-now)/1000)*1000);
+    // mirror() observes childList on this same stack. Replacing an identical
+    // text node would requeue the observer until entry closes, blocking startup.
+    const next=shortCountdown(Math.ceil((item.endAt-now)/1000)*1000);
+    if(counter.textContent!==next)counter.textContent=next;
    }else counter.style.removeProperty('color');
   }
   if(!floating||skipShugo(item.alertId,now)||(!item.test&&!itemCfg(item.alertId).notify))continue;
