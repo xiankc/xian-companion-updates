@@ -1875,7 +1875,7 @@ window.XianArmory = (() => {
         a.lines.forEach(frequency);
         for(const plan of a.plans)plan.targets.forEach(frequency);
       }
-      // Rank the whole slot before filtering out rolls already on this piece.
+      // Number only missing priorities so rerolls and Sync odds point to visible rows.
       // Slot priorities include alternatives, even if they cannot all fit at once.
       const ranking=new Map(wanted);
       const referenceRanks=new Map();
@@ -1892,8 +1892,8 @@ window.XianArmory = (() => {
         targets.add(key);
         if(!ranking.has(key))ranking.set(key,t.name);
       }
-      a.bis=[...ranking].map(([key,name])=>({
-        name,owned:held.has(key),target:targets.has(key),kind:skills.has(key)?'skill':'stat',
+      a.bis=[...ranking].filter(([key])=>!held.has(key)).map(([key,name])=>({
+        name,target:targets.has(key),kind:skills.has(key)?'skill':'stat',
         usage:counts.has(key)?100*counts.get(key)/size:undefined
       })).sort((l,r)=>prefer(l,r)||(referenceRanks.get(norm(l.name))??Number.MAX_SAFE_INTEGER)-(referenceRanks.get(norm(r.name))??Number.MAX_SAFE_INTEGER));
       const positions=new Map();
@@ -1902,7 +1902,7 @@ window.XianArmory = (() => {
       if(!a.plans.length&&(a.needsReview||guides.length||a.observation)){
         const weaker=a.lines.filter(l=>!l.retain).sort((l,r)=>support(l)-support(r));
         let freeSkills=Number.isInteger(skillCap)?skillCap-a.lines.filter(l=>l.retain&&l.kind==='skill').length:Infinity;
-        const missing=a.bis.filter(l=>!l.owned&&wanted.has(norm(l.name))).filter(l=>{
+        const missing=a.bis.filter(l=>wanted.has(norm(l.name))).filter(l=>{
           if(!skills.has(norm(l.name)))return true;
           if(freeSkills<=0)return false;
           freeSkills--;return true;
@@ -2020,13 +2020,7 @@ window.XianArmory = (() => {
         right.classList.add('arm-bis-list');
         if(!a.bis.some(t=>Number.isFinite(t.usage)))right.classList.add('arm-actions-only');
         head(right,'BiS stats','Status');
-        for(const t of a.bis){
-          add(right,t,t.position,t.owned?'✓':t.target?'Target':'',t.owned?'owned':t.target?'target':'alternative');
-          if(t.owned){
-            const tick=right.lastElementChild.querySelector('.roll-action');
-            tick.setAttribute('aria-label','Already equipped');tick.title='Already equipped';
-          }
-        }
+        for(const t of a.bis)add(right,t,t.position,t.target?'Target':'',t.target?'target':'alternative');
       }else{
         right.append(node('strong','roll-advice','BiS stats'));
         note(right,a.note||'No verified priorities for this slot yet.');
@@ -2175,7 +2169,7 @@ window.XianArmory = (() => {
         }
         const suggestions=entries.filter(e=>fresh(e)&&e.a?.goals?.length&&!e.a.plans.length);
         const upgrades=[...priority,...suggestions];
-        if(upgrades.length)routes('Upgrade priority',upgrades,true,'BiS stats are ranked by slot. ✓ means equipped. Red marks the roll to replace. Check available targets in game before using Sync.');
+        if(upgrades.length)routes('Upgrade priority',upgrades,true,'BiS stats lists only missing rolls, highest priority first. Red marks the roll to replace. Check available targets in game before using Sync.');
         const unverified=entries.filter(e=>fresh(e)&&e.a?.needsReview&&!upgrades.includes(e));
         if(unverified.length)routes('Awaiting data',unverified,false,'These rolls have no confirmed replacement yet.');
         const kept=entries.filter(e=>fresh(e)&&e.a&&!e.a.needsReview&&!e.a.plans.length);

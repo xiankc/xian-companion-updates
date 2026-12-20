@@ -1821,7 +1821,6 @@ s-visible,.xp-lit):before{background:var(--edge)}
 #character .arm-power-source .arm-note{white-space:pre-line;line-height:1.65;padding:8px 0}
 #character .arm-rolls .arm-bis-list .arm-line-label{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center}
 #character .arm-rolls .arm-bis-list .arm-line-label:has(img){grid-template-columns:20px 19px minmax(0,1fr)}
-#character .arm-rolls .arm-bis-list [data-action=owned] .roll-action{color:#7ee1b3;font-size:16px;line-height:1}
 #character .arm-rolls .arm-bis-list [data-action=target] .roll-action{color:var(--roll-blue,#79bfff);font-size:12px}
 #character .arm-rolls .arm-sync-odds{min-width:0;border-top:1px solid #333;margin-top:4px}
 #character .arm-rolls .arm-sync-odds>summary{color:#eee;font-size:13px;font-weight:600;justify-content:space-between;border-radius:6px;padding:10px}
