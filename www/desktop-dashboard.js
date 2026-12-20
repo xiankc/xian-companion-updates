@@ -1814,6 +1814,27 @@ window.XianArmory = (() => {
         13:['Aulamus Ring','Might|Precision|Deadshot|Tempest Shot']
       }}
     ];
+    // Anonymised public NCSOFT equipment, 20 Dec 2026. Each column has its own denominator.
+    // These are the seven lines relevant to the shoulder comparison, not a Sync pool.
+    const shoulderSample={
+      'Ancient Spirit Pauldrons':[[1,6,10],[1,2,4],[1,3,3],[1,0,0],[1,2,4],[1,3,4],[0,2,2],[0,1,2]],
+      'Nuakum Pauldrons':[[30,8,12],[11,3,4],[13,6,5],[11,0,0],[9,2,4],[6,1,0],[3,1,1],[6,1,4]]
+    };
+    function shoulderCounts(item){
+      const [sizes,...counts]=shoulderSample[item],panel=node('details','arm-shoulder-counts');
+      const labels=['Critical Hit','Critical Damage Boost','Double Chance','Attack',"Hunter’s Resolve","Hunter’s Soul",'Focused Eye'];
+      panel.append(node('summary','','Rangers · '+sizes.reduce((a,b)=>a+b,0)+' / 300 with this item'));
+      const table=node('table'),header=table.insertRow();
+      for(const col of ['Roll','Global','KR','TW'])header.append(node('th','',col));
+      counts.forEach((list,i)=>{
+        const tr=table.insertRow();tr.append(node('td','',labels[i]));
+        list.forEach((n,j)=>tr.append(node('td','',n+'/'+sizes[j])));
+      });
+      panel.append(table,node('small','','NCSOFT · 20 Dec 2026 · Selected rolls on this item. 100 public Rangers per group, mixed builds. No ranking or Sync odds.'));
+      return panel;
+    }
+
+
     function questlogPanel(x,lines){
       const pos=({12:11,14:13,16:15})[x.slotPos]||x.slotPos;
       const key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -1827,17 +1848,25 @@ window.XianArmory = (() => {
         const build=available[pick.selectedIndex], [name,base,stone,partial]=build.items[pos];
         const same=key(name)===key(x.name),wanted=base.split('|');
         if(stone)wanted.push(stone);
-        const left=lines.map(l=>l.name),chips=node('div','arm-build-lines');
+        const missing=[],left=lines.map(l=>l.name),chips=node('div','arm-build-lines');
         let matches=0;
         wanted.forEach((text,i)=>{
           const index=left.findIndex(l=>key(l)===key(text));
-          if(index>=0){left.splice(index,1);matches++}
+          if(index>=0){left.splice(index,1);matches++}else missing.push(text)
           const chip=node('span',index>=0?'has':'missing',(index>=0?'✓ ':'')+(stone&&i===wanted.length-1?'Stone · ':'')+text);
           chips.append(chip);
         });
         rows.replaceChildren(node('strong','',name),node('small','',(same?'Same item':'Other item · slot only')+' · '+matches+' / '+wanted.length+' matching rolls'+(partial?' · Partial build':'')),chips);
-        if(same&&!partial&&left.length)rows.append(node('small','','Only on yours · '+left.join(' · ')));
+        if(same&&!partial&&left.length){
+          rows.append(node('small','','Only on yours · '+left.join(' · ')));
+          if(missing.length&&lines.length===wanted.length){
+            rows.append(node('strong','','Build targets · '+missing.length));
+            missing.forEach((target,i)=>rows.append(node('span','arm-build-goal',(i+1)+' · '+target+(stone===target?' · Stone in build':''))));
+            rows.append(node('small','','Check the in-game list for each line. Build differences do not guarantee an available reroll.'));
+          }
+        }
         rows.append(node('small','','20 Dec 2026 · Build choices only. Stone marks the extra line.'));
+        if(pos===4&&shoulderSample[name])rows.append(shoulderCounts(name));
       };
       pick.onchange=draw;panel.append(head,rows);draw();return panel;
     }
@@ -1881,12 +1910,18 @@ window.XianArmory = (() => {
       }
       if(!a.lines.length)note(left,'Rolls unavailable');
       if(plan){
-        head(right,'Aim for','Per Sync');
-        plan.targets.forEach((t,i)=>add(right,t,i+1,pct(t.chance*100),'target'));
-        const outcome=node('div','roll-outcome');
-        outcome.append(node('span','','Any of these rolls'),node('strong','',pct(plan.chance*100)));right.append(outcome);
-        if(plan.also)note(right,'KISK PvE picks above. Aion2Index also counts '+plan.also.target.name+' ('+pct(plan.also.target.chance*100)+'), for '+pct(plan.also.combined*100)+' including that alternative.');
-        if(a.plans.length>1)note(left,'Options are alternatives. Choose only one roll, then refresh.');
+        a.plans.forEach((option,n)=>{
+          const group=node('div','arm-reroll-choice');
+          const caption=node('strong','arm-reroll-label',(n+1)+' · Reroll '+option.line);
+          group.append(caption);
+          head(group,'Aim for','Per Sync');
+          option.targets.forEach((t,i)=>add(group,t,i+1,pct(t.chance*100),'target'));
+          const outcome=node('div','roll-outcome');
+          outcome.append(node('span','','Any listed target'),node('strong','',pct(option.chance*100)));group.append(outcome);
+          if(option.also)note(group,'Alternative · '+option.also.target.name+' ('+pct(option.also.target.chance*100)+'). Including it gives '+pct(option.also.combined*100)+' for this line.');
+          right.append(group);
+        });
+        if(a.plans.length>1)note(left,'Separate options for your current item. Change one line, then refresh. Chances cannot be added across options.');
       }else{
         right.append(node('strong','roll-advice',a.reason?'Check before rerolling':'Keep for now'));note(right,a.note);
         if(a.targets.length){
