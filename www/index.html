@@ -5099,27 +5099,32 @@ window.XianContent=(()=>{
   if(rows?.v===2){
    const {keys,items}=rows;
    if(!Array.isArray(keys)||!Array.isArray(items)||items.length>46)return null;
-   rows=items.map(([slot,id,at,groups])=>({slot,id,at,regions:groups.map(([checked,matched,usable,counts,peerCount=0,peers=[]],i)=>({
+   rows=items.map(([slot,id,at,groups,basis])=>({slot,id,at,basis,regions:groups.map(([checked,matched,usable,counts,peerCount=0,peers=[],low,high,boards,expected],i)=>({
     region:['Global','KR','TW'][i],checked,matched,usable,rolls:counts.map(([k,n])=>({key:keys[k],n})),
-    peerCount,peerRolls:peers.map(([k,n])=>({key:keys[k],n}))
+    low,high,boards,expected,peerCount,peerRolls:peers.map(([k,n])=>({key:keys[k],n}))
    }))}));
   }
   if(!Array.isArray(rows)||!rows.length||rows.length>46)return null;
   const seen=new Set(),out=[];
   for(const sample of rows){
-   const {slot,id,at,regions}=sample||{};
+   const {slot,id,at,regions,basis}=sample||{};
+   if(basis!==undefined&&basis!==null&&!['cp-slot','class-slot'].includes(basis))return null;
    if(!Number.isInteger(slot)||slot<1||slot>46||seen.has(slot)||!Number.isSafeInteger(id)||id<1||
       typeof at!=='string'||!Number.isFinite(Date.parse(at))||Date.parse(at)>Date.now()+300000||
       !Array.isArray(regions)||regions.length!==3)return null;
    seen.add(slot);
    const item={slot,id,at:new Date(at).toISOString(),regions:[]};
+   if(basis)item.basis=basis;
+   const maxPerPlayer=basis&&[11,12,13,14,15,16,23,24].includes(slot)?2:1;
    for(const region of ['Global','KR','TW']){
-    const {checked,matched,usable,rolls,partial,peerCount=0,peerRolls=[]}=regions.find(r=>r?.region===region)||{};
+    const {checked,matched,usable,rolls,partial,peerCount=0,peerRolls=[],low,high,boards,expected}=regions.find(r=>r?.region===region)||{};
     if(partial||![checked,matched,usable].every(Number.isInteger)||checked<1||checked>100||
-       matched>checked||usable>matched||usable<0||!Number.isInteger(peerCount)||peerCount<0||peerCount>Math.min(6,checked-matched))return null;
+       matched>checked*maxPerPlayer||usable>matched||usable<0||!Number.isInteger(peerCount)||peerCount<0||
+       peerCount>(basis?0:Math.min(6,checked-matched)))return null;
+    if(basis==='cp-slot'&&(![low,high,boards,expected].every(Number.isSafeInteger)||low<=0||high<low||boards<1||boards>expected||expected>500))return null;
     const counts=cleanSurveyLines(rolls,usable),peers=cleanSurveyLines(peerRolls,peerCount);
     if(!counts||!peers)return null;
-    item.regions.push({region,checked,matched,usable,rolls:counts,...(peerCount?{peerCount,peerRolls:peers}:{})});
+    item.regions.push({region,checked,matched,usable,rolls:counts,...(basis==='cp-slot'?{low,high,boards,expected}:{}),...(peerCount?{peerCount,peerRolls:peers}:{})});
    }
    out.push(item);
   }

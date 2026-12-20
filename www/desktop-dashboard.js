@@ -1717,12 +1717,22 @@ window.XianArmory = (() => {
     }
     let benchmarkMode='pve',arcanaSlot;
     function rankingNote(){
-      return 'Equipped frequency reflects daily observations. Per Sync is the chance on a single attempt.';
+      return 'Rangers by Combat Power · Public server boards · PvE and PvP combined';
+    }
+    function powerNote(s){
+      const samples=s.gear.map(x=>window.XianContent?.rangerSample?.(x.slotPos,x.id,s.profile.characterName,'Ranger'))
+        .filter(x=>x?.basis==='cp-slot'&&Date.now()-Date.parse(x.at)<=2*86400000).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+      const latest=samples[0];
+      if(!latest)return 'Waiting for ranked equipment from the desktop app. PvE builds are available now.';
+      const counts=latest.regions.map(r=>r.region+' '+r.checked+'/100').join(' · ');
+      const detail=latest.regions.map(r=>r.region+' · '+r.low.toLocaleString('en-US')+' – '+r.high.toLocaleString('en-US')+' CP · '+r.boards+'/'+r.expected+' server boards with data').join('\n');
+      return {counts:counts+' · '+samples.filter(x=>x.at===latest.at).length+'/'+s.gear.length+' slots · '+date(latest.at),detail};
+
     }
     const pct=n=>Number.isFinite(n)?Number(n.toFixed(1))+'%':'—';
     function quality(b,assessment){
       const q=node('span','arm-quality'),marks=node('span','arm-marks');
-      for(const line of assessment.lines){const status=line.status||'unknown';const m=node('span','',status==='weak'?'☆':status==='unknown'?'·':'★');m.dataset.line=status;m.title=line.name+' · '+status;marks.append(m)}
+      for(const line of assessment.lines){const status=line.review||assessment.plans.some(p=>p.line===line.name)?'weak':line.retain?'best':'unknown';const m=node('span','',status==='weak'?'☆':status==='unknown'?'·':'★');m.dataset.line=status;m.title=line.name+' · '+status;marks.append(m)}
       q.append(marks);b.append(q);
     }
     // Public Questlog snapshots, 2026-12-20. Each tuple has the item, random lines and optional Philosopher's Stone.
@@ -1781,39 +1791,36 @@ window.XianArmory = (() => {
         13:['Aulamus Ring','Might|Precision|Deadshot|Tempest Shot']
       }}
     ];
-    // Daily gear observations mix PvE and PvP. Use the same class and slot,
-    // prefer exact items, and keep equipped frequency separate from Sync odds.
+    // A single target list per slot family, regardless of item name or grade.
+    // Measured usage is not a Sync probability. Never mix the old level search
+    // or an unrelated class into the Combat Power population.
     function rollAdvice(a,x,mode,sample,names,skillCap){
       const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-      const pos=({12:11,14:13,16:15})[x.slotPos]||x.slotPos;
+      const pos=({12:11,14:13,16:15,24:23})[x.slotPos]||x.slotPos;
       const guides=mode==='pve'?buildReferences.map(b=>b.items[pos]).filter(g=>g&&!g[3]):[];
-      const exact=guides.filter(g=>norm(g[0])===norm(x.name));
-      const wanted=new Map(),votes=new Map(),counts=new Map(),byId=new Map(),skills=new Set();
-      for(const [id,name] of names)if(id.startsWith('skill:'))skills.add(norm(name));
       const held=new Set(a.lines.map(l=>norm(l.name)));
       if(!a.lines.length||held.size!==a.lines.length||held.has('')||held.has('unknownroll')||
-         ['Unknown roll','Duplicate roll','Ambiguous reference','Older reading'].includes(a.reason)){
+         ['Unknown roll','Duplicate roll','Older reading'].includes(a.reason)){
         if(a.reason==='Different item'){a.reason='Incomplete rolls';a.note='Refresh the equipped item to read its rolls.'}
         return a;
       }
+      const votes=new Map(),wanted=new Map(),counts=new Map(),byId=new Map(),skills=new Set();
+      for(const [id,name] of names)if(id.startsWith('skill:'))skills.add(norm(name));
       for(const l of a.lines)if(l.id!=null)byId.set(l.kind+':'+l.id,l.name);
-      const age=Date.now()-Date.parse(sample?.at);
-      const regions=sample?.id===x.id&&sample.slot===x.slotPos&&age>=-300000&&age<=2*86400000?sample.regions:[];
-      const same=regions.reduce((n,r)=>n+r.usable,0);
-      const supplement=same<10?regions.reduce((n,r)=>n+(r.peerCount||0),0):0;
-      const size=same+supplement;
-      // Slot guides may suggest goals when the current item has no verified
-      // plan. Their Stone lines are deliberately excluded from the vote.
-      const fallback=!exact.length&&a.needsReview&&!a.plans.length;
+      // First guide is the endgame PvE build. Count only normal rolls, never
+      // promote a bonus Stone as a reroll. Multiple builds can corroborate a stat.
       for(const g of guides)for(const name of g[1].split('|')){
         const key=norm(name);
         votes.set(key,(votes.get(key)||0)+1);
-        if(exact.includes(g)||fallback)wanted.set(key,name);
+        if(g===guides[0]||votes.get(key)>=2)wanted.set(key,name);
       }
+      const age=Date.now()-Date.parse(sample?.at);
+      const source=mode==='class'?'class-slot':'cp-slot';
+      const regions=sample?.basis===source&&sample.id===x.id&&sample.slot===x.slotPos&&age>=-300000&&age<=2*86400000?sample.regions:[];
+      const size=regions.reduce((n,r)=>n+r.usable,0);
       if(size>=10){
         const totals=new Map();
-        for(const r of regions)for(const l of [...r.rolls,...(supplement?r.peerRolls||[]:[])])
-          totals.set(l.key,(totals.get(l.key)||0)+l.n);
+        for(const r of regions)for(const l of r.rolls)totals.set(l.key,(totals.get(l.key)||0)+l.n);
         for(const [id,n] of totals){
           const name=byId.get(id)||names.get(id);
           if(!name)continue;
@@ -1822,24 +1829,39 @@ window.XianArmory = (() => {
           if(id.startsWith('skill:'))skills.add(key);
           if(n*2>=size)wanted.set(key,name);
         }
-        a.observation={size,slot:supplement>0};
+        a.observation={size,regions};
       }
       const support=l=>counts.get(norm(l.name))||0;
       const priority=l=>Number(wanted.has(norm(l.name)))*2+support(l)/Math.max(1,size);
       const prefer=(l,r)=>priority(r)-priority(l)||(votes.get(norm(r.name))||0)-(votes.get(norm(l.name))||0);
-      const protect=new Set(exact.filter(g=>g[2]).map(g=>norm(g[2])));
+      const protect=new Set();
+      if(guides[0]?.[2])protect.add(norm(guides[0][2]));
       for(const l of a.lines){
         const key=norm(l.name);
-        if(wanted.has(key)||protect.has(key)||l.standing==='best'||l.status==='best'||l.share>=90){
+        if(wanted.has(key)||protect.has(key)||(!guides.length&&(l.standing==='best'||l.status==='best'||l.share>=90))){
           protect.add(key);l.retain=true;
         }
       }
+      // Preserve verified odds only for the precise allowed outcomes on this item.
+      // Recalculate the total when some targets are not slot priorities.
       const original=a.plans.length;
       a.plans=a.plans.filter(p=>!protect.has(norm(p.line)));
-      for(const plan of a.plans)plan.targets.sort(prefer);
+      for(const plan of a.plans){
+        if(guides.length&&plan.targets.length){
+          const best=plan.targets.filter(t=>wanted.has(norm(t.name)));
+          if(best.length!==plan.targets.length){
+            plan.targets=best;plan.chance=best.reduce((n,t)=>n+t.chance,0);
+            plan.gain=best.reduce((n,t)=>n+t.chance*(t.share||0),0);
+            delete plan.also;
+          }
+          if(plan.also&&!wanted.has(norm(plan.also.target.name)))delete plan.also;
+        }
+        plan.targets.sort(prefer);
+      }
+      a.plans=a.plans.filter(p=>p.chance>0);
       a.replace=a.plans.map(p=>p.line);
       if(original&&!a.plans.length){
-        a.note='Keep these rolls. The proposed replacements would remove a priority roll.';
+        a.note='Keep these rolls. No verified change improves a priority roll.';
         a.targets=[];
       }
       if(a.observation){
@@ -1850,8 +1872,8 @@ window.XianArmory = (() => {
         a.lines.forEach(frequency);
         for(const plan of a.plans)plan.targets.forEach(frequency);
       }
-      if(!a.plans.length&&a.needsReview){
-        const weaker=a.lines.filter(l=>!l.retain);
+      if(!a.plans.length&&(a.needsReview||guides.length||a.observation)){
+        const weaker=a.lines.filter(l=>!l.retain).sort((l,r)=>support(l)-support(r));
         let freeSkills=Number.isInteger(skillCap)?skillCap-a.lines.filter(l=>l.retain&&l.kind==='skill').length:Infinity;
         const missing=[...wanted].filter(([key])=>!held.has(key)).map(([key,name])=>({
           name,usage:counts.has(key)?100*counts.get(key)/size:undefined
@@ -1861,19 +1883,26 @@ window.XianArmory = (() => {
           freeSkills--;return true;
         });
         const count=Math.min(weaker.length,missing.length);
-        const basis=guides.length?(exact.length?'PvE build':'PvE slot priorities'):'Daily equipment';
         a.targets=[];
         if(count){
           a.goals=missing.slice(0,count);
-          a.note=basis+' · Check which targets this item allows before using Sync.';
+          a.needsReview=true;
+          a.note='Slot priorities · Confirm the available rolls on this item before using Sync.';
           a.reason='Target '+a.goals.map(t=>t.name).join(' · ');
-          for(const l of weaker)l.review=true;
-        }else if(!weaker.length){
+          // Match a skill to another skill first when the piece is at its cap.
+          const options=weaker.slice();
+          for(const [i,t] of a.goals.entries()){
+            const skill=skills.has(norm(t.name));
+            const candidate=options.find(l=>(l.kind==='skill')===skill)||options[0];
+            options.splice(options.indexOf(candidate),1);
+            candidate.review=true;candidate.targetIndex=i+1;t.from=candidate.name;
+          }
+        }else if(!weaker.length||wanted.size){
           a.reason=null;a.needsReview=false;
-          a.note=basis+' · All current rolls are worth keeping.';
+          a.note='No higher priority roll missing for this slot.';
         }else{
           a.reason='No clear upgrade';
-          a.note=!wanted.size&&!a.observation?'Waiting for more same-class equipment readings ('+size+'/10).':'No stronger replacement identified for the remaining rolls.';
+          a.note=!a.observation?'Waiting for more same-class equipment readings ('+size+'/10).':'No stronger replacement identified for the remaining rolls.';
         }
       }
       return a;
@@ -1903,7 +1932,7 @@ window.XianArmory = (() => {
       // Never use Ranger builds or their probability tables for another class.
       const ranger=s.profile.className==='Ranger';
       if(!ranger){
-        if(!sample||Date.now()-Date.parse(sample.at)>2*86400000)return node('p','arm-note','Waiting for '+s.profile.className+' data.');
+        if(sample?.basis!=='class-slot'||Date.now()-Date.parse(sample.at)>2*86400000)return node('p','arm-note','Waiting for '+s.profile.className+' data.');
         const usable=sample.regions.reduce((sum,r)=>sum+r.usable+(r.peerCount||0),0);
         if(usable<10)return node('p','arm-note','Too few matching '+s.profile.className+' items ('+usable+'/10).');
       }
@@ -1929,12 +1958,12 @@ window.XianArmory = (() => {
       label.dataset.grade=x.grade||'';label.append(node('strong','',x.name),node('small','',slot(x)+' · '+choice));
       const art=node('span','arm-tile-art');art.dataset.grade=x.grade;art.append(img(x.icon));
       if(x.exceedLevel||x.enchantLevel)art.append(node('b',x.exceedLevel?'arm-break':'arm-enh','+'+(x.exceedLevel||x.enchantLevel)));
-      if(plan)summary.append(node('b','arm-index',number));
+      if(plan||a.goals)summary.append(node('b','arm-index',number));
       summary.append(art,label);
       if(plan)summary.append(node('b','arm-gain',pct(plan.chance*100)+' per Sync'));
       const chevron=node('span','arm-chevron');chevron.setAttribute('aria-hidden','true');summary.append(chevron);box.append(summary);
       const body=node('div','arm-comparison'),left=node('div','roll-panel'),right=node('div','roll-panel');
-      const shareOf=l=>a.observation?l.usage:l.share;
+      const shareOf=l=>a.observation?l.usage:undefined;
       function head(panel,text,last){
         const h=node('div','roll-title');h.append(node('strong','',text),node('span','',a.observation?'Equipped':'Rangers'),node('span','',last));panel.append(h);
       }
@@ -1958,9 +1987,9 @@ window.XianArmory = (() => {
         const next=a.plans.some(p=>p.line===line.name);
         const first=next&&line.name===plan?.line;
         const check=!line.retain&&(a.reason||line.share==null);
-        add(left,line,0,first?'Reroll':next?'Option':line.review?'Review':check?'Undecided':'Keep',first?'reroll':next?'later':check?'check':'keep');
+        add(left,line,0,first?'Reroll':next?'Option':line.review?'Swap '+line.targetIndex:check?'—':'Keep',first||line.review?'reroll':next?'later':check?'check':'keep');
       }
-      if(a.observation)note(left,'Sample of '+a.observation.size+' Rangers · '+(a.observation.slot?'Same slot, multiple items':'Same item')+' · PvE and PvP');
+      if(a.observation)note(left,a.observation.size+' items · All names and grades · '+a.observation.regions.map(r=>r.region+' '+r.usable).join(' · '));
       if(!a.lines.length)note(left,'Rolls unavailable');
       if(plan){
         a.plans.forEach((option,n)=>{
@@ -1976,8 +2005,13 @@ window.XianArmory = (() => {
         });
         if(a.plans.length>1)note(left,'Separate options for your current item. Change one line, then refresh. Chances cannot be added across options.');
       }else{
-        right.append(node('strong','roll-advice',a.goals?'Priority targets':a.reason?'Check before rerolling':'Keep for now'));
-        if(a.goals)for(const [i,t] of a.goals.entries())right.append(node('strong','arm-arc-target',(i+1)+' · '+t.name+(Number.isFinite(t.usage)?' · '+pct(t.usage)+' equipped':'')));
+        right.append(node('strong','roll-advice',a.goals?'BiS targets':a.reason?'No recommendation yet':'Keep for now'));
+        if(a.goals)for(const [i,t] of a.goals.entries()){
+          const row=node('div','arm-bis-pair');
+          row.append(node('b','roll-number',i+1),node('span','arm-bis-out',t.from),node('span','arm-bis-arrow','→'),node('strong','',t.name));
+          if(Number.isFinite(t.usage))row.append(node('span','arm-bis-rate',pct(t.usage)));
+          right.append(row);
+        }
         note(right,a.note);
         if(a.targets.length){
           head(right,'Other options','');
@@ -2002,7 +2036,7 @@ window.XianArmory = (() => {
         entry.hint.textContent=note.textContent;
       }
       redrawRangers=()=>{if(v===version&&current===s)advice.forEach(renderAdvice)};
-      info(card,s.profile.className+' · Daily targets use only the same class, item and slot. At least 10 readable matches are required.');
+      info(card,s.profile.className+' · Daily targets use the same class and equipment category. At least 10 readable matches are required.');
       if(!s.gear.length){info(card,'No public equipment yet.');return}
       const count=node('p','arm-note','Checking upgrade limits…');count.id='arm-equipment-limit-count';card.append(count);
       const queue=[];
@@ -2045,8 +2079,14 @@ window.XianArmory = (() => {
       const v=version,s=current,ref=benchmarks[benchmarkMode];
       const labels=section('Soul lines'),switcher=node('div','arm-board-choices');
       for(const [mode,text] of [['pve','PvE'],['pvp','PvP']]){const b=button(text,()=>{benchmarkMode=mode;show('Upgrades')});b.setAttribute('aria-pressed',String(mode===benchmarkMode));switcher.append(b)}
-      labels.append(switcher);
-      const slots=Object.keys(ref.pieces),items=slots.map(key=>s.gear.find(x=>x.slotPosName===key)).filter(Boolean);
+      const power=node('details','arm-power-source'),summary=node('summary'),explanation=node('div','arm-note');
+      power.append(summary,explanation);labels.append(switcher,power);
+      function showSource(){
+        const model=powerNote(s);
+        summary.textContent='Ranger CP · '+(model.counts||'Waiting for ranked data');
+        explanation.textContent=(model.detail||model)+'\nHighest Combat Power among Rangers indexed on public Shugo.GG server boards. Gear from NCSOFT. Both play modes count. Equipped shows how often a roll appears on items of this type.';
+      }
+      const slots=[...new Set([...Object.keys(ref.pieces),'Bracelet1'])],items=slots.map(key=>s.gear.find(x=>x.slotPosName===key)).filter(Boolean);
       const gridBox=node('div','arm-grid arm-rated-grid');labels.append(gridBox);
       const entries=items.map(x=>{const b=tile(x,'item');gridBox.append(b);return {x,b}});
       const arcana=s.gear.filter(x=>ref.cards[x.slotPosName]||x.slotPos===46||/^(Arcana6|Scales)$/i.test(x.slotPosName));
@@ -2060,7 +2100,7 @@ window.XianArmory = (() => {
         if(!result)return;
         results.set(entry.x,result);
         for(const stat of result.data.subStats||[])names.set('stat:'+stat.id,stat.name);
-        if(entry.b){const rule=ref.pieces[entry.x.slotPosName];entry.a=result.at===s.at?dailyAdvice(entry.x,result.data,rule,benchmarkMode,names):window.XianRangerRankings.advise(entry.x,result.data,rule,syncPools[entry.x.id],benchmarkMode);
+        if(entry.b){const rule=ref.pieces[entry.x.slotPosName]??{lines:[],capacity:0,replace:[]};entry.a=result.at===s.at?dailyAdvice(entry.x,result.data,rule,benchmarkMode,names):window.XianRangerRankings.advise(entry.x,result.data,rule,syncPools[entry.x.id],benchmarkMode);
           entry.b.querySelector('.arm-quality')?.remove();quality(entry.b,entry.a)}
       }
       const saved=await Promise.all(all.map(e=>savedDetail('item',e.x,s)));if(v!==version)return;
@@ -2079,7 +2119,7 @@ window.XianArmory = (() => {
         const expanded=new Map([...reports.querySelectorAll('.arm-recommend')].map(e=>[e.dataset.slot,e.open]));
         const focus=document.activeElement?.closest('.arm-recommend')?.dataset.slot;
         const focusedCard=document.activeElement?.closest('.arm-arcana-gallery button')?.dataset.slot;
-        reports.replaceChildren();labels.querySelector('.arm-resonance')?.remove();
+        showSource();reports.replaceChildren();labels.querySelector('.arm-resonance')?.remove();
         status();
         const fresh=e=>results.get(e.x)?.at===s.at;
         const priority=entries.filter(e=>fresh(e)&&e.a?.plans.length).sort((a,b)=>window.XianRangerRankings.priorityOrder(a.a,b.a)||a.x.slotPos-b.x.slotPos);
@@ -2087,9 +2127,11 @@ window.XianArmory = (() => {
           const c=section(title,reports);c.querySelector('h2').append(node('small','arm-count xian-count-badge',String(rows.length)));
           info(c,caption);rows.forEach((e,i)=>recommendation(c,e,i+1,first&&i===0));
         }
-        routes('Upgrade priority',priority,true,priority.length?'The red roll is the one to replace. Targets start at 1 for each item. Sorted by the chance of any listed target.':'No verified reroll for the current readings.');
-        const unverified=entries.filter(e=>!fresh(e)||!e.a||e.a.needsReview).map(e=>!fresh(e)&&e.a?{...e,a:{...e.a,plans:[],targets:[],reason:'Older reading',note:'Last read '+date(results.get(e.x).at)+'. Refresh this item in the equipped set before spending a Sync.'}}:e);
-        if(unverified.length)routes('Items to review',unverified,false,'Verify targets in game before spending a Sync.');
+        const suggestions=entries.filter(e=>fresh(e)&&e.a?.goals?.length&&!e.a.plans.length);
+        const upgrades=[...priority,...suggestions];
+        routes('Upgrade priority',upgrades,true,upgrades.length?'Red marks the roll to replace. Match its number to the BiS target. Per Sync appears only for verified item odds.':'No higher priority roll identified.');
+        const unverified=entries.filter(e=>!fresh(e)||!e.a||e.a.needsReview&&!upgrades.includes(e)).map(e=>!fresh(e)&&e.a?{...e,a:{...e.a,plans:[],targets:[],reason:'Older reading',note:'Last read '+date(results.get(e.x).at)+'. Refresh this item in the equipped set before spending a Sync.'}}:e);
+        if(unverified.length)routes('Awaiting data',unverified,false,'No replacement until the rolls and slot priorities are available.');
         const kept=entries.filter(e=>fresh(e)&&e.a&&!e.a.needsReview&&!e.a.plans.length);
         if(kept.length)routes('Keep for now',kept,false,'These items have no clear next upgrade in this comparison. Expand to check their rolls.');
         if(extra.length){
