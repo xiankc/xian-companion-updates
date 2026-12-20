@@ -497,9 +497,12 @@ function readFromPC(){
 }
 function hasEquippedSurvey(){
  try{
-  const profile=JSON.parse(localStorage.getItem('xian-armory-1/profile')||'null');
-  const gear=profile?.gear?.filter(x=>x.id>0&&x.slotPos>0&&x.slotPos<=46);
-  return gear?.length&&gear.every(x=>window.XianContent?.rangerSample?.(x.slotPos,x.id));
+  for(const name of window.XianRoster?.names?.()||['XIAN']){
+   const p=JSON.parse(localStorage.getItem('xian-armory-1/'+(name==='XIAN'?'':'alt/'+name+'/')+'profile')||'null');
+   if(!p?.profile?.className||p.profile.characterName!==name)return false;
+   for(const x of p.gear||[])if(x.id>0&&x.slotPos>0&&x.slotPos<=46&&!window.XianContent?.rangerSample?.(x.slotPos,x.id,name,p.profile.className))return false;
+  }
+  return true;
  }catch{return false}
 }
 function checkOnEntry(){

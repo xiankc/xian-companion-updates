@@ -83,10 +83,6 @@ async function armoryRefresh(name,a){
 }
 async function armoryGet(name,key,force){
  let a=armories.get(name);if(!a)armories.set(name,a={current:null,query:'',details:new Map(),pending:null,retryAt:0});
- if(key==='rankings-pve'||key==='rankings-pvp'){
-  const r=await pageFetch(external('https://aion2index.com/c/eu/bakarma/XIAN/upgrades'+(key==='rankings-pvp'?'?meta=pvp':'')),{headers:{accept:'text/html'},cache:'no-store'});
-  if(!r.ok)throw Error('HTTP '+r.status);return await r.text();
- }
  const now=Date.now();
  if(key==='profile'){
   if(a.pending)return a.pending;
