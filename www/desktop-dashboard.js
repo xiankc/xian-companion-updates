@@ -1987,7 +1987,7 @@ window.XianArmory = (() => {
         const next=a.plans.some(p=>p.line===line.name);
         const first=next&&line.name===plan?.line;
         const check=!line.retain&&(a.reason||line.share==null);
-        add(left,line,0,first?'Reroll':next?'Option':line.review?'Swap '+line.targetIndex:check?'—':'Keep',first||line.review?'reroll':next?'later':check?'check':'keep');
+        add(left,line,0,first?'Reroll':next?'Option':line.review?'Reroll '+line.targetIndex:check?'—':'Keep',first||line.review?'reroll':next?'later':check?'check':'keep');
       }
       if(a.observation)note(left,a.observation.size+' items · All names and grades · '+a.observation.regions.map(r=>r.region+' '+r.usable).join(' · '));
       if(!a.lines.length)note(left,'Rolls unavailable');
