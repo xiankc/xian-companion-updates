@@ -1809,12 +1809,9 @@ s-visible,.xp-lit):before{background:var(--edge)}
 }
 
 
-#character .arm-survey-item>.arm-note{margin:0;padding:0 14px 12px;overflow-wrap:anywhere}
-#character .arm-survey-item{margin-top:10px;border:1px solid #343434;border-radius:10px;overflow:hidden;background:#171717}
-#character .arm-survey-head{display:flex;align-items:center;gap:12px;padding:12px 14px}
-#character .arm-survey-head img{width:36px;height:36px;object-fit:contain;border-radius:6px}
-#character .arm-survey-head strong{font-size:14px;overflow-wrap:anywhere}
-#character .arm-survey-head small{color:#bdc8d1;font-size:12px}
+#character .arm-roll-status:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 0 0}
+#character .arm-roll-status span{flex:1 1 190px;overflow-wrap:anywhere}
+#character .arm-roll-status button{flex:none}
 
 #character .arm-rolls .arm-actions-only :is(.arm-compare-line,.roll-title){grid-template-columns:minmax(0,1fr) 58px}
 #character .arm-rolls .arm-actions-only :is(.roll-share,.roll-title span:first-of-type){display:none}
