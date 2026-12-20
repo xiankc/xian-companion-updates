@@ -1875,12 +1875,34 @@ window.XianArmory = (() => {
         a.lines.forEach(frequency);
         for(const plan of a.plans)plan.targets.forEach(frequency);
       }
+      // Rank the whole slot before filtering out rolls already on this piece.
+      // Slot priorities include alternatives, even if they cannot all fit at once.
+      const ranking=new Map(wanted);
+      const referenceRanks=new Map();
+      if(!guides.length&&mode==='pvp'){
+        for(const t of [...a.lines,...(a.targets||[]),...a.plans.flatMap(p=>p.targets)]){
+          const key=norm(t.name);
+          if(t.retain||t.standing==='best'||t.status==='best')ranking.set(key,t.name);
+          if(t.rank>0)referenceRanks.set(key,t.rank);
+        }
+      }
+      const targets=new Set();
+      for(const plan of a.plans)for(const t of plan.targets){
+        const key=norm(t.name);
+        targets.add(key);
+        if(!ranking.has(key))ranking.set(key,t.name);
+      }
+      a.bis=[...ranking].map(([key,name])=>({
+        name,owned:held.has(key),target:targets.has(key),kind:skills.has(key)?'skill':'stat',
+        usage:counts.has(key)?100*counts.get(key)/size:undefined
+      })).sort((l,r)=>prefer(l,r)||(referenceRanks.get(norm(l.name))??Number.MAX_SAFE_INTEGER)-(referenceRanks.get(norm(r.name))??Number.MAX_SAFE_INTEGER));
+      const positions=new Map();
+      a.bis.forEach((t,i)=>{t.position=i+1;positions.set(norm(t.name),t.position)});
+      for(const plan of a.plans)plan.targets=plan.targets.map(t=>({...t,position:positions.get(norm(t.name))}));
       if(!a.plans.length&&(a.needsReview||guides.length||a.observation)){
         const weaker=a.lines.filter(l=>!l.retain).sort((l,r)=>support(l)-support(r));
         let freeSkills=Number.isInteger(skillCap)?skillCap-a.lines.filter(l=>l.retain&&l.kind==='skill').length:Infinity;
-        const missing=[...wanted].filter(([key])=>!held.has(key)).map(([key,name])=>({
-          name,usage:counts.has(key)?100*counts.get(key)/size:undefined
-        })).sort(prefer).filter(l=>{
+        const missing=a.bis.filter(l=>!l.owned&&wanted.has(norm(l.name))).filter(l=>{
           if(!skills.has(norm(l.name)))return true;
           if(freeSkills<=0)return false;
           freeSkills--;return true;
@@ -1894,11 +1916,11 @@ window.XianArmory = (() => {
           a.reason='Target '+a.goals.map(t=>t.name).join(' · ');
           // Match a skill to another skill first when the piece is at its cap.
           const options=weaker.slice();
-          for(const [i,t] of a.goals.entries()){
+          for(const t of a.goals){
             const skill=skills.has(norm(t.name));
             const candidate=options.find(l=>(l.kind==='skill')===skill)||options[0];
             options.splice(options.indexOf(candidate),1);
-            candidate.review=true;candidate.targetIndex=i+1;t.from=candidate.name;
+            candidate.review=true;candidate.targetIndex=t.position;t.target=true;
           }
         }else if(!weaker.length||wanted.size){
           a.reason=null;a.needsReview=false;
@@ -1994,32 +2016,37 @@ window.XianArmory = (() => {
       }
       if(a.observation)note(left,a.observation.size+' items · All names and grades · '+a.observation.regions.map(r=>r.region+' '+r.usable).join(' · '));
       if(!a.lines.length)note(left,'Rolls unavailable');
+      if(a.bis?.length){
+        right.classList.add('arm-bis-list');
+        if(!a.bis.some(t=>Number.isFinite(t.usage)))right.classList.add('arm-actions-only');
+        head(right,'BiS stats','Status');
+        for(const t of a.bis){
+          add(right,t,t.position,t.owned?'✓':t.target?'Target':'',t.owned?'owned':t.target?'target':'alternative');
+          if(t.owned){
+            const tick=right.lastElementChild.querySelector('.roll-action');
+            tick.setAttribute('aria-label','Already equipped');tick.title='Already equipped';
+          }
+        }
+      }else{
+        right.append(node('strong','roll-advice','BiS stats'));
+        note(right,a.note||'No verified priorities for this slot yet.');
+      }
       if(plan){
-        a.plans.forEach((option,n)=>{
+        const odds=node('details','arm-sync-odds');
+        odds.append(node('summary','','Sync chances'));
+        a.plans.forEach(option=>{
           const group=node('div','arm-reroll-choice');
-          const caption=node('strong','arm-reroll-label',(n+1)+' · Reroll '+option.line);
+          const caption=node('strong','arm-reroll-label','Reroll '+option.line);
           group.append(caption);
           head(group,'Aim for','Per Sync');
-          option.targets.forEach((t,i)=>add(group,t,i+1,pct(t.chance*100),'target'));
+          option.targets.forEach(t=>add(group,t,t.position,pct(t.chance*100),'target'));
           const outcome=node('div','roll-outcome');
           outcome.append(node('span','','Any listed target'),node('strong','',pct(option.chance*100)));group.append(outcome);
           if(option.also)note(group,'Alternative · '+option.also.target.name+' ('+pct(option.also.target.chance*100)+'). Including it gives '+pct(option.also.combined*100)+' for this line.');
-          right.append(group);
+          odds.append(group);
         });
-        if(a.plans.length>1)note(left,'Separate options for your current item. Change one line, then refresh. Chances cannot be added across options.');
-      }else{
-        right.append(node('strong','roll-advice',a.goals?'BiS targets':a.reason?'Roll information':'Keep for now'));
-        if(a.goals)for(const [i,t] of a.goals.entries()){
-          const row=node('div','arm-bis-pair');
-          row.append(node('b','roll-number',i+1),node('span','arm-bis-out',t.from),node('span','arm-bis-arrow','→'),node('strong','',t.name));
-          if(Number.isFinite(t.usage))row.append(node('span','arm-bis-rate',pct(t.usage)));
-          right.append(row);
-        }
-        note(right,a.note);
-        if(a.targets.length){
-          head(right,'Other options','');
-          a.targets.forEach((t,i)=>add(right,t,i+1,'','option'));
-        }
+        left.append(odds);
+        if(a.plans.length>1)note(odds,'Separate options for your current item. Change one line, then refresh. Chances cannot be added across options.');
       }
       body.append(left,right);box.append(body);
       if(plan&&a.exact&&a.swaps?.length&&a.sync?.line===plan.line&&a.swaps.every(s=>a.plans.some(p=>p.line===s.line&&p.targets.some(t=>t.name===s.target)))){
@@ -2134,6 +2161,7 @@ window.XianArmory = (() => {
         message.replaceChildren(node('span','','Rolls unavailable from NCSOFT · '+pending.map(e=>slot(e.x)).join(', ')),retry);
       }
       function draw(){
+        const oddsOpen=new Set([...reports.querySelectorAll('.arm-sync-odds[open]')].map(e=>e.closest('.arm-recommend').dataset.slot));
         const expanded=new Map([...reports.querySelectorAll('.arm-recommend')].map(e=>[e.dataset.slot,e.open]));
         const focus=document.activeElement?.closest('.arm-recommend')?.dataset.slot;
         const focusedCard=document.activeElement?.closest('.arm-arcana-gallery button')?.dataset.slot;
@@ -2147,7 +2175,7 @@ window.XianArmory = (() => {
         }
         const suggestions=entries.filter(e=>fresh(e)&&e.a?.goals?.length&&!e.a.plans.length);
         const upgrades=[...priority,...suggestions];
-        if(upgrades.length)routes('Upgrade priority',upgrades,true,'Red marks the roll to replace. Match its number to the BiS target. Per Sync appears only for verified item odds.');
+        if(upgrades.length)routes('Upgrade priority',upgrades,true,'BiS stats are ranked by slot. ✓ means equipped. Red marks the roll to replace. Check available targets in game before using Sync.');
         const unverified=entries.filter(e=>fresh(e)&&e.a?.needsReview&&!upgrades.includes(e));
         if(unverified.length)routes('Awaiting data',unverified,false,'These rolls have no confirmed replacement yet.');
         const kept=entries.filter(e=>fresh(e)&&e.a&&!e.a.needsReview&&!e.a.plans.length);
@@ -2190,7 +2218,7 @@ window.XianArmory = (() => {
             if(r.at!==s.at)info(block,'Rolls saved '+date(r.at));
           }else info(block,'Card details unavailable.');g.append(block)}
         if(focusedCard)gallery.querySelector('[data-slot="'+focusedCard+'"]')?.focus({preventScroll:true});
-        for(const box of reports.querySelectorAll('.arm-recommend')){if(expanded.has(box.dataset.slot))box.open=expanded.get(box.dataset.slot);if(box.dataset.slot===focus)box.firstElementChild.focus({preventScroll:true})}
+        for(const box of reports.querySelectorAll('.arm-recommend')){if(expanded.has(box.dataset.slot))box.open=expanded.get(box.dataset.slot);if(oddsOpen.has(box.dataset.slot))box.querySelector('.arm-sync-odds')?.setAttribute('open','');if(box.dataset.slot===focus)box.firstElementChild.focus({preventScroll:true})}
       }
       function pips(level,maximum){
         const row=node('span','arm-arc-pips');row.setAttribute('aria-label','Level '+level+' of '+maximum);
