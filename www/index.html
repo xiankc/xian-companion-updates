@@ -6053,7 +6053,7 @@ window.XianRoster = (() => {
      const d=el('details'),s=el('summary',null,'arm-tile');s.dataset.grade=item.grade||'';
      const art=el('span',null,'arm-tile-art');if(item.icon)art.append(img(item.icon));
      if(item.exceedLevel||item.enchantLevel)art.append(el('b','+'+(item.exceedLevel||item.enchantLevel),item.exceedLevel?'arm-break':'arm-enh'));
-     const text=el('span',null,'arm-tile-copy');text.append(el('strong',item.name,'arm-name'),el('small',[item.slotPosName?.replace(/([a-z])([A-Z])/g,'$1 $2'),item.grade].filter(Boolean).join(' · ')));
+     const text=el('span',null,'arm-tile-copy');text.append(el('strong',item.name,'arm-name'),el('small',[item.slotPosName?.replace(/([a-z])([A-Z])/g,'$1 $2'),item.grade==='Epic'?'Heroic':item.grade].filter(Boolean).join(' · ')));
      s.append(art,text);const stats=el('div',null,'rr-lines');d.append(s,stats);grid.append(d);
      let busy=false,done=false;d.ontoggle=async()=>{if(!d.open||busy||done)return;busy=true;stats.textContent='Loading item…';
       const cache='item/'+name+'/'+item.slotPos, signature=[data.at,item.id,item.enchantLevel,item.exceedLevel].join('/');let detail=read(cache,null);
@@ -6443,7 +6443,7 @@ window.XianFarmCatalog = (() => {
  function itemLabel(parent,row){
   const label=add(parent,'span','');label.className='sv-item';
   const picture=add(label,'i','');picture.className='sv-picture';picture.setAttribute('aria-hidden','true');
-  const grade=grades[row.id];
+  const grade=/\(Heroic\)(?:\s*\(Bound\))?$/i.test(row.name)?5:grades[row.id];
   if(grade)picture.dataset.rarity=grade;
   const src=names[row.id]?.image;
   if(phone&&extras[row.id]){

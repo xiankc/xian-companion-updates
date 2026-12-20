@@ -7,7 +7,8 @@
 .sv-card .sv-picture[data-rarity="2"]{--sv-top:#11291c;--sv-base:#235539;--sv-edge:#3b8551}
 .sv-card .sv-picture[data-rarity="3"]{--sv-top:#10263d;--sv-base:#1e507e;--sv-edge:#3c7cba}
 .sv-card .sv-picture[data-rarity="4"]{--sv-top:#402c09;--sv-base:#946612;--sv-edge:#d6a437}
-.sv-card .sv-picture[data-rarity="5"]{--sv-top:#2e1b40;--sv-base:#613884;--sv-edge:#9966c4}
+.sv-card .sv-picture[data-rarity="5"]{--sv-top:#391b0b;--sv-base:#783512;--sv-edge:#ff9145}
+html[data-mobile-app] .sv-card .sv-picture[data-rarity="5"] + .sv-label{color:#ff9145}
 .sv-card .sv-picture[data-rarity="7"]{--sv-top:#0c3032;--sv-base:#15615c;--sv-edge:#2d9d92}
 .sv-card .sv-picture img{grid-area:1/1;object-fit:contain;filter:drop-shadow(0 1px 1px #0009)}
 .sv-card .sv-picture:empty::before{content:"";width:10px;height:10px;transform:rotate(45deg);border:1px solid #888;border-radius:2px}

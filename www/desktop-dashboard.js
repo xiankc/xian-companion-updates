@@ -141,7 +141,7 @@ window.XianRangerRankings = (() => {
       ...(detail.subSkills||[]).map(v=>({...v,kind:'skill',value:'+'+v.level}))];
     const valid=raw.every(v=>text(v.name));
     const catalogue=new Map([...(ref.sync?.targets||[]),...ref.lines].map(v=>[lineKey(v),v]));
-    const lines=raw.map(v=>({...valid&&catalogue.get(lineKey(v)),...v,name:text(v.name)?v.name:'Unknown roll'}));
+    const lines=raw.map(v=>({...ref.id!=null&&item.id===ref.id&&valid&&catalogue.get(lineKey(v)),...v,name:text(v.name)?v.name:'Unknown roll'}));
     const sameItem=ref.id!=null&&item.id===ref.id;
     const held=new Set(lines.map(lineKey)),unheld=t=>!held.has(lineKey(t));
     const signature=v=>JSON.stringify([lineKey(v),String(v.value).trim().replace(',','.')]);
@@ -224,7 +224,7 @@ window.XianRangerRankings = (() => {
     }
     a.replace=a.plans.map(p=>p.line);
     if(!a.plans.length){
-      if(a.reason==='Different item')a.note='The slot reference is for '+ref.name+'. Refresh the equipped set. No odds are applied across items.';
+      if(a.reason==='Different item')a.note='Aion2Index still lists '+ref.name+' for this slot. No shares or Sync odds are applied across items.';
       else if(a.reason==='Line count differs')a.note='Your item has '+a.lines.length+' lines. The reference has '+ref.capacity+'. Refresh the item before spending a Sync.';
       else if(a.reason==='Unrecognized stat')a.note='A stat is missing from this item’s verified roll pool. Refresh the roll list before spending a Sync.';
       else if(a.reason==='Unverified odds')a.note='The current lines differ from the ranked sample and their odds cannot be verified. Treat missing stats as ideas only.';
@@ -528,6 +528,7 @@ window.XianArmory = (() => {
   const short=n=>Number.isFinite(n)&&n>=10000?(n/1000).toFixed(1).replace(/\.0$/,'')+'K':fmt(n);
   async function json(url){const r=await fetch(url,{credentials:'omit',cache:'no-store'});if(!r.ok)throw Error('Unavailable');return r.json()}
   const human=s=>String(s||'').replace(/([a-z])([A-Z0-9])/g,'$1 $2');
+  const gradeName=g=>g==='Epic'?'Heroic':g;
   const slot=x=>({MainHand:'Main hand',SubHand:'Off hand',EarringR:'Right earring',EarringL:'Left earring'})[x.slotPosName]||human(x.slotPosName);
   function valid(s,n=who){return s?.profile?.characterName===(n||'XIAN')&&s.profile.serverId==1316&&(n||s.profile.raceName==='Elyos')&&['gear','skills','stats','boards','appearance'].every(k=>Array.isArray(s[k]))&&Array.isArray(s.titles?.titleList)&&s.companions&&Number.isFinite(Date.parse(s.at))}
   const tooltipBindings=new WeakMap();
@@ -709,13 +710,13 @@ window.XianArmory = (() => {
       if(levels.length)tip.append(node('small','arm-note',levels.join(' · ')));
     }
     function renderTip(x,d,at){
-      tip.classList.remove('arm-item-tip','arm-skill-tip');if(x.category && x.skillLevel!=null){skillTip(x);return}tip.replaceChildren();const hh=node('header');if(x.icon)hh.append(img(x.icon));const label=node('div');label.append(node('strong','arm-name',x.name),node('small','',[x.grade,x.summary||slot(x)].filter(Boolean).join(' · ')));hh.append(label);tip.dataset.grade=x.grade||'';tip.append(hh);
+      tip.classList.remove('arm-item-tip','arm-skill-tip');if(x.category && x.skillLevel!=null){skillTip(x);return}tip.replaceChildren();const hh=node('header');if(x.icon)hh.append(img(x.icon));const label=node('div');label.append(node('strong','arm-name',x.name),node('small','',[gradeName(x.grade),x.summary||slot(x)].filter(Boolean).join(' · ')));hh.append(label);tip.dataset.grade=x.grade||'';tip.append(hh);
       if(x.notes)group(tip,'Details',x.notes);
       if(!d)return;
       tip.classList.add('arm-item-tip');tip.replaceChildren();
       const band=node('header','arm-tip-band'),lead=node('div');
       lead.append(node('strong','arm-name',(x.enchantLevel?'+'+x.enchantLevel+' ':'')+x.name),
-        node('span','',[x.grade,d.categoryName].filter(Boolean).join(' ')));
+        node('span','',[gradeName(x.grade),d.categoryName].filter(Boolean).join(' ')));
       if(d.level!=null)lead.append(node('small','','Item Level '+d.level+(d.levelValue?'(+'+d.levelValue+')':'')));
       band.append(lead,img(x.icon));
       const levels=node('div','arm-diamonds');
@@ -771,7 +772,7 @@ window.XianArmory = (() => {
       const b=node('button','arm-tile');b.type='button';b.dataset.grade=x.grade||'';
       if(x.category==='Dp')b.dataset.stigma=x.equip?'equipped':x.skillLevel===0?'inactive':'learned';
       const art=node('span','arm-tile-art');if(x.icon){art.append(img(x.icon));b.append(art)}const copy=node('span','arm-tile-copy'),name=node('strong','arm-name',x.name);
-      copy.append(name,node('small','',sub||x.summary||[slot(x),x.grade].filter(Boolean).join(' · ')));b.append(copy);
+      copy.append(name,node('small','',sub||x.summary||[slot(x),gradeName(x.grade)].filter(Boolean).join(' · ')));b.append(copy);
       if(x.enchantLevel>0&&!x.exceedLevel)art.append(node('b','arm-enh','+'+x.enchantLevel));
       if(x.exceedLevel>0)art.append(node('b','arm-break','+'+x.exceedLevel));
       if(kind==='board-link')b.onclick=()=>{boardId=x.id;showFromNav('Daevanion')};
@@ -1757,12 +1758,97 @@ window.XianArmory = (() => {
       for(const line of assessment.lines){const status=line.status||'unknown';const m=node('span','',status==='weak'?'☆':status==='unknown'?'·':'★');m.dataset.line=status;m.title=line.name+' · '+status;marks.append(m)}
       q.append(marks);b.append(q);
     }
+    // Public Questlog snapshots, 2026-12-20. Each tuple has the item, random lines and optional Philosopher's Stone.
+    // The lines are descriptive. No probabilities or votes enter the live sample.
+    const buildReferences=[
+      {author:'Whelps',title:'S2 End Game Ranger Dungeon Heroic Armor',url:'https://questlog.gg/aion-2/en/character-builder/AelonCommandAndTheSharpMerchant?build-id=8655',items:{
+        1:['Splendent Horned Dragon Lord Bow','Combat Speed|Damage Boost|Weapon Damage Boost|Might|Multi-Hit Chance','Attack'],
+        2:['Splendent Horned Dragon Lord Guard','Combat Speed|Damage Boost|Weapon Damage Boost|Might|Multi-Hit Chance|Attack','Precision'],
+        3:['Ancient Spirit Helm',"Double Chance|Attack Increase|Attack|Critical Hit|Focused Eye","Hunter's Resolve"],
+        4:['Ancient Spirit Pauldrons','Critical Damage Boost|Double Chance|Critical Hit|Attack|Focused Eye',"Hunter's Resolve"],
+        5:['Ancient Spirit Breastplate',"Damage Boost|Critical Hit|Focused Eye|Attack|Hunter's Resolve",'Perfect Chance'],
+        6:['Ancient Spirit Greaves','Damage Tolerance|Attack Increase|Critical Hit|Attack|Focused Eye',"Hunter's Resolve"],
+        7:['Ancient Spirit Gloves',"Combat Speed|Critical Hit|Focused Eye|Attack|Hunter's Resolve",'Perfect Chance'],
+        8:['Ancient Spirit Boots',"Move Speed|Focused Eye|Critical Hit|Attack|Hunter's Resolve",'Perfect Chance'],
+        19:['Ancient Spirit Cloak','Double Chance|Attack Increase|Critical Hit|Attack|Focused Eye',"Hunter's Resolve"],
+        10:['Splendent Horned Dragon Lord Necklace',"Combat Speed|Might|Critical Hit|Hunter's Resolve|Attack|Focused Eye",'Accuracy'],
+        11:['Splendent Horned Dragon Lord Earrings',"Focused Eye|Might|Critical Hit|Move Speed|Attack|Hunter's Resolve"],
+        13:['Splendent Horned Dragon Lord Ring','Might|Attack|Drill Dart|Gale Arrow|Deadshot|Burst Arrow','Critical Hit'],
+        15:["Ludra's Bracelet",'Illusion [Kaisinel]|Wisdom [Lumiel]|Destruction [Zikel]|Death [Triniel]','Freedom [Vaizel]']
+      }},
+      {author:'j0ei',title:'Unemployment Final Boss',url:'https://questlog.gg/aion-2/en/character-builder/ExplosiveCoupleAndTop?build-id=11402',items:{
+        1:['Splendent Wise Dragon Lord Bow','Combat Speed|Weapon Damage Boost|Multi-Hit Chance|Damage Boost|Might'],
+        2:['Splendent Wise Dragon Lord Guard','Combat Speed|Weapon Damage Boost|Multi-Hit Chance|Might|Damage Boost'],
+        3:['Nuakum Helm','Attack Increase|Attack|Critical Hit|Double Chance'],
+        4:['Nuakum Pauldrons','Critical Damage Boost|Double Chance|Attack|Critical Hit'],
+        5:['Nuakum Breastplate','Damage Boost|Perfect Chance|Attack|Critical Hit'],
+        6:['Nuakum Greaves','Damage Tolerance|Perfect Chance|Attack Increase|Attack'],
+        7:['Nuakum Gloves','Combat Speed|Perfect Chance|Attack|Critical Hit'],
+        8:['Nuakum Boots','Move Speed|Perfect Chance|Attack|Critical Hit'],
+        19:['Nuakum Cloak','Double Chance|Attack Increase|Attack|Critical Hit'],
+        13:['Splendent Wise Dragon Lord Ring','Might|Precision|Deadshot|Tempest Shot',null,'Partial']
+      }},
+      {author:'j0ei',title:'PVE FINAL BOSS',url:'https://questlog.gg/aion-2/en/character-builder/ExplosiveCoupleAndTop?build-id=11402',items:{
+        1:['Splendent Noble Dragon Lord Bow','Combat Speed|Damage Boost|Weapon Damage Boost|Multi-Hit Chance|Might','Precision'],
+        2:['Splendent Noble Dragon Lord Guard','Combat Speed|Damage Boost|Weapon Damage Boost|Multi-Hit Chance|Might|Precision','Attack'],
+        3:['Splendent Noble Dragon Lord Helm',"Attack Increase|Critical Hit|Hunter's Resolve|Double Chance|Focused Eye|Accuracy",'Attack'],
+        4:['Splendent Noble Dragon Lord Pauldrons',"Critical Damage Boost|Double Chance|Critical Hit|Hunter's Resolve|Focused Eye|Accuracy",'Attack'],
+        5:['Splendent Noble Dragon Lord Breastplate',"Damage Boost|Perfect Chance|Critical Hit|Hunter's Resolve|Focused Eye|Accuracy",'Attack'],
+        6:['Splendent Noble Dragon Lord Greaves',"Damage Tolerance|Perfect Chance|Attack Increase|Hunter's Resolve|Focused Eye|Accuracy",'Attack'],
+        7:['Splendent Noble Dragon Lord Gloves',"Combat Speed|Perfect Chance|Critical Hit|Hunter's Resolve|Focused Eye|Accuracy",'Attack'],
+        8:['Splendent Noble Dragon Lord Boots',"Move Speed|Perfect Chance|Critical Hit|Hunter's Resolve|Focused Eye|Accuracy",'Attack'],
+        19:['Splendent Noble Dragon Lord Cloak',"Double Chance|Attack Increase|Attack|Hunter's Resolve|Focused Eye|Critical Hit",'Attack'],
+        10:['Splendent Wise Dragon Lord Necklace',"Combat Speed|Might|Precision|Focused Eye|Hunter's Resolve",'Attack'],
+        11:['Splendent Wise Dragon Lord Earrings',"Might|Precision|Critical Hit|Focused Eye|Hunter's Resolve",'Attack'],
+        13:['Splendent Wise Dragon Lord Ring','Might|Drill Dart|Deadshot|Gale Arrow|Arrow Scattershot','Precision'],
+        15:["Ludra's Bracelet",'Death [Triniel]|Destruction [Zikel]|Wisdom [Lumiel]|Illusion [Kaisinel]','Justice [Nezekan]']
+      }},
+      {author:'j0ei',title:'Global Andy Starter pack',url:'https://questlog.gg/aion-2/en/character-builder/ExplosiveCoupleAndTop?build-id=11402',items:{
+        3:['Vakron Helm','Attack Increase|Attack|Critical Hit|Double Chance'],
+        4:['Vakron Pauldrons','Critical Damage Boost|Double Chance|Attack|Critical Hit'],
+        5:['Vakron Breastplate','Damage Boost|Perfect Chance|Attack|Critical Hit'],
+        6:['Vakron Greaves','Damage Tolerance|Perfect Chance|Attack Increase|Attack'],
+        7:['Vakron Gloves','Combat Speed|Perfect Chance|Attack|Critical Hit'],
+        8:['Vakron Boots','Move Speed|Perfect Chance|Attack|Critical Hit'],
+        19:['Vakron Cloak','Double Chance|Attack Increase|Attack|Critical Hit'],
+        13:['Aulamus Ring','Might|Precision|Deadshot|Tempest Shot']
+      }}
+    ];
+    function questlogPanel(x,lines){
+      const pos=({12:11,14:13,16:15})[x.slotPos]||x.slotPos;
+      const key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+      const available=buildReferences.filter(b=>b.items[pos]);
+      if(!available.length)return;
+      const panel=node('div','arm-builds'),head=node('div','arm-build-head'),pick=node('select'),rows=node('div','arm-build-body');
+      pick.setAttribute('aria-label','Questlog PvE build for '+x.name);
+      for(const b of available)pick.append(node('option','',b.author+' · '+b.title));
+      head.append(node('strong','','Questlog · PvE'),pick);
+      const draw=()=>{
+        const build=available[pick.selectedIndex], [name,base,stone,partial]=build.items[pos];
+        const same=key(name)===key(x.name),wanted=base.split('|');
+        if(stone)wanted.push(stone);
+        const left=lines.map(l=>l.name),chips=node('div','arm-build-lines');
+        let matches=0;
+        wanted.forEach((text,i)=>{
+          const index=left.findIndex(l=>key(l)===key(text));
+          if(index>=0){left.splice(index,1);matches++}
+          const chip=node('span',index>=0?'has':'missing',(index>=0?'✓ ':'')+(stone&&i===wanted.length-1?'Stone · ':'')+text);
+          chips.append(chip);
+        });
+        rows.replaceChildren(node('strong','',name),node('small','',(same?'Same item':'Other item · slot only')+' · '+matches+' / '+wanted.length+' matching rolls'+(partial?' · Partial build':'')),chips);
+        if(same&&!partial&&left.length)rows.append(node('small','','Only on yours · '+left.join(' · ')));
+        rows.append(node('small','','20 Dec 2026 · Build choices only. Stone marks the extra line.'));
+      };
+      pick.onchange=draw;panel.append(head,rows);draw();return panel;
+    }
+
+
     function recommendation(card,entry,number,expanded){
       const {x}=entry,a=entry.a||{plans:[],lines:[],targets:[],reason:'No item reading',note:'Open this item in the equipped set and refresh. Its rolls are not available yet.'};
       const plan=a.plans[0],box=node('details','arm-recommend arm-rolls'),summary=node('summary');
       box.dataset.slot=x.slotPos;box.open=expanded;
       const label=node('span','arm-rec-label'),choice=plan?'Reroll '+plan.line:a.reason||'Keep current rolls';
-      label.append(node('strong','',x.name),node('small','',slot(x)+' · '+choice));
+      label.dataset.grade=x.grade||'';label.append(node('strong','',x.name),node('small','',slot(x)+' · '+choice));
       const art=node('span','arm-tile-art');art.dataset.grade=x.grade;art.append(img(x.icon));
       if(x.exceedLevel||x.enchantLevel)art.append(node('b',x.exceedLevel?'arm-break':'arm-enh','+'+(x.exceedLevel||x.enchantLevel)));
       if(plan)summary.append(node('b','arm-index',number));
@@ -1809,6 +1895,9 @@ window.XianArmory = (() => {
         }
       }
       body.append(left,right);box.append(body);
+      if(benchmarkMode==='pve'&&a.lines.length&&a.reason!=='Older reading'){
+        const guide=entry.guide??=questlogPanel(x,a.lines);if(guide)box.append(guide);
+      }
       if(plan&&a.exact&&a.swaps?.length&&a.sync?.line===plan.line&&a.swaps.every(s=>a.plans.some(p=>p.line===s.line&&p.targets.some(t=>t.name===s.target)))){
         const preview=node('details','arm-project');preview.append(node('summary','','Preview upgraded'));
         a.swaps.forEach((swap,i)=>preview.append(node('div','arm-arc-target',(i+1)+'. '+swap.line+' → '+swap.target)));
@@ -1985,7 +2074,7 @@ window.XianArmory = (() => {
         const x=cards[i],box=node('div','xa-item');slots.append(box);
         box.append(node('small','xa-label','0'+(i+1)+'   /   '+name));
         if(!x){box.append(node('strong','',s?'Not shown on profile':'No profile data'));if(i===5)box.append(node('small','','Punishment · Protection · Indomitability'));return}
-        const lines=node('div','xa-lines','Loading effects…');box.append(tile(x,'item',x.grade),lines);
+        const lines=node('div','xa-lines','Loading effects…');box.append(tile(x,'item',gradeName(x.grade)),lines);
         details('item',x).catch(()=>null).then(result=>{
           if(v!==version||s!==current)return;
           const d=result?.data;lines.replaceChildren();

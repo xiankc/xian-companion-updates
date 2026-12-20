@@ -939,7 +939,7 @@ function renderArcana(section,data){
   const d=data.detail('item',x),card=el('article','mobile-arc');card.dataset.grade=(x.grade||'').toLowerCase();
   const head=el('header','mobile-arc-head'),art=el('span','mobile-arc-art'),pic=el('img');pic.alt='';pic.src=armIcon(x.icon);art.append(pic);
   if(x.enchantLevel)art.append(el('b','mobile-arc-plus','+'+x.enchantLevel));
-  const t=el('div');t.append(el('strong','',x.name),el('small','',(x.slotPosName||'').replace(/^Arcana(\d)$/,'Arcana $1')+' · '+(x.grade||'')));head.append(art,t);card.append(head);
+  const t=el('div');t.append(el('strong','',x.name),el('small','',(x.slotPosName||'').replace(/^Arcana(\d)$/,'Arcana $1')+' · '+(x.grade==='Epic'?'Heroic':x.grade||'')));head.append(art,t);card.append(head);
   if(!d){card.append(el('p','mobile-arc-empty','Details unavailable right now.'));box.append(card);continue}
   card.append(el('h4','','Equipped effect'));
   for(const m of d.mainStats||[]){
