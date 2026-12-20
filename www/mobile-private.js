@@ -497,7 +497,7 @@ function readFromPC(){
 }
 function checkOnEntry(){
  if(!state.paired||!window.XianContent?.restoreReadings||autoChecked||!['','#overview','#pets','#checklist','#character'].includes(location.hash))return;
- if(!missingReadings().length&&window.XianContent?.profile()?.pets)return;
+ if(!missingReadings().length&&window.XianContent?.profile()?.pets&&window.XianContent?.rangerSample?.(4))return;
  autoChecked=true;
  readFromPC().catch(()=>{autoChecked=false});
 }

@@ -1872,6 +1872,45 @@ window.XianArmory = (() => {
     }
 
 
+    // Only the paired desktop collects samples. Match both slot and item.
+    window.addEventListener('xian-rangers',()=>{
+      if(!who)for(const panel of root.querySelectorAll('.arm-phone-rangers'))panel.refreshSample();
+    });
+    function syncedRangers(x,lines){
+      const panel=node('details','arm-phone-rangers');
+      const owned=new Map(lines.filter(l=>l.id!=null).map(l=>[l.kind+':'+l.id,l.name]));
+      const names=new Map(current.skills.map(k=>['skill:'+k.id,k.name]));
+      for(const entry of current.gear){
+        const cached=read(detailKey('item',entry));
+        if(cached?.data?.id===entry.id)for(const stat of cached.data.subStats||[])names.set('stat:'+stat.id,stat.name);
+      }
+      names.set('stat:WeaponFixingDamage','Attack');
+      for(const [id,label] of Object.entries({DamageRatio:'Attack Increase',HardHit:'Double Chance',AmplifyCriticalDamage:'Critical Damage Boost',Critical:'Critical Hit',HPRegen:'Natural HP Regen',MPRegen:'Natural MP Regen',MPMax:'MP',HPMax:'HP',DEX:'Dexterity',CON:'Constitution',WIS:'Willpower',Block:'Block',ArmorDefense:'Defense',ArmorEvasion:'Evasion',CriticalResist:'Critical Hit Resist',CriticalDamageDefense:'Critical Damage Defense',FrontAttackDefense:'Front Defense',BackAttackDefense:'Back Defense',WeaponAccuracy:'Accuracy',AbnormalResistance:'Status Effect Resist'}))names.set('stat:'+id,label);
+      panel.refreshSample=()=>{
+        const data=window.XianContent?.rangerSample?.(x.slotPos,x.id);
+        panel.hidden=!data;
+        panel.replaceChildren();
+        if(!data)return;
+        panel.append(node('summary','','Compare other Rangers'),node('small','','PC sync · '+date(data.at)));
+        for(const r of data.regions){
+          const card=node('div','arm-phone-region');
+          card.append(node('strong','',r.region+' · '+r.matched+' / '+r.checked+' with this item'));
+          if(!r.usable)card.append(node('small','',r.matched?'No readable rolls.':'No exact match.'));
+          for(const {key,n} of r.rolls){
+            const row=node('div','arm-phone-count'),enough=r.usable>=10;
+            if(enough&&n*2>=r.usable)row.classList.add('arm-frequent');
+            const label=owned.get(key)||names.get(key)||key.replace('skill:','Skill ').replace('stat:','').replace(/([a-z])([A-Z])/g,'$1 $2');
+            row.append(node('span','',label),node('small','',owned.has(key)?'Yours':''),node('b','',n+' / '+r.usable+(enough?' · '+Math.round(100*n/r.usable)+'%':'')));
+            card.append(row);
+          }
+          panel.append(card);
+        }
+        panel.append(node('small','','NCSOFT · Level 45+ · Mixed builds. Counts use readable rolls. Percentages appear from 10 matches and show popularity, not Sync odds.'));
+      };
+      panel.refreshSample();
+      return panel;
+    }
+
     function recommendation(card,entry,number,expanded){
       const {x}=entry,a=entry.a||{plans:[],lines:[],targets:[],reason:'No item reading',note:'Open this item in the equipped set and refresh. Its rolls are not available yet.'};
       const plan=a.plans[0],box=node('details','arm-recommend arm-rolls'),summary=node('summary');
@@ -1930,6 +1969,7 @@ window.XianArmory = (() => {
         }
       }
       body.append(left,right);box.append(body);
+      if(!who&&x.slotPos>0&&x.slotPos<41)box.append(syncedRangers(x,a.reason==='Older reading'?[]:a.lines));
       if(benchmarkMode==='pve'&&a.lines.length&&a.reason!=='Older reading'){
         const guide=entry.guide??=questlogPanel(x,a.lines);if(guide)box.append(guide);
       }

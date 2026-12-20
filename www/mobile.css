@@ -1822,3 +1822,15 @@ s-visible,.xp-lit):before{background:var(--edge)}
   #character .xp-stat .xp-loss{color:#ff918b!important}
   #character .xp-stat.xp-removed{opacity:1!important;cursor:default}
 }
+
+/* Private daily comparison from the paired PC. */
+.arm-phone-rangers[hidden]{display:none!important}
+.arm-phone-rangers{margin:10px;padding:10px 12px;border:1px solid #393939;border-radius:10px;background:#191919;min-width:0}
+.arm-phone-rangers summary{font-size:14px;font-weight:650;color:#fff;cursor:pointer}
+.arm-phone-rangers small{display:block;color:#b9c9d6;font-size:12px;line-height:1.45;margin-top:6px}
+.arm-phone-region{margin-top:10px;padding:10px 0 2px;border-top:1px solid #343434;font-size:13px}
+.arm-phone-region strong{display:block;color:#8dccff;margin-bottom:5px}
+.arm-phone-count{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:4px 0;overflow-wrap:anywhere}
+.arm-phone-count small{color:#8dccff;margin:0}
+.arm-phone-count b{font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+.arm-phone-count.arm-frequent b{color:#6bdbad}
