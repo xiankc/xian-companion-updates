@@ -5071,11 +5071,19 @@ window.XianContent=(()=>{
  const rangerId='xian_rangers_v1';
  // A single, bounded PC snapshot. Never forward a profile, player name or query.
  function rangerRows(rows){
-  if(!Array.isArray(rows)||!rows.length||rows.length>40)return null;
+  // Larger sets use a dictionary to stay within the private relay's 60k note limit.
+  if(rows?.v===2){
+   const {keys,items}=rows;
+   if(!Array.isArray(keys)||!Array.isArray(items)||items.length>46)return null;
+   rows=items.map(([slot,id,at,groups])=>({slot,id,at,regions:groups.map(([checked,matched,usable,counts],i)=>({
+    region:['Global','KR','TW'][i],checked,matched,usable,rolls:counts.map(([k,n])=>({key:keys[k],n}))
+   }))}));
+  }
+  if(!Array.isArray(rows)||!rows.length||rows.length>46)return null;
   const seen=new Set(),out=[];
   for(const sample of rows){
    const {slot,id,at,regions}=sample||{};
-   if(!Number.isInteger(slot)||slot<1||slot>40||seen.has(slot)||!Number.isSafeInteger(id)||id<1||
+   if(!Number.isInteger(slot)||slot<1||slot>46||seen.has(slot)||!Number.isSafeInteger(id)||id<1||
       typeof at!=='string'||!Number.isFinite(Date.parse(at))||Date.parse(at)>Date.now()+300000||
       !Array.isArray(regions)||regions.length!==3)return null;
    seen.add(slot);
