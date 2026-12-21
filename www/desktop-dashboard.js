@@ -3749,7 +3749,7 @@ page.innerHTML='<div class="at-map-layout"><div class="at-map-stage"><canvas tab
         ctx.strokeStyle='#152127';ctx.fillStyle='white';ctx.strokeText(label,x,y);ctx.fillText(label,x,y);used.push({x,y,half});
       }
     }
-    hit=[];const drawn=new Set(),showCubes=pref.layers.includes('Cubes');
+    hit=[];const drawn=new Set(),showLiveCubes=pref.layers.includes('Cubes')&&cubeMap.canOpen;
     const selectedMaterials=new Set(selected.flatMap(row=>row.groups.filter(g=>g.type==='gatherable')));
     const spotMode=spotModes[currentView];
     if(pref.liveGathering&&spotMode!=='hidden'){
@@ -3777,23 +3777,27 @@ page.innerHTML='<div class="at-map-layout"><div class="at-map-stage"><canvas tab
       for(const g of gs){
         const travel=g.category==='teleport-artifact'||g.category==='teleport'||g.category==='revive';
         const scale=(travel?pref.travelSize:pref.markerSize)/100;
-        if(g.category==='hidden-cube'&&(!showCubes||!cubeMap.canOpen))continue;
+        // Tracked atlas spots are possible locations, even without keys or a live feed.
+        const cubeSpot=g.category==='hidden-cube';
         const file=highlight?null:portrait||iconFor(g);
         const im=symbol(file);
         if(g.type==='gatherable'&&file&&!im&&!symbols.get(file).complete)continue;
-        const size=(radius===6?22:15)*scale;
+        // Use the map's rendered size so small popups and high phone marker settings
+        // still leave terrain visible. Detected cubes keep their full size and ring.
+        const size=cubeSpot?Math.min(22*scale,Math.max(12,Math.min(w,h)/150)):(radius===6?22:15)*scale;
+        const spacing=cubeSpot?Math.max(12,size*.8):radius*2;
         const extent=im?size/2:radius*scale;
         for(const p of points(g)){
           const x=left+p[0]*w/100,y=top+p[1]*h/100;
           if(x+extent<0||y+extent<0||x-extent>width||y-extent>height)continue;
-          const cell=(travel?'travel:':'')+radius+'-'+Math.round(x/(radius*2))+'-'+Math.round(y/(radius*2));if(drawn.has(cell))continue;drawn.add(cell);
+          const cell=(cubeSpot?'cube:':travel?'travel:':'')+radius+'-'+Math.round(x/spacing)+'-'+Math.round(y/spacing);if(drawn.has(cell))continue;drawn.add(cell);
           if(p.remembered)ctx.globalAlpha=.55;
-          if(!im||g.type!=='gatherable'){
+          if(!im||(!cubeSpot&&g.type!=='gatherable')){
             ctx.beginPath();ctx.arc(x,y,radius*scale,0,Math.PI*2);ctx.fill();ctx.stroke();
           }
           if(im)ctx.drawImage(im,x-size/2,y-size/2,size,size);
           if(p.remembered)ctx.globalAlpha=1;
-          hit.push({x,y,radius:Math.max(8,extent),label:(name||g.name)+(p.remembered?' · last seen':'')});
+          hit.push({x,y,radius:Math.max(8,extent),label:(name||g.name)+(cubeSpot?' · possible spot':p.remembered?' · last seen':'')});
         }
       }
     }
@@ -3811,7 +3815,7 @@ page.innerHTML='<div class="at-map-layout"><div class="at-map-stage"><canvas tab
     if(previewPet)dots(previewPet.groups,previewPet.color,8,previewPet.name,null,true);
     const routes=pref.routes[world.id]||[];
     for(const route of [...routes,...(routeDraft?[routeDraft]:[])]){path(route.points);ctx.strokeStyle='#57e7d7';ctx.lineWidth=2.5;ctx.stroke();for(const p of route.points){const [x,y]=screen(p);ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fillStyle='#fff';ctx.fill()}}
-    for(const cube of showCubes?cubeMap.markers:[]){
+    for(const cube of showLiveCubes?cubeMap.markers:[]){
       if(worldIds.get(cube.world)!==world||!Number.isFinite(cube.x)||!Number.isFinite(cube.y))continue;
       const [x,y]=screen([(cube.x-world.origin[0])*100/world.span[0],(cube.y-world.origin[1])*100/world.span[1]]);
       const large=cube.look==='large',size=(large?29:22)*pref.markerSize/100;
@@ -3921,7 +3925,7 @@ page.innerHTML='<div class="at-map-layout"><div class="at-map-stage"><canvas tab
     $('.at-track-tools input').placeholder=pets?'Search pets…':"Search this region’s "+tab.toLowerCase()+'…';
     $('[aria-label="Tracker order"]').hidden=!pets;$('[aria-label="Tracker order"]').value=pref.sort;
     $('.at-tracker nav').innerHTML=tabs.map(t=>'<button aria-pressed="'+(t===tab)+'" data-tab="'+t+'">'+svg(t.toLowerCase())+'<span>'+t+'</span>'+((pref.tracked.filter(k=>k.startsWith(t+':')).length)?'<sup class="xian-count-badge">'+pref.tracked.filter(k=>k.startsWith(t+':')).length+'</sup>':'')+'</button>').join('');
-    layers.innerHTML=layerNames.map(l=>'<label><input type="checkbox" data-layer="'+l+'" '+(pref.layers.includes(l)?'checked':'')+'> '+l+'</label>').join('');
+    layers.innerHTML=layerNames.map(l=>'<label><input type="checkbox" data-layer="'+l+'" '+(pref.layers.includes(l)?'checked':'')+'> '+(l==='Cubes'?'Live cubes':l)+'</label>').join('');
     const localPets=rows('Pets').filter(r=>cfg.genera.includes(r.p.genus)&&r.groups.some(g=>points(g).length));
     const needed=localPets.filter(r=>hasReading()&&state(r.p).level<cfg.phase).length;
     const manual=pref.tracked.some(k=>k.startsWith('Pets:'));
@@ -3995,7 +3999,7 @@ page.innerHTML='<div class="at-map-layout"><div class="at-map-stage"><canvas tab
       const remembered=liveMaterial?r.positions.filter(p=>p.remembered).length:0;
       const counts=liveMaterial?(r.n-remembered)+' nearby'+(remembered?' · '+remembered+' last seen':''):r.n+' possible spawns';
       const detail=s?(s.level===null?'Level unknown':s.level===3?'Max level':'<strong>'+s.souls+'</strong> / '+[5,25,75][s.level]+' to Lv. '+(s.level+1)):
-        (r.groups[0]?.category==='hidden-cube'?'Hidden Cube Spots':escape(r.groups[0]?.category))+' · '+counts;
+        r.groups[0]?.category==='hidden-cube'?r.n+' possible spots':escape(r.groups[0]?.category)+' · '+counts;
       const diamonds=s&&s.level!==null?'<span class="at-level" aria-label="Level '+s.level+'">'+'◆'.repeat(s.level)+'◇'.repeat(3-s.level)+'</span>':'';
       return '<article data-row-key="'+id+'" class="at-result '+(pets?'at-pet-result':'at-resource-result')+'" style="--genus:'+(r.color||'#76cee0')+'"><button class="at-target" data-focus="'+id+'">'+portrait+
         '<span class="at-pet-copy"><span class="at-title-row"><b>'+escape(r.name)+'</b>'+diamonds+'<span data-distance>'+distance(r)+'</span></span><small>'+detail+'</small>'+progress+

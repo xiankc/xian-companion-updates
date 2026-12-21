@@ -238,6 +238,7 @@ const changeLogTopics=[
   ['Sync now','PC link checks Season Points, weekly Abyss Points and Genus Insight. A refresh also recovers readings missed by earlier versions.','settings'],
   ['Ticket photos','Home ticket photos stay still when you hover. Only the border and shading change. Your crop and zoom settings are preserved.','overview'],
   ['Abyss and Season Points','Open Odyle Energy or Abyss Points to see both the recovery timer and weekly progress. Close either card to hide both details.','overview'],
+  ['Hidden Cube spots','Track Hidden Cube under Gathering to see possible spots on the map, even without a key reading. The Live cubes layer controls detected cubes separately.','map'],
   ['Weekly purchases','Odyle purchases, morphs and Commands keep their confirmed progress until the weekly reset. Personal and server limits stay separate.','checklist'],
   ['Daily Kinah','Check your bound Kinah earned today and your weekly Abyss Points limit.','checklist'],
   ...changeLogPhone?[]:[['Card backgrounds','Hover over a Home card to zoom from the center. Your chosen crop and position stay in place.','overview']]]],
@@ -255,7 +256,7 @@ const xcArticles=changeLogTopics.flatMap(([, ,items])=>items);
 const xcKey=entry=>JSON.stringify(entry);
 const xcPending=new Set();
 function xcLoadRead(){
- const recent=new Set(['Weekly purchases','Equipment and appearance','News read status','Sync now','Abyss and Season Points','Pet filters','Ticket photos','Upgrade priority','Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
+ const recent=new Set(['Hidden Cube spots','Weekly purchases','Equipment and appearance','News read status','Sync now','Abyss and Season Points','Pet filters','Ticket photos','Upgrade priority','Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
  try{
   const read=JSON.parse(localStorage.getItem(xcReadKey));
   if(Array.isArray(read)){

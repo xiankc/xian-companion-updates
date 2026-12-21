@@ -4625,7 +4625,7 @@ function buildSettings(){
   const control=select(label,cubeChoices,prefs[key]?'popup':'off',v=>changeCubeAlert(key,v==='popup'));
   typeControls.push(control);globalDialog.append(settingRow(label,control));
  }
- globalDialog.append(el('p','Map markers are controlled separately under Map → Layers → Cubes.','app-card-help'));
+ globalDialog.append(el('p','Map → Layers → Live cubes controls detected cubes. To see possible spots, track Hidden Cube under Gathering.','app-card-help'));
  const cubeSounds=Object.keys({...soundProfiles,none:null}).map(s=>[s,s[0].toUpperCase()+s.slice(1)]);
  globalDialog.append(settingRow('Red & gold cube sound',select('Red & gold cube sound',cubeSounds,prefs.cubeSound,v=>{prefs.cubeSound=v;persist()})),
   settingRow('Large Hidden Cube sound',select('Large Hidden Cube sound',cubeSounds,prefs.largeCubeSound,v=>{prefs.largeCubeSound=v;persist()})));
