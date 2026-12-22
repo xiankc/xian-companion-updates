@@ -229,7 +229,7 @@ const changeLogTopics=[
   ['Upgrade priority','Red marks the roll to replace. Each item lists its own missing targets. Review explains missing data and Keep for now shows strong rolls.','character','Upgrades','rolls'],
   ['Equipment and appearance','Saved sets show just the PvE and PvP tabs. Appearance identifies the NCSOFT skin list and when it was checked.','character','Overview'],
   ['Character menu','After scrolling, switch tabs to see the new section from the top, just below the menu. This also works in Pets and Checklist. Use Edit layout to reorder Character tabs.','character','Overview'],
-  ['Arcana skill totals','Blue squares show your current total. Below the cards, check how many Arcana levels you can remove now or with full base training and still reach Lv. 20.','character','Arcana'],
+  ['Arcana skill totals','Blue squares show current skill levels. The reminder below the cards shows how many levels your core Ranger skills can still gain through Skill Mastery.','character','Arcana'],
   ['Skill levels','Learned skills keep their full icon brightness on Overview and Skills. Each level lines up with its bar and arrow.','character','Skills'],
   ['Sub Stats','Expand a group like Combat to see its stats together. The filter keeps your groups open or closed.','character','Stats','substats'],
   ['Stats wheel','White inner icons stay sharp when highlighted. Main values are grouped in a rounded panel. Windows and your paired phone use the same recorded character data.','character','Stats'],

@@ -847,15 +847,16 @@ window.XianArmory = (() => {
         profile.skills.find(x=>x.name===bonus.name&&(!bonus.id||!x.id));
       return skill?.acquired&&Number.isInteger(skill.skillLevel)&&skill.skillLevel>0?skill:null;
     }
+    // Only the Ranger rotation needs a mastery reminder, even if a card was removed.
+    const masterySkills=['Deadshot','Burst Arrow','Drill Dart','Gale Arrow','Arrow Scattershot',
+      'Snipe','Tempest Shot','Marking Shot','Snare Shot'];
     function arcanaTraining(skill,breakdown){
-      if(!breakdown.complete||!skill||!['Active','Passive'].includes(skill.category))return null;
+      if(!breakdown.complete||!skill?.acquired||skill.category!=='Active'||
+          !masterySkills.includes(skill.name)||!Number.isInteger(skill.skillLevel))return null;
       const parts=breakdown.sources.get(skill.name)||[];
-      const cards=parts.filter(p=>p.kind==='arcana').reduce((n,p)=>n+p.n,0);
       const base=skill.skillLevel-parts.reduce((n,p)=>n+p.n,0);
-      if(!cards||base<1||base>10)return null;
-      const potential=skill.skillLevel+10-base;
-      const margin=level=>level<20?(20-level)+' short':Math.min(cards,level-20)+' removable';
-      return {base,potential,now:margin(skill.skillLevel),trained:margin(potential)};
+      if(base<1||base>=10)return null;
+      return {base,remaining:10-base};
     }
     function skillRows(card,list,full=false){
       const prefix=document.documentElement.hasAttribute('data-mobile-app')?'mobile-':'dc-';
@@ -2341,39 +2342,25 @@ window.XianArmory = (() => {
           }
         });
       });
-      if(!s||!cards.some(Boolean))return;
+      if(!s?.skills.some(x=>x.category==='Active'&&masterySkills.includes(x.name)))return;
       const notes=node('div','xa-training');
       deck.append(notes);
       // A stale item may still be useful as a preview, but never mix it into skill advice.
       loadout().then(data=>{
         if(!data||s!==current||v!==version||!deck.isConnected)return;
-        const breakdown=skillSources(data),seen=new Set(),rows=[];
-        let partial=!breakdown.complete;
-        if(!partial)for(const card of cards.filter(Boolean)){
-          for(const k of data.detail('item',card)?.subSkills||[]){
-            const skill=arcanaSkill(s,k);
-            if(!skill){partial=true;continue}
-            if(seen.has(skill.name))continue;
-            seen.add(skill.name);
-            const plan=arcanaTraining(skill,breakdown);
-            if(!plan){partial=true;continue}
-            if(plan.base===10)continue;
-            rows.push({skill,plan});
-          }
+        const breakdown=skillSources(data);
+        if(!breakdown.complete){
+          notes.append(node('small','','Refresh your character to check Skill Mastery.'));
+          return;
         }
-        if(rows.length){
-          notes.append(node('strong','','Below base Lv. 10'),node('small','',
-            'Arcana levels you can remove and keep Lv. 20 across all cards. Full training assumes enough skill points and character level.'));
-          rows.sort((a,b)=>b.skill.skillLevel-a.skill.skillLevel);
-          for(const {skill,plan} of rows){
-            const r=node('div','xa-training-row');
-            r.append(node('b','',skill.name),node('span','','Base '+plan.base+'/10'),
-              node('span','','Lv. '+skill.skillLevel+' · '+plan.now),
-              node('span','','At 10/10 → Lv. '+plan.potential+' · '+plan.trained));
-            notes.append(r);
-          }
+        for(const name of masterySkills){
+          const plan=arcanaTraining(s.skills.find(x=>x.name===name),breakdown);
+          if(!plan)continue;
+          const row=node('small','xa-training-row');
+          row.append(node('b','',name),node('span','','Skill Mastery '+plan.base+'/10'),
+            node('span','','+'+plan.remaining+(plan.remaining===1?' level':' levels')+' with skill points'));
+          notes.append(row);
         }
-        if(partial)notes.append(node('small','','Some skill sources are incomplete. Refresh your character to check base levels.'));
       });
     }
     const pantheonStats={
