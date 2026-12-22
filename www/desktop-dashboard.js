@@ -817,6 +817,46 @@ window.XianArmory = (() => {
       }));
     }
     // Overview and Skills use the same expandable rows. Fill in the sources without replacing an open row.
+    // Skills and Arcana must count each equipped source exactly once, including Scales.
+    function skillSources(data){
+      const sources=new Map();
+      let complete=data.complete && data.cur.boards.length>0;
+      function add(skill,kind,name,n){
+        if(!skill||!Number.isInteger(+n)||+n<1){complete=false;return}
+        if(!sources.has(skill))sources.set(skill,[]);
+        sources.get(skill).push({kind,name,n:+n});
+      }
+      for(const b of data.cur.boards){
+        const board=data.detail('board',b);
+        if(!Array.isArray(board?.openSkillEffectList)){complete=false;continue}
+        for(const e of board.openSkillEffectList){
+          const m=e.desc?.match(/^(.+) \+(\d+)$/);
+          if(m)add(m[1],'board',b.name,m[2]);else complete=false;
+        }
+      }
+      for(const g of data.cur.gear){
+        const item=data.detail('item',g);
+        if(!item){complete=false;continue}
+        const arcana=g.slotPos>=41&&g.slotPos<=46;
+        for(const k of item.subSkills||[])add(k.name,arcana?'arcana':'gear',g.name,k.level);
+      }
+      return {sources,complete};
+    }
+    function arcanaSkill(profile,bonus){
+      const skill=profile.skills.find(x=>bonus.id&&x.id===bonus.id)||
+        profile.skills.find(x=>x.name===bonus.name&&(!bonus.id||!x.id));
+      return skill?.acquired&&Number.isInteger(skill.skillLevel)&&skill.skillLevel>0?skill:null;
+    }
+    function arcanaTraining(skill,breakdown){
+      if(!breakdown.complete||!skill||!['Active','Passive'].includes(skill.category))return null;
+      const parts=breakdown.sources.get(skill.name)||[];
+      const cards=parts.filter(p=>p.kind==='arcana').reduce((n,p)=>n+p.n,0);
+      const base=skill.skillLevel-parts.reduce((n,p)=>n+p.n,0);
+      if(!cards||base<1||base>10)return null;
+      const potential=skill.skillLevel+10-base;
+      const margin=level=>level<20?(20-level)+' short':Math.min(cards,level-20)+' removable';
+      return {base,potential,now:margin(skill.skillLevel),trained:margin(potential)};
+    }
     function skillRows(card,list,full=false){
       const prefix=document.documentElement.hasAttribute('data-mobile-app')?'mobile-':'dc-';
       const part=(tag,cls,label)=>node(tag,prefix+cls,label);
@@ -868,16 +908,8 @@ window.XianArmory = (() => {
       }
       loadout().then(data=>{
         if(!data||!box.isConnected)return;
-        const sources=new Map();
-        const add=(skill,kind,name,n)=>{
-          if(!sources.has(skill))sources.set(skill,[]);
-          sources.get(skill).push({kind,name,n:Number(n)});
-        };
-        for(const b of data.cur.boards)for(const e of data.detail('board',b)?.openSkillEffectList||[]){
-          const m=e.desc?.match(/^(.+) \+(\d+)$/);if(m)add(m[1],'board',b.name,m[2]);
-        }
-        for(const g of data.cur.gear)for(const k of data.detail('item',g)?.subSkills||[])add(k.name,g.slotPos>=41?'arcana':'gear',g.name,k.level);
-        for(const fill of rows)fill(sources,data.complete);
+        const {sources,complete}=skillSources(data);
+        for(const fill of rows)fill(sources,complete);
       });
     }
     let skillNotes={},reference;
@@ -2296,11 +2328,52 @@ window.XianArmory = (() => {
             if(pantheonStats[stat]&&Number.isFinite(points))lines.append(node('small','xa-pair',pantheonStats[stat].split(' · ').map(t=>t+' '+(points/10).toFixed(1)+'%').join(' · ')));
           }
           for(const k of d.subSkills||[]){
-            const row=node('span','xa-skill'),icon=k.icon||s.skills?.find(t=>t.name===k.name)?.icon;
+            const row=node('span','xa-skill'),skill=arcanaSkill(s,k),icon=k.icon||skill?.icon;
             if(icon)row.append(img(icon));
-            row.append(node('span','',k.name),node('b','','Lv. +'+k.level));lines.append(row);
+            row.append(node('span','',k.name),node('b','','Lv. +'+k.level));
+            if(skill&&result.at===s.at){
+              const badge=node('b','xa-total',skill.skillLevel);
+              badge.title=k.name+' · Total Lv. '+skill.skillLevel+' including all bonuses';
+              badge.setAttribute('aria-label',badge.title);
+              row.append(badge);
+            }
+            lines.append(row);
           }
         });
+      });
+      if(!s||!cards.some(Boolean))return;
+      const notes=node('div','xa-training');
+      deck.append(notes);
+      // A stale item may still be useful as a preview, but never mix it into skill advice.
+      loadout().then(data=>{
+        if(!data||s!==current||v!==version||!deck.isConnected)return;
+        const breakdown=skillSources(data),seen=new Set(),rows=[];
+        let partial=!breakdown.complete;
+        if(!partial)for(const card of cards.filter(Boolean)){
+          for(const k of data.detail('item',card)?.subSkills||[]){
+            const skill=arcanaSkill(s,k);
+            if(!skill){partial=true;continue}
+            if(seen.has(skill.name))continue;
+            seen.add(skill.name);
+            const plan=arcanaTraining(skill,breakdown);
+            if(!plan){partial=true;continue}
+            if(plan.base===10)continue;
+            rows.push({skill,plan});
+          }
+        }
+        if(rows.length){
+          notes.append(node('strong','','Below base Lv. 10'),node('small','',
+            'Arcana levels you can remove and keep Lv. 20 across all cards. Full training assumes enough skill points and character level.'));
+          rows.sort((a,b)=>b.skill.skillLevel-a.skill.skillLevel);
+          for(const {skill,plan} of rows){
+            const r=node('div','xa-training-row');
+            r.append(node('b','',skill.name),node('span','','Base '+plan.base+'/10'),
+              node('span','','Lv. '+skill.skillLevel+' · '+plan.now),
+              node('span','','At 10/10 → Lv. '+plan.potential+' · '+plan.trained));
+            notes.append(r);
+          }
+        }
+        if(partial)notes.append(node('small','','Some skill sources are incomplete. Refresh your character to check base levels.'));
       });
     }
     const pantheonStats={

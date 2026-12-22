@@ -1612,6 +1612,15 @@ html[data-mobile-app] .mobile-bsheet .mobile-banner-thumb{min-height:0!important
 .xa-bonus{margin-top:10px;display:grid;grid-template-columns:54px auto;gap:6px;padding-top:10px;border-top:1px solid #ffffff14;color:#b1b8c2}
 .xa-bonus.reached{color:#8edfc0}.xp-note{margin:8px 0 16px}
 .xa-lines .xa-skill img{width:22px;height:22px;object-fit:contain;border-radius:4px;flex:none}
+.xa-skill>span{min-width:0;overflow-wrap:anywhere}
+.xa-lines .xa-skill{gap:6px}
+.xa-lines .xa-skill .xa-total{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;box-sizing:border-box;border-radius:5px;border:1px solid #399bec66;background:#399bec1a;color:#71bfff;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.xa-training:not(:empty){margin-top:14px;padding-top:12px;border-top:1px solid #ffffff19;font-size:13px;line-height:1.55}
+.xa-training small{display:block;color:#aab7c6;font-size:12px;margin:3px 0 6px}
+.xa-training-row{display:grid;grid-template-columns: minmax(0,1.3fr) 84px 1.1fr 1.7fr;gap:4px 12px;max-width:760px;padding:5px 0;align-items:baseline;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.xa-training-row span:first-of-type{color:#acb9c9}
+.xa-training-row span:last-child{color:#75bffd}
+@media(max-width:950px){.xa-training-row{grid-template-columns:1fr auto;border-top:1px solid #ffffff0f}.xa-training-row span:nth-child(n+3){grid-column:1/-1}}
 .xa-skill span{flex:1}.xa-skill b,.xa-bonus>b{white-space:nowrap}.xa-lines .xa-pair{color:#90c9f8;margin-bottom:4px}.xa-main{border-top:1px solid #ffffff14;padding-top:8px}
 #arm-pantheon-pantheon h2{display:flex;align-items:center;gap:12px}
 .xp-count{font:600 13px/1.6 system-ui;color:#edce8c;letter-spacing:.03em}
