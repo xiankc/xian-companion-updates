@@ -4788,7 +4788,7 @@ window.XianPrivate=window.XianPrivate||(()=>{
   if(!transport)throw Object.assign(Error('Not connected.'),{status:0,code:'not-connected'});
   return transport(payload);
  }
- const pcRecords=new Set(['xian_roster_v1','xian_readings_v1','xian_rangers_v1']);
+ const pcRecords=new Set(['xian_roster_v1','xian_readings_v1','xian_rangers_v1','xian_bow_v1']);
  const pcOwned=id=>pcRecords.has(id)||/^xian_rolls2_[0-9a-f]{16}$/.test(id);
  function loadMeta(store){
   let m;try{m=JSON.parse(localStorage.getItem(META+store)||'null')}catch{}
@@ -5268,7 +5268,7 @@ window.XianContent=(()=>{
  }
 
  // Keep the PC snapshot independent from the two editable preferences.
- const calcIds={stock:'xian_storage_v1',excluded:'xian_exclusions_v1',automatic:'xian_farm_auto_v1'};
+ const calcIds={bow:'xian_bow_v1',stock:'xian_storage_v1',excluded:'xian_exclusions_v1',automatic:'xian_farm_auto_v1'};
  const calcKeys=[...Object.values(calcIds),calcIds.excluded+'_phone',calcIds.automatic+'_phone'];
  const calcRecord=id=>calcKeys.includes(id);
  function preference(id){
@@ -5276,7 +5276,51 @@ window.XianContent=(()=>{
   return read((records.get(phone)?.updatedAt||0)>(records.get(id)?.updatedAt||0)?phone:id);
  }
  const itemId=n=>Number.isSafeInteger(n)&&n>0&&n<=2147483647;
- function calcValue(id,v){
+  // Minimal planner inputs for a paired phone. Never include a profile or inventory record.
+ function bowSnapshot(v){
+  const valid=n=>Number.isSafeInteger(n)&&n>=0;
+  if(!valid(v?.at)||!v.at||v.at>8640000000000000||![0,1,2].includes(v.stage))return null;
+  const totals=(data,gear=false)=>{
+   if(!data||typeof data!=='object'||Array.isArray(data))return null;
+   const dest={};
+   for(const [key,n] of Object.entries(data)){
+    const id=Number(key);
+    if(!itemId(id)||!valid(n)||!n)continue;
+    if(gear?id>=100000000&&id<200000000:bowIds.has(id))dest[id]=n;
+   }
+   return dest;
+  };
+  const pair=(x,extra=false)=>valid(x?.count)&&(!extra||valid(x.extra))?
+    {at:valid(x.at)?x.at:null,count:x.count,...(extra?{extra:x.extra}:{})}:null;
+  const tasks=(data,keys)=>{
+   const dest={};
+   for(const key of keys){
+    const t=data?.[key];
+    if(valid(t?.count)&&valid(t.reset)&&!t.minimum)dest[key]={count:t.count,reset:t.reset};
+   }
+   return dest;
+  };
+  const counters=['buyOdyle','morphOdyle'],c=v.Charges,alt=v.alt;
+  const fields=['Large','Small','StoredLarge','StoredSmall'];
+  const options={};
+  for(const key of ['days','logs','shop','morph','minds','fee'])if(valid(v.options?.[key]))options[key]=v.options[key];
+  const rows=[];
+  for(const row of Array.isArray(v.Rows)?v.Rows:[]){
+   if(!bowIds.has(row?.Item)||!valid(row.Amount)||!row.Amount||![2,15].includes(row.Container))continue;
+   rows.push({Item:row.Item,Amount:row.Amount,Container:row.Container,Blocked:row.Blocked!==false});
+  }
+  return {at:v.at,stage:v.stage,options,Rows:rows,BowBag:totals(v.BowBag),BowAvailable:totals(v.BowAvailable),UniqueGear:totals(v.UniqueGear,true),
+   Charges:fields.every(k=>valid(c?.[k]))?Object.fromEntries(fields.map(k=>[k,c[k]])):null,
+   wallet:pair(v.wallet),points:pair(v.points),energy:pair(v.energy,true),altEnergy:pair(v.altEnergy,true),
+   altTickets:pair(v.altTickets,true),tasks:tasks(v.tasks,[...counters,'buyOdyleServer','morphOdyleServer']),altTasks:tasks(v.altTasks,counters),
+   alt:valid(alt?.combatPower)&&valid(alt.level)?{level:alt.level,combatPower:alt.combatPower}:null};
+ }
+ const bowIds=new Set([930100031,503700116,503700151,503700142,610511019,630511025,660511004,110430013,110430092,610730025,630730009,
+  610511037,630511040,610511014,630511014,660511002,610511015,630511015,660511003,610530010,630530004,660530004,610650017,630650007,
+  610610016,630610004,610511013,503700137,514310122,602460008,600590001,610530008,610530005,610530001,
+  610610013,610610014,610610015,630610001,630610002,630610003,610650011,610650013,610650015]);
+
+ function calcValue(id,v){if(id===calcIds.bow)return bowSnapshot(v);
   if(id===calcIds.automatic||id===calcIds.automatic+'_phone')return typeof v?.enabled==='boolean'?{enabled:v.enabled}:null;
   if(id===calcIds.excluded||id===calcIds.excluded+'_phone')return Array.isArray(v)&&v.length<=4096&&v.every(itemId)?[...new Set(v)].sort((a,b)=>a-b):null;
   if(!Number.isSafeInteger(v?.at)||v.at<=0||v.at>8640000000000000||!Number.isFinite(v.fee)||v.fee<0||v.fee>100||
@@ -5536,7 +5580,7 @@ window.XianContent=(()=>{
  return {
   receiptId,seenChanges,markChanges,newsStatus,markNews,
   isTrackedWeekly,preferWeekly,
-  calculator,publishStorage,changeCalculator,
+  calculator,publishStorage,changeCalculator,bow:()=>read(calcIds.bow),
   rangerSample,gameReadings:()=>read(gameId),
   insight:k=>read('xian_genus_'+k),
   saveInsight(k,v){
@@ -6418,6 +6462,695 @@ window.XianFarmCatalog = (() => {
  bridge.postMessage({action:'farm-session',command:'read'});
 })();
 
+// XIAN · Bakarma. Prices are live asks. Recipe and yield assumptions are for Global S2.
+// aion2.gg recipes 211042005 / 211042004, dungeon 600123. Kisk Appraiser 3 samples, 22 Dec.
+(()=>{
+ 'use strict';
+ const recipes=[
+  ['Curse','Wrathful Curse',22,8,610511019,630511025,660511004],
+  ['Bow',"Artisan’s Splendent Yggdrasil Bow",1,1,110430013,110430092],
+  ['Scales','Enhanced Robust Balaur Scale',58,29,610730025,630730009],
+  ['Mind','Rampaging Fearsome Mind',4,1,610511037,630511040],
+  ['Will','Wrathful Will',3,0,610511014,630511014,660511002],
+  ['Ego','Wrathful Ego',3,0,610511015,630511015,660511003],
+  ['Stone',"Artisan’s Ultimate Refining Stone",7,4,610530010,630530004,660530004],
+  ['Logs','Radiant Yggdrasil Log',18,3,610650017,630650007],
+  ['Odyle','Radiant Odyle',11,4,610610016,630610004]
+ ];
+ const yields=[
+  [610511013,.015],[610511014,.015],[610511015,.015],[503700137,.003],[514310122,.011],[602460008,.011],
+  [600590001,.5],[610530010,3*.00745156],[610530008,3*.00894188],[610530005,3*.08941878],[610530001,3*.89418778],
+  [610610016,.015],[610610015,.065],[610610014,.4],[610610013,1.52],[610511037,.0001]
+ ];
+ const grades=[
+  ['Yggdrasil',.959,[610650011,610650013,610650015,610650017],[.7943,.175,.0243,.0064]],
+  ['Odyle',.988,[610610013,610610014,610610015,610610016],[.7719,.192,.03,.0061]]
+ ];
+ const defaults={stage:0,days:7,logs:70,shop:20,morph:20,minds:0,fee:12};
+ const limits={stage:1,days:7,logs:100,shop:20,morph:20,minds:5,fee:100};
+ const seasonEnd=Date.parse('2027-03-10T07:00:00Z');
+ const count=n=>Number.isSafeInteger(n)&&n>=0;
+ function settings(raw){
+  const cfg={...defaults};
+  for(const key in cfg)if(count(raw?.[key])&&raw[key]<=limits[key])cfg[key]=raw[key];
+  return cfg;
+ }
+ function plannerSettings(saved){
+  const cfg=settings(saved);
+  // XIAN plans to cover two Minds from the Season II shop. Preserve subsequent edits.
+  if(!saved?.mindPlanSet&&!cfg.minds)cfg.minds=2;
+  return cfg;
+ }
+ function trend(ask){
+  const pct=ask?.change_pct,seconds=ask?.change_basis_seconds;
+  if(!Number.isFinite(pct)||pct<=-100||!count(seconds)||!seconds||!count(ask.price))return null;
+  const previous=Math.round(ask.price/(1+pct/100));
+  if(!count(previous)||!previous)return null;
+  return {pct,previous,delta:ask.price-previous,at:Date.parse(ask.captured_at)-seconds*1000,hours:seconds/3600};
+ }
+ function worldId(registry){
+  const eligible=Array.isArray(registry?.servers)?registry.servers.filter(x=>x?.region==='EU'&&x.faction==='Elyos'&&x.has_data===true&&
+   /\bworld market\b/i.test(x.name)&&count(x.server_id)&&x.server_id>0&&x.server_id!==11316):[];
+  return eligible.length===1?eligible[0].server_id:null;
+ }
+ function activeAsks(sheet,now,rarities={}){
+  const asks=new Map();
+  for(const x of sheet?.items||[]){
+   const at=Date.parse(x?.captured_at);
+   if(x?.listed===true&&count(x.item_key)&&count(x.listings)&&x.listings>0&&count(x.price)&&x.price>0&&at>=now-86400000&&at<=now+300000)
+    asks.set(x.item_key,{at,price:x.price,trend:trend(x),listings:x.listings,name:x.name,section:x.section,grade:rarities[x.item_key]});
+  }
+  return asks;
+ }
+ function resetPlan(stock,energy,tasks,reading,personalOnly,cfg){
+  const {reset,time}=reading;
+  const hours=Math.max(0,Math.min(168,(reset-time)/3600000))||0;
+  const regen=stock.bank==null?null:Math.max(0,Math.min(840-energy.count,15*Math.floor(hours/3)));
+  function left(key,limit){
+   const cap=personalOnly?4:20;
+   if(!limit)return 0;
+   const values=personalOnly?[tasks?.[key]]:[tasks?.[key],tasks?.[key+'Server']];
+   if(!count(reset)||!hours||!values.every((t,i)=>t&&t.reset===reset&&!t.minimum&&count(t.count)&&t.count<=(i?16:4)))return null;
+   return Math.max(0,Math.min(cap,limit)-values.reduce((sum,t)=>sum+t.count,0));
+  }
+  const buys=left('buyOdyle',personalOnly?4:cfg.shop),morphs=left('morphOdyle',personalOnly?4:cfg.morph);
+  const extra=(buys??0)+(morphs??0);
+  const now=stock.bank==null?null:Math.floor(stock.bank/40);
+  const claims=now==null?null:Math.floor((stock.bank+regen)/40)+extra;
+  return {hours,now,regen,buys,morphs,extra,claims,runs:claims==null?null:Math.ceil(claims/2)};
+ }
+ function altPlan(profile,plan,morphCost,cursePrice,missing,mainRuns=0){
+  const cp=Number(profile?.combatPower);
+  if(!count(cp)||!cp||Number(profile.level)<45||!profile.level)return null;
+  const hard=cp>=220000,normal=cp>=180000;
+  if(cp<120000)return {cp};
+  const dungeon=hard?'Cradle Hard':normal?'Cradle Normal':'Fire Temple Hard';
+  const base=hard?720000:normal?570000:480000;
+  const {claims,buys,morphs}=plan;
+  if(claims==null)return {cp,dungeon,base,...plan};
+  let reduced=0;
+  for(let i=0;i<claims;i++){
+   const run=mainRuns+Math.floor(i/2);
+   if(run>=84)reduced+=base*Math.min(4,1+Math.floor((run-84)/21))*.2;
+  }
+  const net=morphs&&morphCost==null?null:claims*base-100000*(buys??0)-(morphs??0)*(morphCost||0)-reduced;
+  const found=normal?Math.min(missing,claims*.04):0;
+  return {cp,dungeon,base,...plan,net,reduced,found,saving:found*(cursePrice||0),toHard:Math.max(0,220000-cp),
+   temple:cp>=240000?3:cp>=210000?2:normal?1:0};
+ }
+ function stageFor(gear){
+  const name=Array.isArray(gear)&&gear.find(x=>x?.slotPosName==='MainHand'||x?.slotPos===1)?.name;
+  return /^Splendent Noble Dragon Lord Bow$/i.test(name)?2:/^Noble Dragon Lord Bow$/i.test(name)?1:0;
+ }
+ const dropNames={
+  610511013:'Wrathful Mind',503700137:'Artwork · Wrathful Cradle of Nihility',514310122:'Artwork · Cradle of Nihility',602460008:'Sealed Dead Ego Wings',
+  600590001:'Balaur’s Essence',610530008:'Artisan’s Refining Stone',610530005:'Expert’s Refining Stone',610530001:'Refining Stone',
+  610610013:'Odyle',610610014:'Fine Odyle',610610015:'Pure Odyle',610650011:'Yggdrasil Log',610650013:'Fine Yggdrasil Log',610650015:'Pure Yggdrasil Log'
+ };
+ const morphInputs=[[610610013,25,630610001],[610610014,5,630610002],[610610015,1,630610003]];
+ function surplus(stock,rows,prices,qtyOwned,tax){
+  // One full week even while waiting for an alt profile or price. Shared allowance counts once.
+  const weekly=16+4+4;
+  const result=[],reserve=new Map(morphInputs.map(([id,n,bound])=>[id,Math.max(0,weekly*n-qtyOwned([bound]))]));
+  for(const [key,name] of Object.entries(dropNames).concat(rows.filter(x=>x.key!=='Bow').map(x=>[x.id,x.name]))){
+   const id=Number(key),ask=prices.get(id);
+   if(!ask?.price)continue;
+   const available=stock?.BowAvailable?.[id];
+   const bag=count(available)&&available<=stock?.BowBag?.[id]?available:0;
+   let stored=0;
+   for(const x of stock?.Rows||[])if(x.Item===id&&x.Blocked===false)stored+=x.Amount;
+   const recipe=rows.find(x=>x.id===id);
+   // Reserve all recipe units before proposing any sale. Spend bag stock last.
+   const keep=recipe?Math.max(0,recipe.need-(recipe.have-bag-stored)):(reserve.get(id)||0);
+   const qty=bag+stored-keep;
+   if(qty<=0)continue;
+   const fromBag=Math.min(qty,bag);
+   result.push({id,name,grade:({503700137:5,514310122:4,602460008:4})[id],qty,bag:fromBag,storage:qty-fromBag,net:Math.floor(qty*ask.price*tax)});
+  }
+  return result.sort((a,b)=>b.net-a.net);
+ }
+ function gearOffers(stock,prices,tax){
+  const gear=[],lows={weapons:null,armor:null};
+  // Only an active listing for this exact template qualifies a bag candidate.
+  // A cheaper variant may determine the valuation, never eligibility.
+  for(const [id,ask] of prices){
+   const section=ask.section;
+   if(ask.grade!==4||!Object.hasOwn(lows,section)||!ask.name||/\(bound\)/i.test(ask.name)||id===110330070)continue;
+   if(!lows[section]||ask.price<lows[section].price)lows[section]=ask;
+   const qty=stock?.UniqueGear?.[id];
+   if(count(qty)&&qty&&id!==110430013&&id!==110430092)gear.push({id,name:ask.name,section,qty});
+  }
+  for(const item of gear){
+   item.price=lows[item.section].price;
+   item.net=Math.floor(item.qty*item.price*tax);
+  }
+  return {gear:gear.sort((a,b)=>b.net-a.net),lows};
+ }
+ function energyStock(big,little,energy){
+  const packed=count(big)&&count(little)?big*40+little*10:null;
+  const bank=packed!=null&&count(energy?.count)&&count(energy.extra)?energy.count+energy.extra+packed:null;
+  return {big,little,packed,bank};
+ }
+ function calculate(stock,prices,reading,options){
+  const cfg=settings(options),tax=(100-cfg.fee)/100;
+  const price=id=>{const p=prices?.get(id)?.price;return count(p)&&p>0?p:null};
+  const bag=stock?.BowBag,items=new Map();
+  for(const {Item,Amount} of stock?.Rows||[]){
+   items.set(Item,(items.get(Item)||0)+Amount);
+  }
+  const qty=ids=>ids.reduce((s,id)=>s+(items.get(id)||0)+(count(bag?.[id])?bag[id]:0),0);
+  const gold=count(reading.wallet?.count)?reading.wallet.count:null;
+  const points=count(reading.points?.count)?reading.points.count:null;
+  const wallet=gold===null?null:gold+qty([930100031]);
+  const rows=recipes.map(([key,name,a,b,...ids])=>{
+   const need=cfg.stage?b:a+b,have=qty(ids);
+   return {key,name,id:ids[0],need,have,missing:Math.max(0,need-have),price:price(ids[0]),chests:0,shop:0};
+  }).filter(x=>x.need);
+  // A chest can only cover one missing ingredient. Reserve the more expensive one first.
+  let chests=qty([503700116,503700151]);
+  for(const x of rows.filter(x=>['Ego','Will'].includes(x.key)).sort((a,b)=>(b.price??Infinity)-(a.price??Infinity))){
+   x.chests=Math.min(chests,x.missing);chests-=x.chests;x.missing-=x.chests;
+  }
+  const curse=rows[0],mind=rows.find(x=>x.key==='Mind');
+  curse.chests=Math.min(qty([503700142]),curse.missing);curse.missing-=curse.chests;
+  // XIAN already bought all five S2 Curses. Only inventory can credit those purchases.
+  if(cfg.minds&&points!=null&&reading.time<seasonEnd){
+   mind.shop=Math.min(cfg.minds,mind.missing,Math.floor(points/3000));mind.missing-=mind.shop;
+  }
+  const spent=mind.shop*3000;
+  let cost=0;
+  for(const x of rows){
+   x.total=x.missing===0?0:x.price==null?null:x.price*x.missing;
+   if(cost!==null)cost=x.total===null||!Number.isSafeInteger(cost+x.total)?null:cost+x.total;
+  }
+  if(!stock)cost=null;
+  const gap=cost===null||wallet===null?null:Math.max(0,cost-wallet);
+  const unpriced=new Set();
+  const sale=id=>{const p=price(id);if(!p)unpriced.add(id);return (p||0)*tax};
+  const gathering=grades.map(([name,success,ids,rates],i)=>{
+   const attempts=(i?100-cfg.logs:cfg.logs)*10;
+   const drops=rates.map((rate,j)=>{
+    const amount=attempts*success*1.3*rate;
+    return {id:ids[j],amount,rate,net:amount?amount*sale(ids[j]):0};
+   });
+   return {name,attempts,drops,net:drops.reduce((sum,d)=>sum+d.net,0)};
+  });
+  const daily=gathering[0].net+gathering[1].net;
+  const perClaim=720000+yields.reduce((s,[id,n])=>s+n*sale(id),0);
+  const {energy,reset,tasks={}}=reading;
+  const c=stock?.Charges,valid=c&&[c.Large,c.Small,c.StoredLarge,c.StoredSmall].every(count);
+  const big=valid?c.Large+c.StoredLarge:null,little=valid?c.Small+c.StoredSmall:null;
+  const {packed,bank}=energyStock(big,little,energy);
+  const altStock=energyStock(reading.altTickets?.count,reading.altTickets?.extra,reading.altEnergy);
+  const mainPlan=resetPlan({bank},energy,tasks,reading,false,cfg);
+  const altBudget=resetPlan(altStock,reading.altEnergy,reading.altTasks,reading,true,cfg);
+  const {buys,morphs,extra,hours,regen,now:claims,claims:preClaims}=mainPlan;
+  const weekly=cfg.shop+cfg.morph;
+  // Reserve morph materials at their foregone net sale value. Don't also deduct them from gathering.
+  const morphCost=morphInputs.some(([id])=>!price(id))?null:
+   50000+morphInputs.reduce((s,[id,n])=>s+n*(price(id)||0)*tax,0);
+  const expenses=cfg.morph&&morphCost===null?null:cfg.shop*100000+cfg.morph*(morphCost??0);
+  // Curses kept for the recipe are savings, never sale revenue. Stop counting at the deficit.
+  function target(n,net){
+   const found=Math.min(curse.missing,n*.04);
+   const saved=found*(curse.price||0);
+   return {n,found,net,saved,left:gap===null||net===null?null:Math.max(0,gap-net-saved)};
+  }
+  const now=claims===null?null:target(claims,claims*perClaim);
+  // Only observed remaining allowances are spendable before the next reset.
+  const fees=(buys??0)*100000+(morphs??0)*(morphCost||0);
+  const current=claims===null?null:target(claims+extra,morphs&&morphCost===null?null:(claims+extra)*perClaim-fees);
+  const untilReset=preClaims===null?null:target(preClaims,morphs&&morphCost===null?null:preClaims*perClaim-fees);
+  const afterReset=claims===null?null:target(preClaims+weekly,expenses===null?null:(preClaims+weekly)*perClaim-expenses-fees);
+  const preDays=Math.floor(hours/24)*cfg.days/7;
+  function forecast(w){
+   if(!now||expenses===null)return null;
+   const n=preClaims+w*(weekly+21);
+   return target(n,n*perClaim-fees+daily*preDays+w*(daily*cfg.days-expenses));
+  }
+  let weeks=null;
+  if(gap===0||current?.left===0||forecast(0)?.left===0)weeks=0;
+  else if(gap!=null&&now&&expenses!=null){
+   for(let i=1;i<=52;i++)if(forecast(i).left===0){weeks=i;break}
+  }
+  const week=forecast(1);
+  const alt=altPlan(reading.alt,altBudget,morphCost,curse.price,Math.max(0,curse.missing-(untilReset?.found||0)),mainPlan.runs??0);
+  const sales=surplus(stock,rows,prices,qty,tax);
+  const {gear,lows}=gearOffers(stock,prices,tax);
+  const offers=[...sales,...gear].sort((a,b)=>b.net-a.net);
+  const proceeds=items=>items.reduce((sum,x)=>sum+x.net,0);
+  const materials=proceeds(sales),uniques=proceeds(gear),total=materials+uniques;
+  const resale={materials,uniques,total,left:gap==null?null:Math.max(0,gap-total)};
+  return {cfg,rows,alt,altStock,sales,gear,lows,offers,resale,points,spent,gold,wallet,cost,gap,unpriced,gathering,daily,perClaim,big,little,packed,bank,buys,morphs,
+   weekly,regen,expenses,now,current,mainPlan,altBudget,untilReset,afterReset,week,weeks};
+ }
+ const newsAge=48*3600000;
+ function bulletin(story,body,now,needed){
+  const at=story?.date*1000;
+  if(!Number.isFinite(at)||at<now-newsAge||at>now+300000)return null;
+  const post=/^x-(\d{15,20})$/.exec(story.id);
+  if(!post&&(!/^nc-(?:(notice|event|update)-[a-f0-9]{24}|history-\d+)$/.test(story.id)||
+     !/^https:\/\/aion2\.plaync\.com\/en-us\//.test(story.url)))return null;
+  const url=post?'https://x.com/aion2official/status/'+post[1]:story.url;
+  const text=[story.title,body||story.summary].join(' ').replace(/<[^>]{0,3000}>/g,' ')
+    .replace(/&(?:nbsp|#160);/gi,' ').replace(/&(?:apos|#39);|’/gi,"'").replace(/\s+/g,' ').trim();
+  const matches=[],lower=text.toLowerCase();
+  for(const [,name,,,id] of recipes){
+   if(needed&&!needed.has(id))continue;
+   const term=name.replace(/’/g,"'").toLowerCase();
+   let index=lower.indexOf(term);
+   while(index!==-1){
+    const pre=lower.slice(Math.max(0,index-32),index);
+    const rest=lower.slice(index+term.length);
+    const context=lower.slice(Math.max(0,index-105),index).split(/[.!?]/).pop()+term+rest.slice(0,105).split(/[.!?]/)[0];
+    const change=/\b(increas\w*|decreas\w*|reduc\w*|rais\w*|adjust\w*|chang\w*|improv\w*|doubl\w*|boost\w*|lower\w*|updat\w*|remov\w*)\b/.test(context);
+    const shop=/\b(shop|merchants?|npc|exchang\w*|vendors?|purchas\w*|buy|trader|store)\b/.test(context);
+    const drop=/\b(drops?|rates?|chances?|probabilit\w*|rewards?|loot|quantit\w*|obtain\w*|acquir\w*)\b/.test(context);
+    const newSource=/\b(add(?:ed|ing)?|new|now|available|weekly|offers?|sells?|can be (?:obtained|purchased|exchanged)|will be available|limited.time)\b/.test(context);
+    const label=shop&&(change||newSource)?'Shop update':drop&&(change||newSource)?'Drop update':
+     change&&/\b(crafting|recipe|cost|materials?|requirements?|prices?)\b/.test(context)?'Crafting update':null;
+    if(label&&!/maddened $/.test(pre)&&!/[a-z]$/.test(pre)&&!/^[a-z]/.test(rest.replace(/^s\b/,''))){
+     matches.push({name,id,index,label});break;
+    }
+    index=lower.indexOf(term,index+term.length);
+   }
+  }
+  if(!matches.length)return null;
+  const item=matches[0],start=Math.max(0,item.index-55);
+  const excerpt=(start?'…':'')+text.slice(start,item.index+110)+(text.length>item.index+110?'…':'');
+  return {at,url,post:!!post,item,excerpt,title:story.title,story,items:matches.map(m=>m.name).join(' · ')};
+ }
+ if(typeof module==='object'&&module.exports){module.exports={calculate,settings,plannerSettings,stageFor,activeAsks,worldId,altPlan,bulletin};return}
+ window.XianBowPlanner=function({progress,storage,get,itemLabel,refresh}){
+  const key='xian.bow-plan.11316.v1';
+  let cfg=plannerSettings(null),last='',revision=0,worldAt=0,worldSheet=null,checking=false;
+  let worldStatus='Checking World Market…';
+  try{cfg=plannerSettings(JSON.parse(localStorage.getItem(key)))}catch{}
+  function saveSettings(){try{localStorage.setItem(key,JSON.stringify({...cfg,mindPlanSet:true}))}catch{}}
+  const host=document.createElement('div');
+  host.dataset.rowKey=host.dataset.layoutKey='progress-bow';
+  host.dataset.editorRowTitle='Bow planner';
+  host.innerHTML=`<article class="card sv-card bp" data-edit-key="bow-plan" aria-label="Bow planner">
+   <div class="sv-head"><div class="bp-title"><div class="bp-art"><img alt="" src="assets/merchant/items/bow-110420006.webp" width="48" height="48"></div><div><h3>Splendent Noble Dragon Lord Bow</h3><span class="bp-muted" data-out="stage"></span></div></div>
+    <div class="sv-actions">
+     <button type="button" aria-label="Refresh prices" class="btn bp-refresh">Refresh prices</button></div></div>
+   <div class="bp-news" aria-live="polite" hidden></div>
+   <div class="sv-metrics"><div><span>Unbound Kinah</span><strong data-out="cash"></strong></div>
+    <div class="bp-gap"><button type="button" aria-expanded="false" aria-controls="bp-purchases"><span>Shopping list</span><strong data-out="cost"></strong></button></div>
+    <div class="bp-gap"><button type="button" aria-expanded="false" aria-controls="bp-resale"><span>Still to earn</span><strong data-out="gap"></strong></button></div></div>
+   <ul id="bp-purchases" class="bp-sales" aria-label="Missing materials · no proc" hidden></ul>
+   <div id="bp-resale" class="sv-metrics" hidden><div><span>Spare materials</span><strong data-out="materialSales"></strong></div>
+    <div><span>Sellable Uniques</span><strong data-out="uniqueSales"></strong></div><div><span>Still to earn after sales</span><strong data-out="afterSales"></strong></div></div>
+   <div class="bp-track"><i></i></div><div class="bp-between"><b data-out="eta" role="status"></b><span data-out="short"></span></div>
+   <div class="bp-note" data-out="notice"></div>
+   <div class="bp-steps"><section><div class="bp-person"><strong data-out="mainName"></strong><span>Main</span></div><div class="bp-between"><strong data-out="main"></strong><span data-out="mainCurses"></span></div>
+    <div class="bp-packs" data-out="packs"></div><div class="bp-between bp-energy"><span data-out="packed"></span><b data-out="totalEnergy"></b></div>
+    <div class="bp-between bp-until"><span data-out="mainReset"></span><b data-out="mainIncome"></b></div></section>
+    <section><div class="bp-person"><strong data-out="altName"></strong><span>Alt</span><small data-out="alt"></small></div><div class="bp-between"><strong data-out="route"></strong><span data-out="altCurses"></span></div>
+     <div class="bp-packs" data-out="altPacks"></div><div class="bp-between bp-energy"><span data-out="altPacked"></span><b data-out="altEnergy"></b></div>
+     <div class="bp-between bp-until"><span data-out="altReset"></span><b data-out="next"></b></div></section>
+    <section><div class="bp-person"><strong>Sellable surplus</strong></div><strong data-out="sell"></strong><span data-out="top"></span></section></div>
+   <h4 class="bp-details-title">Plan details</h4>
+   <details open><summary>Shopping list · no proc</summary><div class="bp-materials bp-all"></div><button class="btn bp-show" type="button" aria-expanded="true">Hide completed</button><small data-out="market"></small></details>
+   <details><summary data-out="saleTitle">Sellable surplus</summary><ul class="bp-sales"></ul></details>
+   <details><summary>Weekly plan</summary>
+    <div class="bp-grid bp-week"><section data-box="mainplan"></section><section data-box="altplan"></section></div>
+    <small data-out="altinfo"></small></details>
+   <details><summary>Farm plan · Cradle of Nihility Hard</summary>
+    <div class="bp-grid"><section><b>Odyle Energy</b><div data-box="energy"></div></section><section><b>Expected progress</b><div data-box="profit"></div></section></div>
+    <small data-out="clock"></small></details>
+   <details><summary>Gathering · Professional 50</summary><div class="bp-grid"><section data-box="logs"></section><section data-box="odyle"></section></div>
+    <small>Average items per 1,000 attempts. Kisk estimates for Appraiser 3 with 30% double harvest and estimated failures of 4.1% for logs and 1.2% for Odyle.</small></details>
+   <details><summary>Plan settings &amp; data</summary>
+    <div class="bp-options">
+     <section><b>Weekly targets</b><div class="bp-settings" data-group="weekly"></div></section>
+     <section><b>Shopping</b><div class="bp-settings" data-group="market"></div><small data-out="season"></small></section>
+    </div>
+    <div class="bp-sources"><small data-out="source"></small><small data-out="newsStatus"></small></div>
+   </details>
+  </article>`;
+  progress.querySelector('.section-head')?.after(host);
+  if(!host.parentNode)storage.before(host);
+  const $=s=>host.querySelector(s),out=(id,...parts)=>$('[data-out="'+id+'"]').replaceChildren(...parts.flat());
+  const budgetButtons=host.querySelectorAll('.bp-gap button');
+  for(const button of budgetButtons)button.onclick=()=>{
+   const open=button.getAttribute('aria-expanded')!=='true';
+   for(const other of budgetButtons){
+    const active=other===button&&open;
+    other.setAttribute('aria-expanded',String(active));
+    $('#'+other.getAttribute('aria-controls')).hidden=!active;
+   }
+  };
+  const num=(v,d=0)=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:d});
+  function amount(value,item){
+   const el=document.createElement('span');el.className='bp-amount';
+   if(item){
+    itemLabel(el,item);
+    el.querySelector('.sv-label').remove();
+    el.title=item.name;
+   }else{
+    const coin=new Image(15,15);coin.src='assets/checklist/kina.png';coin.alt='Kinah';el.append(coin);
+   }
+   el.append(value);return el;
+  }
+  const money=n=>n==null?'—':amount(num(Math.round(n))),mill=n=>n==null?'—':amount(num(n/1e6,2)+'M');
+  const curse=n=>amount(n,{id:610511019,name:'Wrathful Curse',grade:5});
+  const date=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+  function add(parent,tag,text){const el=document.createElement(tag);el.append(...[text].flat());parent.append(el);return el}
+  // Paint only the aura and lights. Keep the actual item image on a still layer.
+  const glyphs=['M-2 2L0-3 2 2 0 1Z','M-2-2Q3-4 2 0T-1 1L0 3','M0-3V3M-2-1L2 1M-2 1L2-1',
+   'M0-3L2 0 0 3-2 0ZM0-1V1','M-2-2L2 2M0 0V3M-2 1L2-2','M-1 3Q4 0 0-3Q-4 0 1 1'];
+  const runes=Array.from({length:24},(_,i)=>'<path transform="rotate('+15*i+' 50 50) translate(50 8)" d="'+glyphs[i%glyphs.length]+'" opacity="'+(.25+.75*Math.cos(i*Math.PI/12)**2)+'"/>').join('');
+  const stars=Array.from({length:34},(_,i)=>'<circle transform="rotate('+137*i+' 50 50)" cx="50" cy="'+(2+i*7%11)+'" r="'+(i%3===0?.68:.38)+'"/>').join('');
+  $('.bp-art').insertAdjacentHTML('afterbegin','<i></i><svg viewBox="0 0 100 100" aria-hidden="true">'+
+   '<defs><linearGradient id="bp-rim"><stop stop-color="#fff5d5"/><stop offset=".37" stop-color="#729ab5"/><stop offset=".76" stop-color="#fff7d9"/><stop offset="1" stop-color="#6ac0f2"/></linearGradient>'+
+   '</defs>'+
+   '<g fill="none"><circle cx="50" cy="50" r="34" stroke="url(#bp-rim)" stroke-width="1.6"/><circle cx="50" cy="50" r="36" stroke="#92ddfa" stroke-width=".4"/>'+
+   '<circle class="bp-orbit" cx="50" cy="50" r="35" stroke="#c1fcff" stroke-width="2" stroke-linecap="round" stroke-dasharray="17 93"/>'+
+   '<g class="bp-runes" stroke="#65cde7" stroke-width=".9" stroke-linejoin="round" stroke-linecap="round">'+runes+'</g></g>'+
+   '<g fill="#c1f7ff" class="bp-sparks">'+stars+'</g></svg>');
+  // Don't animate the badge while reading details, switching pages or minimizing.
+  const art=$('.bp-art');
+  let onscreen=false;
+  function motion(){art.classList.toggle('bp-moving',onscreen&&!document.hidden)}
+  if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
+   onscreen=entry.isIntersecting;motion();
+  }).observe(art);
+  document.addEventListener('visibilitychange',motion);
+  for(const [id,title] of Object.entries({shop:'Buy Energy',morph:'Morph Energy',days:'Gather days',logs:'Logs (%)',minds:'Shop Minds',fee:'Sale fee (%)'})){
+   const group=['minds','fee'].includes(id)?'market':'weekly';
+   const label=add($('[data-group="'+group+'"]'),'label',title),input=add(label,'input','');
+   Object.assign(input,{type:'number',min:0,max:limits[id],step:1});input.dataset.plan=id;
+  }
+  for(const field of host.querySelectorAll('[data-plan]')){
+   const id=field.dataset.plan;
+   field.value=cfg[id];
+   field.onchange=()=>{
+    if(!field.value||!field.validity.valid){field.value=cfg[id];return}
+    cfg[id]=Number(field.value);
+    saveSettings();
+    paint(true);
+   };
+  }
+  $('.bp-refresh').onclick=()=>{worldAt=0;refresh(true)};
+  try{if(localStorage.getItem(key+'.hideReady')==='1')$('.bp-materials').classList.remove('bp-all')}catch{}
+  $('.bp-show').onclick=()=>{
+   const open=$('.bp-materials').classList.toggle('bp-all');
+   try{localStorage.setItem(key+'.hideReady',open?'0':'1')}catch{}
+   paint(true);
+  };
+  function box(id,rows){
+   const el=$('[data-box="'+id+'"]');el.replaceChildren();
+   for(const [label,value,item] of rows){
+    const row=add(el,'div','');row.className='bp-between';
+    if(item)itemLabel(add(row,'div',''),{id:item,name:label});
+    else add(row,'span',label);
+    add(row,'b',value);
+   }
+  }
+  async function checkWorld(){
+   checking=true;
+   worldAt=Date.now();
+   const request=async query=>{
+    const response=await fetch('market-api.php?worldFeed='+query,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw Error();
+    return response.json();
+   };
+   try{
+    const registry=await request('servers');
+    if(!Array.isArray(registry?.servers))throw Error();
+    const id=worldId(registry);
+    if(!id){worldSheet=null;worldStatus='World Market · no separate feed yet';return}
+    const items=[];
+    let total;
+    do{
+     const page=await request('worldStock&server='+id+'&offset='+items.length);
+     total??=page.total;
+     if(!count(total)||total>10000||total!==page.total||page.offset!==items.length||
+        !Array.isArray(page.items)||page.items.length!==Math.min(total-items.length,1000))throw Error();
+     items.push(...page.items);
+    }while(items.length<total);
+    if(new Set(items.map(x=>x.item_key)).size!==total)throw Error();
+    worldSheet={items};worldStatus='World Market · comparison only';
+   }catch{worldSheet=null;worldStatus='World Market · unavailable'}
+   finally{checking=false;paint(true)}
+  }
+  let nextNews=0,readingNews=false;
+  const newsKey='xian.bow.announcements.v1',seenNews=new Set();
+  try{for(const id of JSON.parse(localStorage.getItem(newsKey)||'[]'))seenNews.add(id)}catch{}
+  let renderNews=()=>{},needed=new Set();
+  const articleCache=new Map();
+  async function readNews(now){
+   readingNews=true;nextNews=now+900000;
+   const panel=$('.bp-news');
+   const getJson=async suffix=>{
+    try{
+     return await window.xianBowNews(suffix);
+    }catch{}
+    return null;
+   };
+   try{
+    const [feed,posts]=await Promise.all([getJson('bow=1'),getJson('bowTimeline=1')]);
+    const official=feed?.ok&&Array.isArray(feed.items);
+    const tweets=Array.isArray(posts)&&posts.length>0;
+    const stories=[...(official?feed.items:[]),...(tweets?posts:[])].filter(x=>x?.date*1000>=now-newsAge);
+    const keys=new Set(stories.map(s=>s.id));
+    if(official)for(const id of articleCache.keys())if(!keys.has(id))articleCache.delete(id);
+    const pending=stories.filter(s=>/^nc-(notice|event|update)-[a-f0-9]{24}$/.test(s.id)&&
+     (!articleCache.has(s.id)||articleCache.get(s.id).updated!==s.updated));
+    let partial=!!feed?.stale;
+    renderNews=()=>{
+     const links=stories.map(s=>bulletin(s,articleCache.get(s.id)?.body,Date.now(),needed))
+      .filter(x=>x&&!seenNews.has(x.story.id)).sort((a,b)=>b.at-a.at);
+     const link=links[0];
+     panel.replaceChildren();
+     panel.hidden=!link||$('.sv-metrics').hidden;
+     if(link){
+      const button=add(panel,'button','');
+      button.type='button';button.setAttribute('aria-haspopup','dialog');
+      itemLabel(button,link.item);
+      add(button,'span',link.item.label);
+      add(button,'small',date(link.at));
+      add(button,'i','›').setAttribute('aria-hidden','true');
+      button.onclick=()=>{
+       openNewsReader({...link.story,url:link.url,feed:link.post?'AION 2 · X':link.story.feed,
+        content:articleCache.get(link.story.id)?.body||link.story.summary||link.excerpt});
+       seenNews.add(link.story.id);
+       try{localStorage.setItem(newsKey,JSON.stringify([...seenNews].slice(-50)))}catch{}
+       document.getElementById('newsReaderDialog').addEventListener('close',()=>renderNews(),{once:true});
+      };
+     }
+     out('newsStatus','NCSOFT '+(!official?'unavailable':partial?'partial':date(now))+' · X '+(tweets?'connected':'unavailable'));
+    };
+    renderNews();
+    // Two requests at a time. Reuse unchanged articles across checks and page switches.
+    async function worker(){
+     while(pending.length){
+      if(document.hidden||location.hash!=='#progress'){nextNews=0;break}
+      const story=pending.shift(),data=await getJson('article='+story.id);
+      if(typeof data?.content!=='string'){partial=true;continue}
+      articleCache.set(story.id,{updated:story.updated,body:data.content.slice(0,600000)});
+     }
+    }
+    await Promise.all([worker(),worker()]);
+    renderNews();
+   }finally{readingNews=false}
+  }
+  function showEnergy(packsId,totalId,stock,energy){
+   out(packsId,stock.packed==null?'Waiting for inventory':[
+    amount(num(stock.big)+' × 40 Energy',{id:503700031,name:'Odyle Energy'}),
+    amount(num(stock.little)+' × 10 Energy',{id:503700032,name:'Small Odyle Energy'})]);
+   out(totalId,stock.bank!=null?num(stock.bank)+' total now':stock.packed!=null?num(stock.packed)+' in packs':'');
+   $('[data-out="'+totalId+'"]').title=stock.bank==null?'':num(energy.count)+' basic + '+num(energy.extra)+' charged + '+num(stock.packed)+' in packs';
+  }
+  function showPlan(p,input){
+   const a=p.alt,n=p.mainPlan.now,sum=p.resale.total,top=p.offers[0];
+   const runs=claims=>claims==null?'—':Math.ceil(claims/2)+(claims===1||claims===2?' run':' runs');
+   const route=(name,claims)=>name+(claims==null?'':' · '+runs(claims)+' now');
+   out('main',route('Cradle Hard',n));
+   out('mainCurses',p.now?.found?curse('~'+num(p.now.found,1)+' Curses'):'');
+   showEnergy('packs','totalEnergy',p,input.energy);
+   out('packed',p.bank==null?'':num(p.packed)+' in packs');
+   showEnergy('altPacks','altEnergy',p.altStock,input.altEnergy);
+   out('altPacked',p.altStock.bank==null?'':num(p.altStock.packed)+' in packs');
+   for(const [field,name] of [['mainName','XIAN'],['altName','X1AN']]){
+    const badge=window.XianRoster?.badge?.(name);
+    out(field,...(badge?[badge,name]:[name]));
+   }
+   out('alt',a?.cp?num(a.cp)+' CP':'');
+   out('route',a?.dungeon?route(a.dungeon,p.altBudget.now):'Waiting for profile');
+   const altFound=a?.found?Math.min(a.found,p.altBudget.now*.04):0;
+   out('altCurses',altFound?curse('~'+num(altFound,1)+' Curses'):'');
+   const split=claims=>claims==null?'—':Math.floor(claims/2)+' double'+(claims%2?' + 1 single':'');
+   for(const [field,plan,profit] of [['mainReset',p.mainPlan,p.untilReset?.net],['altReset',p.altBudget,a?.net]]){
+    out(field,'By reset · '+runs(plan.claims));
+    $('[data-out="'+field+'"]').parentElement.title=date(input.reset)+' · '+split(plan.claims);
+    out(field==='mainReset'?'mainIncome':'next',mill(profit));
+   }
+   out('materialSales',money(p.resale.materials));
+   out('uniqueSales',money(p.resale.uniques));
+   out('afterSales',money(p.resale.left));
+   out('sell',top?[mill(sum),' · '+p.offers.length+(p.offers.length===1?' type':' types')]:'No priced surplus');
+   out('top',top?[amount(top.qty+' × '+top.name,top),' ',mill(top.net)]:'Only spare, priced drops are listed.');
+   out('saleTitle','Sellable surplus · ',top?money(sum):'nothing to sell');
+   const list=$('details .bp-sales');list.replaceChildren();
+   for(const x of p.offers){
+    const row=add(list,'li','');row.className='bp-between';
+    const label=add(row,'div','');itemLabel(label,x);
+    if(x.section)row.title='Unique '+x.section+' · '+num(x.price)+' each · '+date(p.lows[x.section].at);
+    add(row,'span',x.section?'Bag × '+x.qty:[x.bag?'Bag × '+x.bag:'',x.storage?'Storage × '+x.storage:''].filter(Boolean).join(' · '));
+    add(row,'b',money(x.net));
+   }
+   for(const [field,name,plan,bag,energy,profit] of [
+    ['mainplan','XIAN · Main',p.mainPlan,p,input.energy,p.untilReset],
+    ['altplan','X1AN · Alt',p.altBudget,p.altStock,input.altEnergy,a]]){
+    const charge=v=>v==null?'—':num(v)+' Energy';
+    box(field,[
+     [name,energy?.at?date(energy.at):'—'],
+     ['Basic + charged',num(energy?.count)+' + '+num(energy?.extra),503700031],
+     ['40 Energy',bag.packed==null?'—':num(bag.big)+' × 40',503700031],
+     ['10 Energy',bag.packed==null?'—':num(bag.little)+' × 10',503700032],
+     ['Available now',charge(bag.bank),503700031],
+     ['Buy left',num(plan.buys),503700031],
+     ['Morph left',num(plan.morphs),503700031],
+     ['Est. regeneration',charge(plan.regen),503700031],
+     ['By reset · '+runs(plan.claims),split(plan.claims)],
+     ['Expected drops',profit?.found==null?'—':curse('~'+num(profit.found,2)+' Curses')],
+     ['Estimated Kinah',mill(profit?.net)]]);
+   }
+   out('altinfo','Reset · '+date(input.reset)+' · Shared purchases and morphs count once for XIAN. Unknown allowances are excluded.');
+  }
+  function paint(force=false){
+   const visible=!document.hidden&&location.hash==='#progress';
+   if(!visible)return;
+   const now=Date.now(),linked=window.XianPrivate?.status().available;
+   const snapshot=linked?window.XianContent?.bow?.():null;
+   const {sheet,busy,error,grades:rarities}=get();
+   const sig=JSON.stringify([revision,snapshot,Math.floor(now/60000)]);
+   if(!force&&sig===last)return;
+   last=sig;
+   const pending=!snapshot;
+   const card=$('.bp');
+   card.classList.toggle('bp-pending',pending);
+   if(pending){
+    out('stage',linked?'Sync with Companion 1.79.7 or later':'Connect your PC to sync the bow plan');
+    return;
+   }
+   if(!checking&&now-worldAt>=900000)checkWorld();
+   const input={...snapshot,time:now,reset:nextWeeklyReset(now)},stage=snapshot.stage;
+   const stock={...snapshot,At:snapshot.at},fresh=true;
+   if(!localStorage.getItem(key)){
+    cfg=settings(snapshot.options);
+    for(const field of host.querySelectorAll('[data-plan]'))field.value=cfg[field.dataset.plan];
+   }
+   const prices=activeAsks(sheet,now,rarities),world=activeAsks(worldSheet,now);
+   out('stage',['From Splendent Wise','From Noble','Splendent Noble equipped'][stage]+' · '+date(stock.At));
+   for(const el of host.querySelectorAll('.bp > :not(.sv-head,.bp-news,#bp-resale,#bp-purchases)'))el.hidden=stage===2;
+   for(const button of budgetButtons)$('#'+button.getAttribute('aria-controls')).hidden=stage===2||button.getAttribute('aria-expanded')!=='true';
+   $('.bp-news').hidden=stage===2||!$('.bp-news').childElementCount;
+   if(stage===2)return;
+   const p=calculate(stock,prices,input,{...cfg,stage});
+   input.bagStamp=stock?.BowBag?(fresh?'Bag · ':'Saved bag · ')+date(stock.At):'Waiting for bag';
+   needed=new Set(p.rows.filter(x=>x.missing||(x.need&&!stock)).map(x=>x.id));
+   renderNews();
+   if(now>=nextNews&&!readingNews)readNews(now);
+   showPlan(p,input);
+   $('.bp-refresh').disabled=busy;
+   out('cash',money(p.wallet));out('cost',money(p.cost));out('gap',money(p.gap));
+   const purchases=$('#bp-purchases');purchases.replaceChildren();
+   if(stock)for(const x of p.rows.filter(x=>x.missing).sort((a,b)=>(b.total??-1)-(a.total??-1))){
+    const row=add(purchases,'li','');row.className='bp-between';
+    itemLabel(add(row,'div',''),x);
+    add(row,'span',[num(x.missing)+' × ',money(x.price)]);
+    add(row,'b',money(x.total));
+   }
+   if(!purchases.childElementCount)add(purchases,'li',stock?'No purchases needed':'Waiting for inventory');
+   $('.bp-track i').style.width=(p.gap==null?0:p.cost?100*(1-p.gap/p.cost):100)+'%';
+   out('eta',p.gap==null?'Waiting for data':p.gap===0?'Budget covered':p.weeks===0?'Before reset':p.weeks==null?'Forecast unavailable':'~'+p.weeks+(p.weeks===1?' week':' weeks')+' from reset');
+   out('short',stock?curse(num(p.rows[0].missing)+' Curses to go'):'');
+   const alerts=[];
+   if(!stock)alerts.push('Sign in on XIAN to read storage');
+   else if(!stock.BowBag)alerts.push('Storage only · sign in again to include bag items');
+   if(p.wallet===null)alerts.push('Waiting for unbound Kinah');
+   if(p.bank===null&&p.big!=null)alerts.push('Waiting for energy');
+   if(stock?.BowBag&&!fresh)alerts.push(input.bagStamp);
+   if(busy)alerts.push('Refreshing Bakarma prices…');
+   if(error)alerts.push('Market unavailable · showing recent asks if available');
+   if(stock&&p.cost==null)alerts.push('Missing purchase prices · total paused');
+   if(p.unpriced.size)alerts.push(p.unpriced.size+' unpriced drops excluded from sales');
+   out('notice',alerts.join(' · '));
+   const table=$('.bp-materials');table.replaceChildren();
+   function line(cells,x){
+    const tr=add(table,'div','');
+    if(x){
+     const label=add(tr,'div','');itemLabel(label,x);
+     if(x.chests)add(label,'small','Open '+x.chests+(x.chests===1?' chest':' chests'));
+     if(x.shop)tr.title=num(x.have)+' owned + '+num(x.shop)+' planned from Season Shop';
+     if(x.have+x.shop>=x.need&&stock)tr.className='bp-done';
+    }
+    cells.forEach((v,i)=>{
+     const cell=add(tr,'span',v);
+     if(x&&i===1&&tr.classList.contains('bp-done')){
+      cell.replaceChildren();
+      const check=add(cell,'i','');check.className='bp-ready';check.setAttribute('role','img');
+      check.setAttribute('aria-label',x.shop?tr.title:'Complete');
+      check.innerHTML='<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.3 8.2 6.5 11.4 12.7 4.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+     }
+     if(x&&i===2){
+      const ask=prices.get(x.id),change=ask?.trend,other=world.get(x.id);
+      if(change){
+       const {delta,previous,at,pct,hours}=change;
+       const badge=add(cell,'small',delta?(delta>0?'↑ ':'↓ ')+num(Math.abs(pct),2)+'%':'→ 0%');
+       badge.className='bp-trend '+(delta>0?'bp-up':delta<0?'bp-down':'');
+       cell.title=date(at)+' · '+num(previous)+' → '+num(x.price)+' ('+(delta>0?'+':'')+num(delta)+') · '+num(hours,1)+'h';
+      }else if(ask)add(cell,'small','No history').className='bp-trend';
+      if(other)add(cell,'small',['World ',money(other.price)]).className='bp-trend';
+     }
+    });
+   }
+   line(['Material','Covered / need','Buy','Bakarma','Cost']);
+   for(const x of p.rows)line([ (stock?num(x.have+x.shop):'—')+' / '+x.need,stock&&x.missing?num(x.missing):'—',money(x.price),stock&&x.missing?money(x.total):'—'],x);
+   const covered=table.querySelectorAll('.bp-done').length;
+   $('.bp-show').hidden=!covered;
+   $('.bp-show').setAttribute('aria-expanded',String(table.classList.contains('bp-all')));
+   $('.bp-show').textContent=(table.classList.contains('bp-all')?'Hide ':'Show ')+covered+' completed';
+   const times=p.rows.map(x=>prices.get(x.id)?.at).filter(Boolean);
+   const history=p.rows.map(x=>prices.get(x.id)?.trend).filter(Boolean);
+   out('market',(history.length?'Compared with '+date(Math.min(...history.map(x=>x.at)))+' · ':'')+worldStatus);
+   out('source',[(fresh?'Storage':'Saved storage')+(stock?.BowBag?' + bag ':' ')+date(stock?.At),'Wallet '+date(input.wallet?.at),'Prices from '+date(times.length?Math.min(...times):null)].join(' · '),p.wallet>p.gold?[' · Includes ',money(p.wallet-p.gold),' stored Kinah']:'');
+   const show=x=>x?num(x.n)+' claims · '+num(Math.ceil(x.n/2))+' runs':'—';
+   box('energy',[
+    ['Basic + charged',input.energy?num(input.energy.count)+' + '+num(input.energy.extra):'—'],
+    [input.bagStamp,''],
+    ['Bag · 40 energy',num(stock?.Charges?.Large),503700031],
+    ['Bag · 10 energy',num(stock?.Charges?.Small),503700032],
+    ['Storage · ×40 / ×10',stock?.Charges?num(stock.Charges.StoredLarge)+' / '+num(stock.Charges.StoredSmall):'—'],
+    [num(p.bank)+' energy now',show(p.now)],
+    ['Buy / morph left this week',num(p.buys)+' / '+num(p.morphs)],
+    ['Est. regen before reset','+'+num(p.regen)],
+    ['Next reset  +'+num(p.weekly*40),show(p.afterReset)],
+    ['With 7 days of regen  +840',show(p.week)]]);
+   box('profit',[
+    ['Per claim · cash + sales',money(p.perClaim)],
+    ['Gathering per day',mill(p.daily)],
+    ['Weekly energy costs',mill(p.expenses)],
+    ['Expected Curses kept',curse(num(p.week?.found,2))],
+    ['Projected earnings',mill(p.week?.net)],
+    ['Saved on Curses',mill(p.week?.saved)],
+    ['Still needed after week 1',mill(p.week?.left)]]);
+   out('clock','Next reset '+date(input.reset)+' · Includes confirmed charges left, full days of gathering before reset and the following week. Unknown allowances count as zero until reset. Energy read '+date(input.energy?.at)+'.');
+   p.gathering.forEach((g,i)=>box(i?'odyle':'logs',[[g.name+' · '+g.attempts+' attempts',mill(g.net)],...g.drops.map((d,j)=>[['Common','Fine','Pure','Radiant'][j]+' · '+num(d.rate*100,2)+'%',[num(d.amount,1)+' items · ',mill(d.net)],d.id])]));
+   const mind=p.rows.find(x=>x.key==='Mind');
+   out('season',mind.shop?amount(mind.shop+' from Season Shop',mind):'');
+  }
+  // Synced records trigger receiveCalculator immediately. Only the clock needs a timer.
+  setInterval(()=>{if(!document.hidden&&location.hash==='#progress')paint()},60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)paint(true)});
+  window.addEventListener('hashchange',()=>paint(true));
+  return ()=>{revision++;paint()};
+ };
+})();
+
 // Calculator only. Join local stock to a server-wide price sheet, never send inventory to the market.
 (()=>{
  'use strict';
@@ -6512,10 +7245,12 @@ window.XianFarmCatalog = (() => {
  function itemLabel(parent,row){
   const label=add(parent,'span','');label.className='sv-item';
   const picture=add(label,'i','');picture.className='sv-picture';picture.setAttribute('aria-hidden','true');
-  const grade=/\(Heroic\)(?:\s*\(Bound\))?$/i.test(row.name)?5:grades[row.id];
+  const grade=/\(Heroic\)(?:\s*\(Bound\))?$/i.test(row.name)?5:grades[row.id]??row.grade;
   if(grade)picture.dataset.rarity=grade;
   const src=names[row.id]?.image;
-  if(phone&&extras[row.id]){
+  const extraIcon={610730025:'scale-610730025',503700137:'514310122',514310122:'514310122',602460008:'602460008'}[row.id];
+       if(extraIcon&&!extras[row.id]){const img=new Image(24,24);img.src='assets/merchant/items/'+extraIcon+'.webp';img.alt='';picture.append(img)}
+       else if(phone&&extras[row.id]){
    const tile=add(picture,'span','');
    tile.className='sv-tile';tile.style.backgroundPosition=extras[row.id];
   }else if(!phone&&(src||extras[row.id])){
@@ -6545,7 +7280,11 @@ window.XianFarmCatalog = (() => {
   const button=add(th,'button',title);button.type='button';button.dataset.sort=id;button.insertAdjacentHTML('beforeend',chevrons);
   button.onclick=()=>{dir=id===sort?-dir:id==='name'?1:-1;sort=id;render()};
  }
- function render(){
+ const paintBow=window.XianBowPlanner({progress,storage:wrap,itemLabel,refresh:update,get:()=>({sheet,busy,error,grades})});
+       let pendingRender=false;
+       function render(){
+        if(document.hidden||location.hash!=='#progress'){pendingRender=true;return}
+        pendingRender=false;paintBow();
   const fee=feeValue();
   let prices=null;
   try{prices=quotes(sheet,Date.now())}catch{}
@@ -6608,6 +7347,7 @@ window.XianFarmCatalog = (() => {
  }
  let checked=0;
  async function update(force=false){
+       if(pendingRender&&!document.hidden&&location.hash==='#progress')render();
   if(busy||!force&&(document.hidden||location.hash!=='#progress'||Date.now()-checked<300000))return;
   busy=true;checked=Date.now();render();
   try{
@@ -6624,7 +7364,7 @@ window.XianFarmCatalog = (() => {
     if(page.items.length!==1000)throw Error();
    }
    if(!quotes(data,Date.now()).size||new Set(data.items.map(i=>i.item_key)).size!==data.total)throw Error();
-   sheet={total:data.total,items:data.items.map(({item_key,name,listed,listings,price,captured_at})=>({item_key,name,listed,listings,price,captured_at}))};
+   sheet={total:data.total,items:data.items.map(({item_key,name,listed,listings,price,captured_at,change_pct,change_basis_seconds,category})=>({item_key,name,listed,listings,price,captured_at,change_pct,change_basis_seconds,section:category?.section_id}))};
    error=false;try{localStorage.setItem(priceKey,JSON.stringify(sheet))}catch{}
   }catch{error=true}finally{busy=false;render()}
  }
@@ -6656,7 +7396,7 @@ window.XianFarmCatalog = (() => {
   try{localStorage.setItem(key,JSON.stringify(stock));storageError=false}catch{storageError=true}
   render();
  });
- fetch('storage-icons.json').then(r=>r.json()).then(data=>{extras=data.icons;grades=data.grades;if(phone)wrap.style.setProperty('--sv-sheet',data.side*100+'%');render()}).catch(()=>{});
+ fetch('storage-icons.json').then(r=>r.json()).then(data=>{extras=data.icons;grades=data.grades;if(phone)progress.style.setProperty('--sv-sheet',data.side*100+'%');render()}).catch(()=>{});
  fetch('storage-items.json').then(r=>r.json()).then(data=>{names=data.items||{};render()}).catch(()=>{});
  window.addEventListener('hashchange',()=>update());
  document.addEventListener('visibilitychange',()=>update());

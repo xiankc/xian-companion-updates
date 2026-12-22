@@ -53,6 +53,8 @@ function marketFeed(url){
  const api='https://aion2.exchange/api/',server=Number(query.get('server'));
  if(part==='storage'&&/^(?:0|[1-9]000)$/.test(query.get('offset')))
   return external(api+'items?limit=1000&server=11316&offset='+query.get('offset'));
+ if(part==='worldStock'&&Number.isInteger(server)&&server>0&&server<=2147483647&&/^(?:0|[1-9]000)$/.test(query.get('offset')))
+  return external(api+'items?limit=1000&server='+server+'&offset='+query.get('offset'));
  if(part==='servers')return external(api+'servers');
  if(part==='items'&&Number.isInteger(server)&&server>0&&server<=2147483647)
   return external(api+'items?section=materials&category=53&limit=1000&server='+server);
@@ -65,6 +67,62 @@ window.xianOfficialUpdate=async id=>{
  return a?.id===id&&typeof a.content==='string'?a.content:null;
 };
 const readJson=async url=>{const r=await pageFetch(external(url),{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
+// Public Global boards. The Windows-only routes are unavailable inside Capacitor.
+const ncBoard=board=>'https://api-global-community.plaync.com/'+(board==='event'?
+ 'mks_aion2_global/board/event_notice-us/':'aion2_global/board/'+board+'_en/');
+let timelineAt=0,timeline=[];
+window.xianBowNews=async query=>{
+ const match=/^article=nc-(notice|event|update)-([a-f0-9]{24})$/.exec(query);
+ if(match){
+  const doc=await readJson(ncBoard(match[1])+'article/'+match[2]);
+  const body=doc?.article?.content;
+  return body?.id===match[2]&&typeof body.content==='string'?{content:body.content}:null;
+ }
+ if(query==='bowTimeline=1'){
+  if(Date.now()<timelineAt)return timeline;
+  timelineAt=Date.now()+3600000;timeline=[];
+  const reply=await pageFetch(external('https://syndication.twitter.com/srv/timeline-profile/screen-name/aion2official'),
+   {credentials:'omit',signal:AbortSignal.timeout(9000)});
+  if(!reply.ok){
+   const retry=reply.headers.get('Retry-After');
+   if(retry)timelineAt=Math.max(timelineAt,(/^\d+$/.test(retry)?Date.now()+Number(retry)*1000:Date.parse(retry))||0);
+   return [];
+  }
+  const data=(await reply.text()).match(/<script\b[^>]*\bid="__NEXT_DATA__"[^>]*>([^<]+)<\/script>/i);
+  if(!data)return [];
+  for(const entry of JSON.parse(data[1])?.props?.pageProps?.timeline?.entries?.slice(0,40)||[]){
+   const post=entry?.content?.tweet;
+   if(post?.user?.screen_name?.toLowerCase()!=='aion2official'||post.retweeted_status||!/^\d{15,20}$/.test(post.id_str))continue;
+   timeline.push({id:'x-'+post.id_str,title:'AION 2 on X',date:Date.parse(post.created_at)/1000,summary:String(post.full_text||'').slice(0,4000)});
+  }
+  return timeline;
+ }
+ if(query!=='bow=1')return null;
+ const stories=new Map();
+ let sources=0;
+ const plain=value=>String(value||'').replace(/<[^>]*>/g,' ').trim().slice(0,600);
+ await Promise.all(['notice','update','event'].map(async board=>{
+  const root=ncBoard(board);
+  for(const pinned of [false,true]){
+   if(document.hidden||location.hash!=='#progress')break;
+   try{
+    const doc=await readJson(root+(pinned?'noticeArticle':'article/search/moreArticle?isVote=true&moreSize=18&moreDirection=BEFORE&previousArticleId=0'));
+    const list=pinned?doc.noticesList:doc.contentList;
+    if(!Array.isArray(list))continue;
+    sources++;
+    for(const entry of list){
+     const row=pinned?entry?.articleMeta:entry;
+     if(!/^[a-f0-9]{24}$/.test(row?.id)||!row.title)continue;
+     const id='nc-'+board+'-'+row.id;
+     stories.set(id,{id,date:Date.parse(row.timestamps?.postedAt)/1000,updated:row.timestamps?.updatedAt,title:plain(row.title),
+      summary:plain(row.summary),category:board==='update'?'patch':board,feed:'NCSOFT',
+      url:'https://aion2.plaync.com/en-us/'+(board==='event'?'eventon/board/event_notice':'board/'+board)+'/view?articleId='+row.id});
+    }
+   }catch{}
+  }
+ }));
+ return {ok:sources>0,stale:sources<6,items:[...stories.values()]};
+};
 const armories=new Map();
 const ARMORY_ROOT='https://aion2.plaync.com/api/character/';
 async function armoryRefresh(name,a){

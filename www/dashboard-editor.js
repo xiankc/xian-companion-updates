@@ -73,7 +73,21 @@ for(const parent of parents){
 }
 scanRows();for(const c of list){measureTools(c)}if(layoutChanged)requestAnimationFrame(()=>window.dispatchEvent(new Event('xian-layout-change')));
 }
-let pending;new MutationObserver(records=>{if(records.every(r=>r.target.closest?.('[data-editor-ui]')||[...r.addedNodes,...r.removedNodes].every(n=>n.nodeType!==1||n.hasAttribute('data-editor-ui'))))return;clearTimeout(pending);pending=setTimeout(scan,100)}).observe(main,{childList:true,subtree:true});
+// A changing timer or price inside a card does not change the dashboard layout.
+const layoutParts='.card,.quick-track-card,[data-layout-item],[data-app-row-id],[data-row-key],.grid,.news-filter-row,.app-widget-row';
+function layoutMutation(record){
+ if(record.target.closest?.('[data-editor-ui]'))return false;
+ for(const nodes of [record.addedNodes,record.removedNodes])for(const node of nodes){
+  if(node.nodeType!==1||node.hasAttribute('data-editor-ui'))continue;
+  if(editing||node.matches(layoutParts)||node.firstElementChild&&node.querySelector(layoutParts))return true;
+ }
+ return false;
+}
+let pending;new MutationObserver(records=>{
+ if(!records.some(layoutMutation))return;
+ clearTimeout(pending);pending=setTimeout(scan,100);
+}).observe(main,{childList:true,subtree:true});
+
 window.addEventListener('hashchange',()=>{requestAnimationFrame(()=>{scan();notifyBounds()})});window.addEventListener('resize',()=>{scan();applyBrand()});
 function applyBrand(){const compact=!!prefs.collapsed||innerWidth<=760;document.documentElement.classList.toggle('desktop-menu-collapsed',compact);collapse.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(compact?'m9 6 6 6-6 6':'m15 6-6 6 6 6')+'"/></svg>';collapse.setAttribute('aria-expanded',String(!compact));branding.apply();const heroTitle=document.querySelector('.hero-copy h1');if(heroTitle){const title=prefs.heroTitle??defaultHeroTitle;if(heroTitle.textContent!==title)heroTitle.textContent=title;heroTitle.style.whiteSpace='pre-line';for(const [prop,v]of [['font-size',prefs.heroTypography?.size?prefs.heroTypography.size+'px':null],['font-weight',prefs.heroTypography?.weight]]){if(v)heroTitle.style.setProperty(prop,String(v),'important');else heroTitle.style.removeProperty(prop)}heroTitle.hidden=!!prefs.heroTypography?.hidden;}const subtitle=document.querySelector('.hero-copy p');if(subtitle){if(prefs.subtitle!==undefined)subtitle.textContent=prefs.subtitle;subtitle.hidden=!!prefs.hideSubtitle;}requestAnimationFrame(notifyBounds)}
 const dialog=document.createElement('dialog');dialog.className='dashboard-customize-dialog';dialog.dataset.editorUi='true';document.body.append(dialog);
