@@ -5606,7 +5606,7 @@ window.XianContent=(()=>{
   // already acknowledged the revision. Leave note edits and the cursor alone.
   restoreReadings(items){
    if(window.XianPrivate?.status().role!=='phone'||!Array.isArray(items))return false;
-   const rows=items.filter(r=>r&&!r.deleted&&(r.id===profileId||r.id===gameId||surveyId(r.id))&&Number.isSafeInteger(r.updatedAt)&&r.updatedAt>0&&r.updatedAt<=Date.now()+300000);
+   const rows=items.filter(r=>r&&!r.deleted&&(r.id===profileId||r.id===gameId||r.id===calcIds.bow||surveyId(r.id))&&Number.isSafeInteger(r.updatedAt)&&r.updatedAt>0&&r.updatedAt<=Date.now()+300000);
    if(!rows.length)return false;
    receive(rows,[],true);
    return true;
@@ -5723,9 +5723,11 @@ window.XianContent=(()=>{
   // Older phones stored unknown PC records as ordinary notes. Only migrate
   // unedited, machine-generated envelopes. Keep personal notes and conflict copies.
   const isReceipt=id=>window.XianContent?.receiptId?.(id);
-  const isPcReading=id=>id==='xian_roster_v1'||id==='xian_readings_v1';
+  const isPcReading=id=>id==='xian_roster_v1'||id==='xian_readings_v1'||id==='xian_bow_v1';
   function isLegacyReading(note){
     if(!isPcReading(note?.id))return false;
+    if(note.id==='xian_bow_v1')return note.title==='Calculator'&&!note.html&&
+       typeof note.body==='string'&&note.createdAt===note.updatedAt&&Number.isSafeInteger(Date.parse(note.updatedAt));
     const roster=note?.id==='xian_roster_v1';
     if(note.title!==(roster?'Character sync':'Character readings')||note.html||
        typeof note.body!=='string'||!Number.isSafeInteger(Date.parse(note.updatedAt))||
@@ -6753,7 +6755,7 @@ window.XianFarmCatalog = (() => {
   host.innerHTML=`<article class="card sv-card bp" data-edit-key="bow-plan" aria-label="Bow planner">
    <div class="sv-head"><div class="bp-title"><div class="bp-art"><img alt="" src="assets/merchant/items/bow-110420006.webp" width="48" height="48"></div><div><h3>Splendent Noble Dragon Lord Bow</h3><span class="bp-muted" data-out="stage"></span></div></div>
     <div class="sv-actions">
-     <button type="button" aria-label="Refresh prices" class="btn bp-refresh">Refresh prices</button></div></div>
+     <button type="button" aria-label="Sync bow plan and prices" class="btn bp-refresh">Sync bow plan and prices</button></div></div>
    <div class="bp-news" aria-live="polite" hidden></div>
    <div class="sv-metrics"><div><span>Unbound Kinah</span><strong data-out="cash"></strong></div>
     <div class="bp-gap"><button type="button" aria-expanded="false" aria-controls="bp-purchases"><span>Shopping list</span><strong data-out="cost"></strong></button></div>
@@ -6852,7 +6854,11 @@ window.XianFarmCatalog = (() => {
     paint(true);
    };
   }
-  $('.bp-refresh').onclick=()=>{worldAt=0;refresh(true)};
+  // Keep the same sync action when the plan has already loaded.
+  $('.bp-refresh').onclick=()=>{
+   window.dispatchEvent(new Event('xian-phone-refresh'));
+   worldAt=0;refresh(true);
+  };
   try{if(localStorage.getItem(key+'.hideReady')==='1')$('.bp-materials').classList.remove('bp-all')}catch{}
   $('.bp-show').onclick=()=>{
    const open=$('.bp-materials').classList.toggle('bp-all');
@@ -7026,14 +7032,17 @@ window.XianFarmCatalog = (() => {
    const now=Date.now(),linked=window.XianPrivate?.status().available;
    const snapshot=linked?window.XianContent?.bow?.():null;
    const {sheet,busy,error,grades:rarities}=get();
-   const sig=JSON.stringify([revision,snapshot,Math.floor(now/60000)]);
+   const sig=JSON.stringify([revision,linked,snapshot,Math.floor(now/60000)]);
    if(!force&&sig===last)return;
    last=sig;
    const pending=!snapshot;
    const card=$('.bp');
    card.classList.toggle('bp-pending',pending);
+   const refreshPlan=$('.bp-refresh');
+   refreshPlan.closest('.sv-actions').hidden=!linked;
+   refreshPlan.disabled=!linked;
    if(pending){
-    out('stage',linked?'Sync with Companion 1.79.7 or later':'Connect your PC to sync the bow plan');
+    out('stage',linked?'Waiting for the bow plan from your PC':'Connect your PC to sync the bow plan');
     return;
    }
    if(!checking&&now-worldAt>=900000)checkWorld();
@@ -7055,7 +7064,6 @@ window.XianFarmCatalog = (() => {
    renderNews();
    if(now>=nextNews&&!readingNews)readNews(now);
    showPlan(p,input);
-   $('.bp-refresh').disabled=busy;
    out('cash',money(p.wallet));out('cost',money(p.cost));out('gap',money(p.gap));
    const purchases=$('#bp-purchases');purchases.replaceChildren();
    if(stock)for(const x of p.rows.filter(x=>x.missing).sort((a,b)=>(b.total??-1)-(a.total??-1))){

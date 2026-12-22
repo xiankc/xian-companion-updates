@@ -224,7 +224,7 @@ html[data-desktop-app] .bp .bp-settings input[type=number]:focus{border-color:#4
 }
 
 /* Compact, single-column bow planner. */
-html[data-mobile-app] #progress .bp-pending>:not(.sv-head),html[data-mobile-app] #progress .bp-pending .sv-actions{display:none!important}
+html[data-mobile-app] #progress .bp-pending>:not(.sv-head){display:none!important}
 html[data-mobile-app] #progress .bp{padding:14px!important;font-size:13px;container-type:inline-size}
 html[data-mobile-app] #progress .bp .sv-head{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;margin-bottom:16px}
 html[data-mobile-app] #progress .bp .bp-title{gap:7px;min-width:0}

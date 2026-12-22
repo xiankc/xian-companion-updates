@@ -477,7 +477,7 @@ function askCharacter(force,manual=false){
 setInterval(askCharacter,1000);
 // Earlier versions acknowledged the note revision before they understood
 // all of its PC-only fields. A read-only fetch bypasses that cursor and
-// restores just the two validated snapshots, even when the revision matches.
+// restores validated PC readings without rolling back note edits or the cursor.
 function missingReadings(){
  const profile=window.XianContent?.profile(),missing=[];
  if(!profile?.wallets?.XIAN?.[930100029])missing.push('missing:Season Points');
@@ -485,7 +485,7 @@ function missingReadings(){
  if(!window.XianContent?.gameReadings()?.insight)missing.push('missing:Genus Insight');
  return missing;
 }
-let readingRequest=null,autoChecked=false;
+let readingRequest=null,autoChecked=false,lastPlanCheck=0;
 function readFromPC(){
  if(readingRequest)return readingRequest;
  const device=state.deviceName;
@@ -506,21 +506,30 @@ function hasEquippedSurvey(){
  }catch{return false}
 }
 function checkOnEntry(){
- if(!state.paired||!window.XianContent?.restoreReadings||autoChecked||!['','#overview','#pets','#checklist','#character'].includes(location.hash))return;
+ if(!state.paired||!window.XianContent?.restoreReadings)return;
+ if(location.hash==='#progress'){
+  if(document.hidden||XianContent.bow()||Date.now()-lastPlanCheck<60000)return;
+  lastPlanCheck=Date.now();
+  readFromPC().catch(()=>{lastPlanCheck=0});
+  return;
+ }
+ if(autoChecked||!['','#overview','#pets','#checklist','#character'].includes(location.hash))return;
  if(!missingReadings().length&&window.XianContent?.profile()?.pets&&hasEquippedSurvey())return;
  autoChecked=true;
  readFromPC().catch(()=>{autoChecked=false});
 }
 window.addEventListener('hashchange',checkOnEntry);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash==='#progress')checkOnEntry()});
 ready.then(checkOnEntry);
 async function refreshPrivate(contentOnly=false){
  await ready;
  if(!state.paired)return null;
- const pets=location.hash==='#pets';
+ const pets=location.hash==='#pets',planner=location.hash==='#progress';
  const [character,stores]=await Promise.all([contentOnly?null:askCharacter(true,true),sync.syncNow()]);
  const results=character?[character,...stores]:stores;
- if(contentOnly&&!pets)return results;
+ if(contentOnly&&!pets&&!planner)return results;
  try{await readFromPC()}catch{return [...results,'failed']}
+ if(planner)return XianContent.bow()?results:[...results,'missing:Bow planner'];
  if(pets)return XianContent.profile()?.pets?results:[...results,'no-pets'];
  return [...results,...missingReadings()];
 }
