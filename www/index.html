@@ -6528,18 +6528,24 @@ window.XianFarmCatalog = (() => {
   const {reset,time}=reading;
   const hours=Math.max(0,Math.min(168,(reset-time)/3600000))||0;
   const regen=stock.bank==null?null:Math.max(0,Math.min(840-energy.count,15*Math.floor(hours/3)));
-  function left(key,limit){
-   const cap=personalOnly?4:20;
-   if(!limit)return 0;
-   const values=personalOnly?[tasks?.[key]]:[tasks?.[key],tasks?.[key+'Server']];
-   if(!count(reset)||!hours||!values.every((t,i)=>t&&t.reset===reset&&!t.minimum&&count(t.count)&&t.count<=(i?16:4)))return null;
-   return Math.max(0,Math.min(cap,limit)-values.reduce((sum,t)=>sum+t.count,0));
+  function used(key,cap){
+   const t=tasks?.[key];
+   return count(reset)&&hours&&t?.reset===reset&&!t.minimum&&count(t.count)&&t.count<=cap?t.count:null;
   }
-  const buys=left('buyOdyle',personalOnly?4:cfg.shop),morphs=left('morphOdyle',personalOnly?4:cfg.morph);
+  // Only XIAN budgets the shared allowance. A missing reading never grants extra packs.
+  function left(personal,server,limit){
+   if(!limit)return 0;
+   if(personal==null&&server==null)return null;
+   const knownCap=(personal==null?0:4)+(server==null?0:16);
+   return Math.max(0,Math.min(knownCap,limit)-(personal??0)-(server??0));
+  }
+  const personalBuy=used('buyOdyle',4),serverBuy=personalOnly?null:used('buyOdyleServer',16);
+  const buys=left(personalBuy,serverBuy,personalOnly?4:cfg.shop);
+  const morphs=left(used('morphOdyle',4),personalOnly?null:used('morphOdyleServer',16),personalOnly?4:cfg.morph);
   const extra=(buys??0)+(morphs??0);
   const now=stock.bank==null?null:Math.floor(stock.bank/40);
   const claims=now==null?null:Math.floor((stock.bank+regen)/40)+extra;
-  return {hours,now,regen,buys,morphs,extra,claims,runs:claims==null?null:Math.ceil(claims/2)};
+  return {hours,now,regen,personalBuy,serverBuy,buys,morphs,extra,claims,runs:claims==null?null:Math.ceil(claims/2)};
  }
  function altPlan(profile,plan,morphCost,cursePrice,missing,mainRuns=0){
   const cp=Number(profile?.combatPower);
@@ -6754,8 +6760,8 @@ window.XianFarmCatalog = (() => {
   host.dataset.editorRowTitle='Bow planner';
   host.innerHTML=`<article class="card sv-card bp" data-edit-key="bow-plan" aria-label="Bow planner">
    <div class="sv-head"><div class="bp-title"><div class="bp-art"><img alt="" src="assets/merchant/items/bow-110420006.webp" width="48" height="48"></div><div><h3>Splendent Noble Dragon Lord Bow</h3><span class="bp-muted" data-out="stage"></span></div></div>
-    <div class="sv-actions">
-     <button type="button" aria-label="Sync bow plan and prices" class="btn bp-refresh">Sync bow plan and prices</button></div></div>
+    <div class="sv-actions"><span class="bp-stamp" data-out="bagStamp"></span>
+     <button type="button" aria-label="Sync bow plan and prices" class="btn bp-refresh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v6h-6 M20 10a8.3 8.3 0 1 0-.9 6"/></svg></button></div></div>
    <div class="bp-news" aria-live="polite" hidden></div>
    <div class="sv-metrics"><div><span>Unbound Kinah</span><strong data-out="cash"></strong></div>
     <div class="bp-gap"><button type="button" aria-expanded="false" aria-controls="bp-purchases"><span>Shopping list</span><strong data-out="cost"></strong></button></div>
@@ -6776,7 +6782,8 @@ window.XianFarmCatalog = (() => {
    <details open><summary>Shopping list · no proc</summary><div class="bp-materials bp-all"></div><button class="btn bp-show" type="button" aria-expanded="true">Hide completed</button><small data-out="market"></small></details>
    <details><summary data-out="saleTitle">Sellable surplus</summary><ul class="bp-sales"></ul></details>
    <details><summary>Weekly plan</summary>
-    <div class="bp-grid bp-week"><section data-box="mainplan"></section><section data-box="altplan"></section></div>
+    <div class="bp-grid bp-week"><section data-box="mainplan"></section><section data-box="altplan"></section>
+     <section data-box="otherplan" hidden></section></div>
     <small data-out="altinfo"></small></details>
    <details><summary>Farm plan · Cradle of Nihility Hard</summary>
     <div class="bp-grid"><section><b>Odyle Energy</b><div data-box="energy"></div></section><section><b>Expected progress</b><div data-box="profit"></div></section></div>
@@ -6873,6 +6880,24 @@ window.XianFarmCatalog = (() => {
     else add(row,'span',label);
     add(row,'b',value);
    }
+  }
+  // Show other confirmed readings without adding their energy to the two-character budget.
+  let otherSignature='';
+  window.addEventListener('xian-roster',()=>{
+   if(!document.hidden&&location.hash==='#progress')showOtherPurchases(nextWeeklyReset(Date.now()));
+  });
+  function showOtherPurchases(reset){
+   const roster=window.XianRoster,rows=[];
+   for(const name of roster?.names()??[]){
+    if(name==='XIAN'||name==='X1AN')continue;
+    const t=roster.member(name)?.values?.buyOdyle;
+    if(t?.reset===reset&&!t.minimum&&count(t.count)&&t.count<=4)rows.push([name,num(t.count)+' / 4',503700031]);
+   }
+   const signature=JSON.stringify(rows);
+   if(signature===otherSignature)return;
+   otherSignature=signature;
+   $('[data-box="otherplan"]').hidden=!rows.length;
+   box('otherplan',rows.length?[['Other characters','Bought · character'],...rows]:[]);
   }
   async function checkWorld(){
    checking=true;
@@ -7017,6 +7042,8 @@ window.XianFarmCatalog = (() => {
      ['40 Energy',bag.packed==null?'—':num(bag.big)+' × 40',503700031],
      ['10 Energy',bag.packed==null?'—':num(bag.little)+' × 10',503700032],
      ['Available now',charge(bag.bank),503700031],
+     ['Bought · character',num(plan.personalBuy)+' / 4',503700031],
+     field==='mainplan'?['Bought · server',num(plan.serverBuy)+' / 16',503700031]:['Server allowance','On XIAN',503700031],
      ['Buy left',num(plan.buys),503700031],
      ['Morph left',num(plan.morphs),503700031],
      ['Est. regeneration',charge(plan.regen),503700031],
@@ -7024,6 +7051,7 @@ window.XianFarmCatalog = (() => {
      ['Expected drops',profit?.found==null?'—':curse('~'+num(profit.found,2)+' Curses')],
      ['Estimated Kinah',mill(profit?.net)]]);
    }
+   showOtherPurchases(input.reset);
    out('altinfo','Reset · '+date(input.reset)+' · Shared purchases and morphs count once for XIAN. Unknown allowances are excluded.');
   }
   function paint(force=false){
@@ -7042,6 +7070,7 @@ window.XianFarmCatalog = (() => {
    refreshPlan.closest('.sv-actions').hidden=!linked;
    refreshPlan.disabled=!linked;
    if(pending){
+    out('bagStamp','');
     out('stage',linked?'Waiting for the bow plan from your PC':'Connect your PC to sync the bow plan');
     return;
    }
@@ -7053,13 +7082,13 @@ window.XianFarmCatalog = (() => {
     for(const field of host.querySelectorAll('[data-plan]'))field.value=cfg[field.dataset.plan];
    }
    const prices=activeAsks(sheet,now,rarities),world=activeAsks(worldSheet,now);
-   out('stage',['From Splendent Wise','From Noble','Splendent Noble equipped'][stage]+' · '+date(stock.At));
+   out('stage',['From Splendent Wise','From Noble','Splendent Noble equipped'][stage]);
+   out('bagStamp',stock.BowBag?'Saved bag · '+date(stock.At):'');
    for(const el of host.querySelectorAll('.bp > :not(.sv-head,.bp-news,#bp-resale,#bp-purchases)'))el.hidden=stage===2;
    for(const button of budgetButtons)$('#'+button.getAttribute('aria-controls')).hidden=stage===2||button.getAttribute('aria-expanded')!=='true';
    $('.bp-news').hidden=stage===2||!$('.bp-news').childElementCount;
    if(stage===2)return;
    const p=calculate(stock,prices,input,{...cfg,stage});
-   input.bagStamp=stock?.BowBag?(fresh?'Bag · ':'Saved bag · ')+date(stock.At):'Waiting for bag';
    needed=new Set(p.rows.filter(x=>x.missing||(x.need&&!stock)).map(x=>x.id));
    renderNews();
    if(now>=nextNews&&!readingNews)readNews(now);
@@ -7081,7 +7110,6 @@ window.XianFarmCatalog = (() => {
    else if(!stock.BowBag)alerts.push('Storage only · sign in again to include bag items');
    if(p.wallet===null)alerts.push('Waiting for unbound Kinah');
    if(p.bank===null&&p.big!=null)alerts.push('Waiting for energy');
-   if(stock?.BowBag&&!fresh)alerts.push(input.bagStamp);
    if(busy)alerts.push('Refreshing Bakarma prices…');
    if(error)alerts.push('Market unavailable · showing recent asks if available');
    if(stock&&p.cost==null)alerts.push('Missing purchase prices · total paused');
@@ -7129,7 +7157,6 @@ window.XianFarmCatalog = (() => {
    const show=x=>x?num(x.n)+' claims · '+num(Math.ceil(x.n/2))+' runs':'—';
    box('energy',[
     ['Basic + charged',input.energy?num(input.energy.count)+' + '+num(input.energy.extra):'—'],
-    [input.bagStamp,''],
     ['Bag · 40 energy',num(stock?.Charges?.Large),503700031],
     ['Bag · 10 energy',num(stock?.Charges?.Small),503700032],
     ['Storage · ×40 / ×10',stock?.Charges?num(stock.Charges.StoredLarge)+' / '+num(stock.Charges.StoredSmall):'—'],
@@ -8195,7 +8222,8 @@ window.XianChecklist = { mount() {
     const target=limit??(known?entry.cap:null),done=known&&target>0&&entry.count>=target;
     if(done){complete++;if(box.checked&&!editing)continue}
     const row=node('div',null,'cl-task');row.dataset.status=done?'done':known?'progress':'unknown';
-    const info=node('div',null,'cl-task-info');info.append(node('b',name));
+    const info=node('div',null,'cl-task-info');
+    info.append(node('b',id==='buyOdyleServer'||id==='morphOdyleServer'?name+' · Server':name));
     info.title=id==='battleKina'?'Bound Kinah earned today':id==='abyssGain'?'Weekly gain':scope==='Bakarma'?'Shared on Bakarma':alt||scope;
     const counts=node('div',null,'cl-count');
     counts.append(node('b',(known?pretty(entry.count):'—')+' / '+(num(target)?pretty(target):'—')));

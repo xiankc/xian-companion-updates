@@ -234,10 +234,19 @@ html[data-mobile-app] #progress .bp .bp-art i{width:41px;height:41px}
 html[data-mobile-app] #progress .bp .bp-art img{width:32px;height:32px}
 html[data-mobile-app] #progress .bp .bp-art i::after,html[data-mobile-app] #progress .bp .bp-art .bp-sparks{animation:none}
 html[data-mobile-app] #progress .bp .bp-art .bp-runes,html[data-mobile-app] #progress .bp .bp-art .bp-orbit{filter:none}
-html[data-mobile-app] #progress .bp .bp-title h3{font-size:16px!important;line-height:1.28!important;color:#ff9145!important}
+html[data-mobile-app] #progress .bp .bp-title h3{font-size:16px!important;line-height:1.28!important;color:#ff9145!important;text-wrap:balance}
+html[data-mobile-app] #progress .bp .bp-week [data-box="otherplan"]{grid-column:1/-1}
 html[data-mobile-app] #progress .bp .bp-muted{display:block;margin-top:5px;font-size:11px}
 html[data-mobile-app] #progress .bp .bp-refresh{font-size:0!important;width:39px!important;height:39px!important;min-width:0!important;margin:0!important;padding:0!important;border-radius:10px!important}
-html[data-mobile-app] #progress .bp .bp-refresh::after{content:"↻";font-size:20px;line-height:1;color:#93ccff}
+html[data-mobile-app] #progress .bp .sv-actions:not([hidden]){display:flex;align-items:center;gap:10px;justify-content:flex-end}
+html[data-mobile-app] #progress .bp .bp-refresh{display:grid;place-items:center;color:#93ccff}
+html[data-mobile-app] #progress .bp .bp-stamp{font-size:11px;color:#b9bdc2;white-space:nowrap;font-variant-numeric:tabular-nums}
+@container (max-width:530px){
+ html[data-mobile-app] #progress .bp .sv-actions:not([hidden]){display:contents}
+ html[data-mobile-app] #progress .bp .bp-refresh{grid-area:1/2}
+ html[data-mobile-app] #progress .bp .bp-stamp{grid-column:1/-1;justify-self:end}
+ html[data-mobile-app] #progress .bp .bp-stamp:empty{display:none}
+}
 html[data-mobile-app] #progress .bp .sv-metrics{display:block;overflow:hidden}
 html[data-mobile-app] #progress .bp .sv-metrics>div{display:flex;justify-content:space-between;align-items:center}
 html[data-mobile-app] #progress .bp .sv-metrics .bp-gap{padding:4px}
