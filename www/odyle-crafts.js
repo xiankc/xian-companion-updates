@@ -28,12 +28,30 @@
     return {weekly,crafts,weeks,reserve,rows,gross,net:gross == null ? null : Math.floor(gross*(1-fee))};
   }
 
-  function inventoryStock(reading, mode, material) {
+  // XIAN’s character storage comes from the Storage value reading. Bag + all storage still
+  // works before that storage has been opened in game; XIAN’s storage alone waits for it.
+  function inventoryStock(reading, mode, material, store) {
+    const character = store?.counts;
+    if (mode === 'character') {
+      if (!character) return {trade:null,bound:null};
+      return {trade:character[material.tradeId] ?? 0,bound:character[material.boundId] ?? 0};
+    }
     const bag = reading?.counts;
     const shared = reading?.shared;
     if ((mode !== 'shared' && !bag) || (mode !== 'bag' && !shared)) return {trade:null,bound:null};
-    const amount = id => (mode==='shared' ? 0 : bag[id] ?? 0) + (mode==='bag' ? 0 : shared[id] ?? 0);
+    const amount = id => (mode==='shared' ? 0 : bag[id] ?? 0) + (mode==='bag' ? 0 : shared[id] ?? 0) + (mode==='combined' ? character?.[id] ?? 0 : 0);
     return {trade:amount(material.tradeId),bound:amount(material.boundId)};
+  }
+  // Keep only XIAN’s character storage (container 15) Odyle stacks from a validated Storage value reading.
+  const odyleIds = new Set(materials.flatMap(m=>[m.tradeId,m.boundId]));
+  function characterStore(reading) {
+    if (!Number.isSafeInteger(reading?.At) || reading.At <= 0 || !Array.isArray(reading.Rows) || reading.Rows.length > 8192) return null;
+    const counts = {};
+    for (const row of reading.Rows) {
+      if (!row || !validCount(row.Amount) || !Number.isSafeInteger(row.Item) || ![2,15].includes(row.Container)) return null;
+      if (row.Container === 15 && odyleIds.has(row.Item)) counts[row.Item] = (counts[row.Item] ?? 0) + row.Amount;
+    }
+    return Object.values(counts).every(validCount) ? {at:reading.At,counts} : null;
   }
 
   function mount({prefs,persist,quote,fee}) {
@@ -47,15 +65,8 @@
     for (let i=0;i<=12;i++) alt.add(new Option(i===1?'1 alt':i+' alts',String(i)));
     alt.value=String(validCount(prefs.alts) && prefs.alts<=12 ? prefs.alts : 1);
     reserve.value=String(validReserve(prefs.reserveWeeks) ? prefs.reserveWeeks : 1);
-    const phone=document.documentElement.hasAttribute('data-mobile-app');
-    const linked=()=>document.documentElement.classList.contains('mobile-pc-linked');
-    function configureStock(){
-      const automatic=!!bridge||phone&&(linked()||!!prefs.bag);
-      source.value=automatic ? (['bag','shared','manual'].includes(prefs.mode) ? prefs.mode : 'combined') : 'manual';
-      for(const option of source.options) option.disabled=!automatic && option.value!=='manual';
-      if(phone)source.hidden=!automatic;
-    }
-    configureStock();
+    source.value=bridge ? (['bag','character','shared','manual'].includes(prefs.mode) ? prefs.mode : 'combined') : 'manual';
+    for (const option of source.options) option.disabled=!bridge && option.value!=='manual';
     const fields = materials.map((m,i) => {
       const card=document.createElement('div');
       card.className='odyle-material odyle-material-'+m.grade;
@@ -81,15 +92,19 @@
       return {card,inputs,cells};
     });
 
+    // Use the Storage value reading already saved on this PC until a newer one arrives.
+    if(bridge && !prefs.store){
+      try{const saved=characterStore(JSON.parse(localStorage.getItem('xian.storage.xian.11316.v1')));if(saved){prefs.store=saved;persist();}}catch{}
+    }
     function render() {
-      const reading=prefs.bag;
+      const reading=prefs.bag, store=prefs.store;
       const stock=materials.map((m,i)=>manual()
         ? {trade:fields[i].inputs[0].validity.valid ? fields[i].inputs[0].valueAsNumber : null,bound:fields[i].inputs[1].validity.valid ? fields[i].inputs[1].valueAsNumber : null}
-        : inventoryStock(reading,source.value,m));
+        : inventoryStock(reading,source.value,m,store));
       const quotes=materials.map(m=>quote(m.grade));
       const prices=quotes.map(q=>q?.price==null ? null : Number(q.price));
       const tax=fee();
-      const partial=!manual() && reading?.complete===false;
+      const partial=!manual() && source.value!=='character' && reading?.complete===false;
       const stockText=n=>partial ? (n>0?'≥ '+fmt(n):'—') : fmt(n);
       const p=plan(Number(alt.value),stock,prices,tax,Number(reserve.value));
       const horizon=p.reserve+(p.reserve===1?' week':' weeks');
@@ -101,15 +116,10 @@
         boundLabel.hidden=!validCount(bound) || (partial && bound===0);
         boundLabel.textContent=boundLabel.hidden ? '' : stockText(bound)+' bound';
         const split=source.value==='combined' && row.total!=null
-          ? stockText((reading.counts[m.tradeId]??0)+(reading.counts[m.boundId]??0))+' in bag · '+stockText((reading.shared[m.tradeId]??0)+(reading.shared[m.boundId]??0))+' in storage'
+          ? stockText((reading.counts[m.tradeId]??0)+(reading.counts[m.boundId]??0))+' in bag · '+(store ? fmt((store.counts[m.tradeId]??0)+(store.counts[m.boundId]??0)) : '—')+' in storage · '+stockText((reading.shared[m.tradeId]??0)+(reading.shared[m.boundId]??0))+' shared'
           : fmt(row.need)+' needed / week';
         card.querySelector('.odyle-need').textContent=split;
         card.querySelector('.odyle-inputs').hidden=!manual();
-        if(phone){
-          card.classList.toggle('has-pc-stock',!manual());
-          card.querySelector('.odyle-total').textContent=stockText(stock[i].trade)+' tradeable';
-          if(!manual()){boundLabel.hidden=false;boundLabel.textContent=stockText(bound)+' bound'}
-        }
         cells[0].textContent=validCount(stock[i].trade) ? stockText(stock[i].trade) : '—';
         cells[1].textContent=partial && row.tradeNeeded>0 ? '≤ '+fmt(row.tradeNeeded) : fmt(row.tradeNeeded);
         cells[2].textContent=fmt(partial && row.short>0 ? null : row.short);
@@ -144,8 +154,9 @@
       el('odyleReserve').textContent='Bakarma · Elyos market'+priceDate+' · Bound stock is reserved for crafting first. Only tradeable surplus is valued.';
       el('odyleStockStatus').textContent=manual() ? 'Manual stock · enter the combined inventory of your planned characters.' :
         partial ? 'Partial inventory · ≥ shows the amount seen so far · '+new Date(reading.at).toLocaleString() :
-        p.weeks!=null ? source.selectedOptions[0].text+' · last read '+new Date(reading.at).toLocaleString() :
-        phone ? 'Open XIAN on your PC, then pull down to sync your stock.' :
+        p.weeks!=null && source.value==='character' ? source.selectedOptions[0].text+' · last read '+new Date(store.at).toLocaleString() :
+        p.weeks!=null ? source.selectedOptions[0].text+' · last read '+new Date(reading.at).toLocaleString()+(source.value!=='combined' ? '' : store ? ' · XIAN’s storage read '+new Date(store.at).toLocaleString() : ' · Open XIAN’s storage in game to include it') :
+        source.value==='character' ? 'Waiting for XIAN’s storage reading. Open XIAN’s storage in game.' :
         source.value==='bag' ? 'Waiting for XIAN’s inventory.' : 'Waiting for XIAN’s shared storage reading. Open shared storage in game.';
     }
     alt.onchange=()=>{prefs.alts=Number(alt.value);persist();render();};
@@ -154,31 +165,15 @@
     const validCounts = counts => counts && typeof counts==='object' && !Array.isArray(counts) && Object.values(counts).every(validCount);
     bridge?.addEventListener('message',({data})=>{
       if(!data?.main || !['hidden-cubes','checklist'].includes(data.type))return;
+      const stored=characterStore(data.storage);
+      if(stored && stored.at>(prefs.store?.at??0)){prefs.store=stored;persist();render();}
       const bag=data.odyle;
       if(!bag || !Number.isSafeInteger(bag.At) || bag.At<=(prefs.bag?.at??0) || !validCounts(bag.Counts) || !validCounts(bag.SharedCounts))return;
+      if(prefs.bag?.complete&&bag.Complete===false)return;
       prefs.bag={at:bag.At,counts:bag.Counts,shared:bag.SharedCounts,storageSchema:2,complete:bag.Complete!==false};persist();render();
     });
-    if(phone){
-      function receiveStock(){
-        const profile=window.XianContent?.profile(),bag=profile?.odyle;
-        if(profile&&(profile.epoch||null)!==(prefs.stockEpoch||null)){
-          delete prefs.bag;prefs.stockEpoch=profile.epoch||null;persist();
-        }
-        if(bag&&bag.at>(prefs.bag?.at||0)&&!(prefs.bag?.complete&&!bag.complete)){
-          prefs.bag=bag;persist();
-        }
-        configureStock();render();
-      }
-      window.addEventListener('xian-private-roster',receiveStock);
-      window.addEventListener('DOMContentLoaded',receiveStock,{once:true});
-      let paired=linked();
-      new MutationObserver(()=>{
-        if(paired!==linked()){paired=linked();receiveStock()}
-      }).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-      receiveStock();
-    }
     window.addEventListener('xian-market-prices',render);
     render();
   }
-  globalThis.XianOdyleCrafts={mount,plan,inventoryStock};
+  globalThis.XianOdyleCrafts={mount,plan,inventoryStock,characterStore};
 })();

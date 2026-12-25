@@ -5,10 +5,13 @@ const cfg=window.XIAN_MOBILE||{};
 const cap=window.Capacitor,plugins=cap?.Plugins||{},native=!!cap?.isNativePlatform?.();
 const nav=document.querySelector('.sidebar .nav');if(!nav)return;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
-const go=hash=>{if(location.hash==='#'+hash)window.dispatchEvent(new HashChangeEvent('hashchange'));else location.hash=hash};
+// A part of Character has no address of its own: open the page, then its tab.
+const armTabs=()=>[...document.querySelectorAll('#character .arm-tablist [data-arm-tab]')].filter(b=>!['Overview','Alts'].includes(b.dataset.armTab));
+const armTab=id=>armTabs().find(b=>'tab:'+b.dataset.armTab===id);
+const go=hash=>{if(hash.startsWith('tab:')){go('character');setTimeout(()=>{armTab(hash)?.click();markActive()});return}if(location.hash==='#'+hash)window.dispatchEvent(new HashChangeEvent('hashchange'));else location.hash=hash};
 
 // Pages that need the Windows reader or a desktop window are left out on the phone.
-const desktopOnly=new Set(['app-sync','combat-meter']);
+const desktopOnly=new Set(['app-sync']);
 for(const id of desktopOnly)document.querySelectorAll(`.sidebar a[href="#${id}"]`).forEach(a=>a.dataset.mobileHidden='true');
 for(const id of ['app-connection-menu'])document.getElementById(id)?.setAttribute('data-mobile-hidden','true');
 document.querySelectorAll('.desktop-native-button').forEach(b=>b.dataset.mobileHidden='true');
@@ -24,11 +27,14 @@ const builtIn=[
  {id:'guides',name:'Guides',icon:'url("assets/menu/guides.svg")'},
 ];
 const DEFAULT_TABS=builtIn.map(p=>({id:p.id,label:p.name}));
-const matcher=id=>id==='overview'?h=>h===''||h==='overview':id==='event-timers'?h=>['event-timers','desktop-events'].includes(h):h=>h===id;
+const armOpen=()=>armTabs().find(b=>b.getAttribute('aria-pressed')==='true'||b.getAttribute('aria-current')==='page'||b.classList.contains('active'))?.dataset.armTab;
+const matcher=id=>id.startsWith('tab:')?h=>h==='character'&&'tab:'+armOpen()===id:id==='character'?h=>h==='character'&&!tabs.some(t=>t.id==='tab:'+armOpen()):id==='overview'?h=>h===''||h==='overview':id==='event-timers'?h=>['event-timers','desktop-events'].includes(h):h=>h===id;
 // Every page the phone can open: the four built-ins plus the visible sidebar pages.
 function pageList(){
  const out=builtIn.map(p=>({...p})),seen=new Set(out.map(p=>p.id).concat('desktop-events'));
  for(const a of nav.querySelectorAll(':scope>a')){const id=a.hash.slice(1);if(!id||seen.has(id)||!visible(a))continue;seen.add(id);out.push({id,name:linkLabel(a),icon:linkIcon(a)})}
+ // Parts of Character can have a tab of their own as well.
+ for(const b of armTabs())out.push({id:'tab:'+b.dataset.armTab,name:b.dataset.armTab,icon:b.querySelector('.arm-tab-icon')?.style.maskImage||'',group:'Character'});
  return out;
 }
 const shortLabel=name=>name.length<=TAB_LABEL_MAX?name:(name.split(/[\s·:-]+/)[0]||name).slice(0,TAB_LABEL_MAX);
@@ -74,6 +80,7 @@ function slideIndicator(){
 }
 window.addEventListener('resize',()=>{if(indicator)indicator.dataset.ready='';slideIndicator()});
 window.addEventListener('hashchange',()=>setTimeout(markActive));
+document.addEventListener('click',e=>{if(e.target.closest?.('#character .arm-tablist'))setTimeout(markActive)});
 
 // More sheet: every remaining page, in the order of the user's Edit Menu settings
 // (the editor reorders and hides the sidebar links themselves).
@@ -133,6 +140,20 @@ function renderSheet(){
  bottom.append(row('Check for updates','url("assets/menu/activity.svg")',()=>{closeSheet();checkForUpdate(true)},'V'+cfg.appVersion));
  sheet.append(list,bottom);
 }
+// Two small previews of the app: the choice shows at once behind the dialog.
+function themePicker(){
+ const group=el('div','mobile-themes');group.setAttribute('role','radiogroup');group.setAttribute('aria-label','Theme');
+ const tiles=[['dark','Xian Dark',false],['eclipse','Eclipse',true]].map(([id,name,on])=>{
+  const b=el('button','mobile-theme');b.type='button';b.dataset.theme=id;b.setAttribute('role','radio');
+  const art=el('span','mobile-theme-art');art.setAttribute('aria-hidden','true');art.append(el('i'),el('i'),el('i'));
+  b.append(art,el('span','mobile-theme-name',name));
+  b.onclick=()=>{window.XianPhoneTheme.set(on);mark()};
+  b.onkeydown=e=>{if(!/^Arrow/.test(e.key))return;e.preventDefault();const other=tiles.find(t=>t!==b);other.click();other.focus()};
+  group.append(b);return b;
+ });
+ const mark=()=>tiles.forEach((t,i)=>{const on=window.XianPhoneTheme.eclipse===!!i;t.setAttribute('aria-checked',String(on));t.tabIndex=on?0:-1});
+ mark();return group;
+}
 // Settings dialog: a "Phone" block at the top with the phone's own layout tools and alerts.
 function phoneSettings(){
  const dlg=document.getElementById('hubSettingsDialog'),grid=dlg?.querySelector('.hub-settings-grid');if(!grid)return;
@@ -147,6 +168,7 @@ function phoneSettings(){
  const txt=el('span','mobile-settings-text');txt.append(el('span','','News alerts'),el('small','','Official events, patch notes and announcements'));
  alerts.append(ai,txt,sw);
  box.replaceChildren(
+  el('h3','mobile-settings-title','Appearance'),themePicker(),
   el('h3','mobile-settings-title','Phone'),
   item('Edit Home','Order, size, banner','url("assets/menu/settings.svg")',()=>window.XianMobileEditHome?.()),
   item('Edit menu','Bottom tabs and names','url("assets/menu/layers.svg")',openMenuEditor),
@@ -279,7 +301,7 @@ function openMenuEditor(){
    up.setAttribute('aria-label','Move tab '+(i+1)+' left');down.setAttribute('aria-label','Move tab '+(i+1)+' right');
    const move=d=>{const v=[...cur];[v[i],v[i+d]]=[v[i+d],v[i]];save(v);draw()};up.onclick=()=>move(-1);down.onclick=()=>move(1);row.append(up,down);
    const pick=el('label','mobile-field mobile-select');pick.append(el('span','mobile-field-label','Page'));
-   const sel=el('select');for(const p of pages){const o=el('option','',p.name);o.value=p.id;o.disabled=p.id!==t.id&&cur.some(c=>c.id===p.id);sel.append(o)}sel.value=t.id;pick.append(sel);
+   const sel=el('select'),part=el('optgroup');part.label='Part of Character';for(const p of pages){const o=el('option','',p.name);o.value=p.id;o.disabled=p.id!==t.id&&cur.some(c=>c.id===p.id);(p.group?part:sel).append(o)}if(part.children.length)sel.append(part);sel.value=t.id;pick.append(sel);
    sel.onchange=()=>{const p=pages.find(x=>x.id===sel.value);const v=[...cur];v[i]={id:p.id,label:shortLabel(p.name)};save(v);draw(i)};
    const name=el('label','mobile-field');name.append(el('span','mobile-field-label','Name in menu'));
    const wrap=el('span','mobile-input-wrap'),inp=el('input');inp.type='text';inp.maxLength=TAB_LABEL_MAX;inp.value=t.label;inp.setAttribute('enterkeyhint','done');
@@ -400,8 +422,10 @@ window.XianMobile={checkForUpdate,testNotification,openSheet,closeSheet,go,swipe
 
 // Android back button: close the sheet or dialog first, then go back through pages.
 plugins.App?.addListener?.('backButton',({canGoBack})=>{
+ if(window.XianPhonePages?.closeList())return;
  if(dialog)return closeDialog();if(!sheet.hidden)return closeSheet();
  const extra=[...document.querySelectorAll('[data-mobile-closable]')].pop();if(extra)return extra.dispatchEvent(new Event('mobile-close'));
+ if(window.XianPhonePages?.back())return;
  const note=document.querySelector('dialog.xian-note-dialog[open]');if(note)return note.close();
  const h=location.hash.slice(1);if(h&&h!=='overview')return go('overview');
  plugins.App.minimizeApp?.()??(canGoBack&&history.back());

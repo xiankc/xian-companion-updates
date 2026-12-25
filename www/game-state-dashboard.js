@@ -45,12 +45,13 @@
   block.replaceChildren();stats.replaceChildren();
   const info=doc.createElement('div'),name=doc.createElement('b'),rank=doc.createElement('span');
   const grade=rankForGrade(a.gradeId);
+  panel.dataset.abyssGrade=!a.expired&&grade?String(a.gradeId):'';
   name.textContent=a.expired?'Awaiting new season ranking':grade?.name||'Rank unavailable';
   rank.textContent=a.expired?'Previous season archived':a.rank?'RANGER #'+a.rank.toLocaleString('en-US'):'RANGER';info.append(name,rank);block.append(info);
   if(!a.expired&&grade){const icon=doc.createElement('img');icon.src=grade.image;icon.width=42;icon.height=42;icon.alt='';block.append(icon);}
   if(!a.expired){
    const fmt=n=>n.toLocaleString('en-US');
-   for(const [label,text] of [['K / D / A',`${fmt(a.kills)} / ${fmt(a.deaths)} / ${fmt(a.assists)}`],['RANK POINTS',fmt(a.points)]]){
+   for(const [label,text] of [['KDA:',`${fmt(a.kills)} / ${fmt(a.deaths)} / ${fmt(a.assists)}`],['RANK POINTS:',fmt(a.points)]]){
     const row=doc.createElement('span'),v=doc.createElement('b');row.append(doc.createTextNode(label+' '));v.textContent=text;row.append(v);stats.append(row);
    }
   }

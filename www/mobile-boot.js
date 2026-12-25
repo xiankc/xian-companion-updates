@@ -5,6 +5,20 @@ document.documentElement.dataset.mobileApp='true';
 // The phone app only uses Xian Dark (stored as "questlog"); Xian Blue is not offered.
 try{localStorage.setItem('xian.dashboardTheme.v1','questlog')}catch{}
 document.documentElement.dataset.dashboardTheme='questlog';
+// Eclipse recolours Xian Dark. The desktop stores its choice under the same key; the desktop's
+// top navigation (nav) does not exist on the phone. Set before the first paint.
+const themeKey='xian.eclipse.appearance.v1';
+const savedTheme=()=>{try{return JSON.parse(localStorage.getItem(themeKey))||{}}catch{return {}}};
+document.documentElement.toggleAttribute('data-eclipse-color',savedTheme().color===true);
+window.XianPhoneTheme={
+ get eclipse(){return document.documentElement.hasAttribute('data-eclipse-color')},
+ set(on){
+  if(on===this.eclipse)return;
+  document.documentElement.toggleAttribute('data-eclipse-color',on);
+  try{localStorage.setItem(themeKey,JSON.stringify({...savedTheme(),color:on,nav:false}))}catch{}
+  window.dispatchEvent(new CustomEvent('xian-appearance',{detail:{color:on,nav:false}}));
+ },
+};
 // The shared Companion UI only switches into app mode with ?desktop=1 (see desktop-dashboard.js).
 const query=new URLSearchParams(location.search);
 if(query.get('desktop')!=='1'){query.set('desktop','1');history.replaceState(history.state,'',location.pathname+'?'+query+location.hash)}
@@ -174,15 +188,29 @@ async function armoryResponse(path){
  }catch{return new Response(null,{status:503,statusText:'Profile unavailable'})}
 }
 const armoryPath=input=>{const s=typeof input==='string'?input:input instanceof Request&&new URL(input.url).origin===location.origin?new URL(input.url).pathname.slice(1)+new URL(input.url).search:'';return /^(?:\.?\/)?armory-live\//.test(s)?s.replace(/^\.?\//,''):null};
+// The Players page asks "player-lookup?…"; player-lookup.js answers it from NCSOFT.
+let playerLookup;
+async function playerResponse(query,signal){
+ playerLookup??=window.XianPlayerLookup(async url=>{
+  const r=await pageFetch(external(url),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw Object.assign(Error('HTTP '+r.status),{status:r.status});return r.json();
+ });
+ const [status,data]=await playerLookup(new URLSearchParams(query));
+ if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+ return new Response(data===undefined?null:JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
+}
 // Portraits and item icons: the Windows app serves "armory-image?url=…"; the phone loads
 // the same NCSOFT picture directly (only these two picture hosts).
 const imageSrc=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
 Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,enumerable:imageSrc.enumerable,get(){return imageSrc.get.call(this)},set(v){
- if(typeof v==='string'&&v.startsWith('armory-image?')){const raw=new URLSearchParams(v.slice(13)).get('url')||'';
+ const legion=typeof v==='string'&&/^\/?legion-portrait\?home=([1-9]\d{0,6})&server=([1-9]\d{0,6})&id=([1-9]\d{0,14})$/.exec(v);
+ if(legion)v=external('https://profileimg.plaync.com/game_profile_images/aion2global/images?gameServerKey='+legion[1]+'&charKey='+(BigInt(legion[2])<<48n|BigInt(legion[3])));
+ else if(typeof v==='string'&&/^\/?armory-image\?/.test(v)){const raw=new URLSearchParams(v.slice(v.indexOf('?')+1)).get('url')||'';
   if(/^https:\/\/(?:assets\.playnccdn\.com\/static-aion2-gamedata\/resources\/[\w.-]+\.png|profileimg\.plaync\.com\/game_profile_images\/aion2global\/images\?[\w=&%-]+)$/.test(raw))v=external(raw)}
  imageSrc.set.call(this,v)}});
 window.fetch=(input,init)=>{
  {const p=armoryPath(input);if(p)return armoryResponse(p)}
+ if(typeof input==='string'&&/^\/?player-lookup\?/.test(input))return playerResponse(input.slice(input.indexOf('?')+1),init?.signal);
  const feed=marketFeed(input);if(feed)return pageFetch(feed,init);
  if(relativeApi(input))input=toServer(input);
  else if(input instanceof Request){const u=new URL(input.url);if(u.origin===location.origin&&relativeApi(u.pathname.slice(1)+u.search))input=new Request(toServer(u.pathname.slice(1)+u.search),input)}
@@ -203,10 +231,12 @@ const HOME_WIDE=new Set(['home-wallet','gather-pick','server-status','event-time
 // Saved layout: order, hidden cards and per-card width ("half" or "full").
 // The four progress trackers are separate cards on the phone; an older saved layout that
 // still names the whole "quick-trackers" block is expanded to those four in its place.
-const TRACKERS=['overview-arcana-0','overview-nightmare-0','overview-ascension-trial-0','overview-daily-dungeon-0'];
+const TRACKERS=['overview-arcana-0','overview-nightmare-0','overview-ascension-trial-0','overview-growth-dungeon-0'];
+// Daily Dungeon was renamed in 1.98. A saved place, switch and width move along with it.
+const renamed=k=>k==='overview-daily-dungeon-0'?'overview-growth-dungeon-0':k;
 const readHome=()=>{let v;try{v=JSON.parse(localStorage.getItem(HOME_KEY))}catch{}
- const expand=l=>(Array.isArray(l)?l:[]).flatMap(k=>k==='quick-trackers'?TRACKERS:[k]);
- return {order:expand(v?.order),hidden:expand(v?.hidden),size:v?.size&&typeof v.size==='object'?v.size:{}}};
+ const expand=l=>(Array.isArray(l)?l:[]).flatMap(k=>k==='quick-trackers'?TRACKERS:[renamed(k)]);
+ return {order:expand(v?.order),hidden:expand(v?.hidden),size:v?.size&&typeof v.size==='object'?Object.fromEntries(Object.entries(v.size).map(([k,s])=>[renamed(k),s])):{}}};
 const keyOf=n=>n.dataset.layoutItem||n.dataset.editKey;
 const isWide=(k,size)=>k==='home-wallet'||(size[k]?size[k]==='full':HOME_WIDE.has(k)||TRACKERS.includes(k));
 function unfit(box,kids){
@@ -239,7 +269,14 @@ function applyHome(){
  if(sheet.textContent!==css)sheet.textContent=css;
  return [...order.filter(k=>keys.includes(k)),...keys.filter(k=>!order.includes(k))];
 }
-window.XianMobileHome={key:HOME_KEY,read:readHome,items:homeItems,apply:applyHome,keyOf,isWide};
+// The energy block of the PC app, one card instead of the separate ones. Off until it is chosen in Edit Home.
+const ENERGY_KEY='xian.mobile.home.energy.v1';
+const energyBlock=on=>{
+ if(on!==undefined){if(on)localStorage.setItem(ENERGY_KEY,'1');else localStorage.removeItem(ENERGY_KEY);document.documentElement.toggleAttribute('data-phone-energy',on)}
+ return document.documentElement.hasAttribute('data-phone-energy');
+};
+document.documentElement.toggleAttribute('data-phone-energy',localStorage.getItem(ENERGY_KEY)==='1');
+window.XianMobileHome={key:HOME_KEY,read:readHome,items:homeItems,apply:applyHome,keyOf,isWide,energyBlock};
 const early=new MutationObserver(()=>{if(document.getElementById('overview'))applyHome()});
 early.observe(document,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',()=>{applyHome();setTimeout(()=>early.disconnect(),3000)});

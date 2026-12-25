@@ -90,6 +90,12 @@ function linkTicketPictures(){
   card.style.setProperty('--ticket-opacity',photo.opacity/100);
   card.classList.add('phone-ticket-photo');
  }
+ // The energy block shows the same picture with the same crop.
+ window.XianPhoneTicket=(card,key)=>{
+  const {img,photo}=cards.get(card)||{};
+  if(!photo||!img?.naturalWidth||!img.src.startsWith('blob:'))return null;
+  return {photo:'url("'+img.src+'")',x:photo.x+'%',y:photo.y+'%',zoom:String(photo.zoom/100),opacity:String(photo.opacity/100),brightness:String(photo.brightness/100),saturation:String(photo.saturation/100)}[key]??null;
+ };
  const resize=new ResizeObserver(entries=>entries.forEach(e=>paint(e.target)));
  for(const card of document.querySelectorAll('#overview .quick-track-card[data-progress]')){
   cards.set(card,{});resize.observe(card);

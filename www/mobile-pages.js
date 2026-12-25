@@ -553,7 +553,7 @@ mountGatherPicks();mountServerBoard();
 /* Home: simple phone editor. All Home cards share one two-column grid on the phone, so any
    card can be shown, hidden or moved up and down. Saved on this phone only. */
 const HOME_KEY=window.XianMobileHome.key,readHome=window.XianMobileHome.read,homeItems=window.XianMobileHome.items,applyHome=window.XianMobileHome.apply,homeKey=window.XianMobileHome.keyOf,homeWide=window.XianMobileHome.isWide;
-const homeLabels={'home-wallet':'Currencies','charged-energy':'Charged Energy','basic-energy':'Odyle Energy','home-cube-keys':'Hidden Cube Keys','home-shugo-keys':'Shugo Festival Keys','arcana-progress':'Abyss Points','gather-pick':'Gathering picks','server-status':'Player Count','event-timers':'Event Timers','field-bosses':'Field Bosses','reserve-mode':'Reserve mode','season-countdown':'Season countdown','overview-arcana-0':'Arcana tracker','overview-nightmare-0':'Nightmare tracker','overview-ascension-trial-0':'Ascension Trial tracker','overview-daily-dungeon-0':'Daily Dungeon tracker'};
+const homeLabels={'home-wallet':'Currencies','charged-energy':'Charged Energy','basic-energy':'Odyle Energy','home-cube-keys':'Hidden Cube Keys','home-shugo-keys':'Shugo Festival Keys','arcana-progress':'Abyss Points','gather-pick':'Gathering picks','server-status':'Player Count','event-timers':'Event Timers','field-bosses':'Field Bosses','reserve-mode':'Reserve mode','season-countdown':'Season countdown','overview-arcana-0':'Arcana tracker','overview-nightmare-0':'Nightmare tracker','overview-ascension-trial-0':'Ascension Trial tracker','overview-growth-dungeon-0':'Growth Dungeon tracker'};
 const homeLabel=n=>homeLabels[homeKey(n)]||n.querySelector('.stat-label,.card-title,h3')?.textContent.trim().replace(/\s+/g,' ')||homeKey(n);
 const sizeIcon=wide=>'<svg viewBox="0 0 24 16" aria-hidden="true">'+(wide?'<rect x="2" y="3" width="20" height="10" rx="2"/>':'<rect x="2" y="3" width="9" height="10" rx="2"/><rect x="13" y="3" width="9" height="10" rx="2" class="ghost"/>')+'</svg>';
 function openHomeEditor(){
@@ -561,8 +561,8 @@ function openHomeEditor(){
  const state=readHome(),nodes=new Map(homeItems().map(n=>[homeKey(n),n]));
  const items=applyHome().filter(k=>nodes.has(k)).map(key=>({key,label:homeLabel(nodes.get(key)),half:!homeWide(key,state.size),hidden:state.hidden.includes(key)}));
  openLayoutEditor({home:true,title:'Home',groups:[{items}],custom:true,
-  save:()=>{localStorage.setItem(HOME_KEY,JSON.stringify({order:items.map(x=>x.key),hidden:items.filter(x=>x.hidden).map(x=>x.key),size:Object.fromEntries(items.map(x=>[x.key,x.half?'half':'full']))}));applyHome()},
-  reset:()=>{localStorage.removeItem(HOME_KEY);applyHome()}
+  save:()=>{localStorage.setItem(HOME_KEY,JSON.stringify({order:items.map(x=>x.key),hidden:items.filter(x=>x.hidden).map(x=>x.key),size:Object.fromEntries(items.map(x=>[x.key,x.half?'half':'full']))}));applyHome();window.XianHomeEnergy?.redraw()},
+  reset:()=>{localStorage.removeItem(HOME_KEY);applyHome();window.XianHomeEnergy?.redraw()}
  });
 }
 // One editor for Home and the current page. Two adjacent Half blocks share a row.
@@ -576,6 +576,9 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
  if(home){
   const bannerBtn=el('button','mobile-banner-entry');bannerBtn.type='button';bannerBtn.innerHTML='<span class="mobile-banner-entry-icon" aria-hidden="true"></span><span><b>Home banner</b><small>Photo, position, look and animation</small></span><i aria-hidden="true">›</i>';
   bannerBtn.onclick=()=>{close();openBannerEditor()};head.append(bannerBtn);
+  const energy=el('label','mobile-banner-entry phone-energy-choice'),on=el('input');on.type='checkbox';on.className='app-switch';on.checked=window.XianMobileHome.energyBlock();on.setAttribute('aria-label','Energy block');
+  energy.innerHTML='<span class="phone-energy-icon" aria-hidden="true"></span><span><b>Energy block</b><small>Energy, entries and currencies as one card</small></span>';
+  on.onchange=()=>window.XianMobileHome.energyBlock(on.checked);energy.append(on);head.append(energy);
  }
  if(home||location.hash==='#checklist'){
   const order=el('button','mobile-banner-entry');order.type='button';
@@ -1177,7 +1180,7 @@ function restoreAlt(n){
 }
 // Class and level per character: the main from its profile card, alts from their public profile.
 const CLASS_ICON={Ranger:['ranger','#4bb693'],Templar:['templar','#81a5ff'],Gladiator:['gladiator','#6ce2f7'],Sorcerer:['sorcerer','#b88dfe'],Chanter:['chanter','#eea638'],Cleric:['cleric','#e9d165'],Assassin:['assassin','#90e386'],Spiritmaster:['elementalist','#d367d3'],Brawler:['fighter','#e85a66']};
-function classIcon(job){const b=el('span','rr-class');b.setAttribute('role','img');b.setAttribute('aria-label',job||'Character');const c=CLASS_ICON[job];
+function classIcon(job){const b=el('span','rr-class');b.setAttribute('role','img');b.setAttribute('aria-label',job||'Character');const c=CLASS_ICON[job];if(!c)b.style.maskImage='url(assets/menu/user-round.svg)';
  if(c){b.style.setProperty('--job-color',c[1]);b.style.maskImage=b.style.webkitMaskImage='url(assets/armory/combat-'+c[0]+'.webp)'}return b}
 const altProfiles=new Map();let altFetch=null;
 function charInfo(n,page,roster){

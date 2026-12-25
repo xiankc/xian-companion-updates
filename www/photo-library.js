@@ -12,25 +12,25 @@ window.XianPhotos=(()=>{
  const style=make('style','');
  style.textContent=`
  .xp-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
- html body button.xp-action{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:34px!important;min-width:34px!important;padding:6px 11px!important;border-radius:8px!important;border:1px solid #393939!important;background:#202020!important;color:#eee!important;font:600 13px/1.3 "Segoe UI",sans-serif!important;cursor:pointer}
- html body button.xp-action:is(:hover,:focus-visible){border-color:#4299e1!important}
+ html body button.xp-action{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:34px!important;min-width:34px!important;padding:6px 11px!important;border-radius:8px!important;border:1px solid var(--pc-393939,#393939)!important;background:var(--pc-202020,#202020)!important;color:var(--pc-eee,#eee)!important;font:600 13px/1.3 "Segoe UI",sans-serif!important;cursor:pointer}
+ html body button.xp-action:is(:hover,:focus-visible){border-color:var(--pc-4299e1,#4299e1)!important}
  html body button.xp-action[aria-pressed=true]{color:#e8bc66!important;border-color:#96733d!important}
  html body button.xp-action:disabled{opacity:.5;cursor:default}
- html body dialog.xp-library{box-sizing:border-box;position:fixed;inset:0;margin:auto!important;background:#161616!important;color:#fafafa!important;width:min(670px,94vw)!important;border-radius:16px!important;padding:16px!important;border:1px solid #3c3c3c!important;max-height:82dvh!important;overflow:auto;overscroll-behavior:contain}
+ html body dialog.xp-library{box-sizing:border-box;position:fixed;inset:0;margin:auto!important;background:var(--pc-161616,#161616)!important;color:#fafafa!important;width:min(670px,94vw)!important;border-radius:16px!important;padding:16px!important;border:1px solid var(--pc-3c3c3c,#3c3c3c)!important;max-height:82dvh!important;overflow:auto;overscroll-behavior:contain}
  .xp-library::backdrop{background:#0009}
  .xp-title{display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:650}
- .xp-desc{font:400 13px/1.5 "Segoe UI",sans-serif!important;color:#bbb!important;margin:10px 0!important}
+ .xp-desc{font:400 13px/1.5 "Segoe UI",sans-serif!important;color:var(--pc-bbb,#bbb)!important;margin:10px 0!important}
  .xp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:10px;margin-top:12px}
  .xp-tile{position:relative;min-width:0}
- html body button.xp-pic{padding:0!important;display:block;width:100%;height:100px!important;min-height:0!important;background:#1f1f1f!important;overflow:hidden;border:1px solid #404040!important;border-radius:10px!important;cursor:pointer}
+ html body button.xp-pic{padding:0!important;display:block;width:100%;height:100px!important;min-height:0!important;background:var(--pc-1f1f1f,#1f1f1f)!important;overflow:hidden;border:1px solid var(--pc-404040,#404040)!important;border-radius:10px!important;cursor:pointer}
  .xp-pic img{width:100%!important;height:100%!important;object-fit:cover!important;pointer-events:none}
- html body button.xp-pic:hover{border-color:#4299e1!important}
- html body .xp-tile button.xp-action{position:absolute;right:4px;top:4px;padding:4px!important;min-height:30px!important;min-width:30px!important;background:#111d!important}
+ html body button.xp-pic:hover{border-color:var(--pc-4299e1,#4299e1)!important}
+ html body .xp-tile button.xp-action{position:absolute;right:4px;top:4px;padding:4px!important;min-height:30px!important;min-width:30px!important;background:var(--pc-111d,#111d)!important}
  .xp-recents{display:flex;gap:7px;overflow-x:auto;max-width:100%;min-width:0;padding:2px 0 6px}
  .xp-recents:empty{display:none}
  html body .xp-recents button.xp-pic{position:relative;width:65px!important;height:46px!important;flex:none}
- .xp-recents b{position:absolute;top:0;right:0;padding:0 4px;color:#ffca66;background:#111a;border-radius:4px}
- html body .xp-recents button.xp-pic[aria-pressed=true]{border:2px solid #4299e1!important}
+ .xp-recents b{position:absolute;top:0;right:0;padding:0 4px;color:#ffca66;background:var(--pc-111a,#111a);border-radius:4px}
+ html body .xp-recents button.xp-pic[aria-pressed=true]{border:2px solid var(--pc-4299e1,#4299e1)!important}
  .xp-error{color:#f79c99;font-size:12px}
  `;
  document.head.append(style);

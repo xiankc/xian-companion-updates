@@ -55,3 +55,166 @@
 /* Offset the ribbon and its soft edge together. Dust stays anchored to the banner. */
 .hero .hero-wave-layer{opacity:1;left:var(--hero-wave-x,0%);top:var(--hero-wave-y,0%);right:auto;bottom:auto;width:75%;height:100%}
 .hero .hero-wave-layer::after{content:none}
+
+/* The live Windows hero and the scaled crop editor share this stylesheet.
+   The editor strips IDs from its copy. Scope effects to initialized banners. */
+@layer xianEclipseNav, xianEclipseHome, xianEclipse;
+@layer xianEclipseHome {
+  @scope (html[data-desktop-app]:not([data-mobile-app])) {
+    .hero[data-sparkle-layer] {
+      --hfx-ink:var(--ec-accent,var(--ql-accent,#65cfff));
+      --hfx-light:var(--ec-light,var(--ql-link,#b5eaff));
+    }
+
+    /* Classic's masked photo is at 0, after the effects in document order.
+       Eclipse's additional colour fade is at 3. Text and controls stay on top. */
+    .hero[data-sparkle-layer="below"]>.hero-atmosphere {z-index:0!important}
+    .hero[data-sparkle-layer="above"]>.hero-atmosphere {z-index:1!important}
+    :scope[data-eclipse-nav] .hero[data-sparkle-layer="below"]>.hero-atmosphere {z-index:1!important}
+    :scope[data-eclipse-nav] .hero[data-sparkle-layer="above"]>.hero-atmosphere {z-index:4!important}
+
+    /* Use the actual banner as the containing block for all four percentages.
+       Crop the drifting particles at the selected edges, including at 100%. */
+    .hero[data-sparkle-layer]>.hero-atmosphere:not(.hero-wave-layer) {
+      inset:var(--hero-sparkle-y,0%) auto auto var(--hero-sparkle-x,0%)!important;
+      width:var(--hero-sparkle-width,75%)!important;height:var(--hero-sparkle-height,100%)!important;
+      mask-image:none!important;overflow:hidden!important;
+      opacity:var(--hero-effect-opacity,.28)!important;
+    }
+    .hero[data-sparkles="0"]>.hero-atmosphere:not(.hero-wave-layer) {display:none!important}
+    .hero[data-sparkle-layer]>.hero-atmosphere::after {content:none!important}
+    /* The editor now creates exactly the chosen number, including beyond
+       the original Eclipse cap of 21. Keep one animation per sparkle. */
+    .hero[data-sparkles] .hero-dust>.hero-particle {display:block!important}
+    .hero[data-sparkles] .hero-particle i {animation:none!important}
+    @keyframes hfx-shimmer {
+      0% {transform:translate(-9px,2px);opacity:0}
+      18%,60% {opacity:1}
+      39%,81% {opacity:.3}
+      100% {transform:translate(10px,-2px);opacity:0}
+    }
+
+    /* Each slider is applied once. The ribbon contains both the crisp SVG
+       and the soft wash, so reducing its opacity also fades its glow. */
+    .hero[data-sparkle-layer]>.hero-wave-layer {
+      opacity:var(--hero-ribbon-opacity,1)!important;
+      mask-image:linear-gradient(90deg,transparent,#000 5%,#000 58%,transparent)!important;
+    }
+    .hero[data-sparkle-layer] .hero-wave {opacity:1!important}
+    .hero[data-sparkle-layer] .hero-wave path {
+      animation:none!important;
+      stroke:var(--hfx-ink)!important;
+    }
+    .hero[data-sparkle-layer] .hero-wave path:nth-child(odd) {
+      d:path("M-80 250 C180 90 320 235 490 142 S760 75 1000 80")!important;
+    }
+    .hero[data-sparkle-layer] .hero-wave path:nth-child(even) {
+      d:path("M-80 220 C180 95 320 245 490 138 S760 80 1000 100")!important;
+    }
+    .hero[data-sparkle-layer] .hero-ribbon-halo {opacity:var(--hero-ribbon-glow,0)!important}
+    .hero[data-sparkle-layer] .hero-ribbon-halo path {
+      stroke:var(--hfx-light)!important;stroke-width:9!important;stroke-opacity:.045!important;
+    }
+    .hero[data-sparkle-layer] .hero-ribbon-halo path:nth-child(n+3) {stroke-width:20!important;stroke-opacity:.025!important}
+    /* A tapered mask follows the same 900 × 300 curve as the SVG. Like the
+       Build Alignment wave, it needs no Gaussian blur or canvas redraw. */
+    .hero[data-sparkle-layer]>.hero-wave-layer::before {
+      content:"";position:absolute;inset:0 auto auto 0;width:110%;height:100%;
+      opacity:var(--hero-ribbon-glow,0);
+      background:linear-gradient(90deg,var(--hfx-light),var(--hfx-ink) 39%,transparent);
+      mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 300' preserveAspectRatio='none'%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='white' stop-opacity='.64'/%3E%3Cstop offset='1' stop-color='white' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpath d='M-80 250 C180 90 320 235 490 142 S760 75 1000 80 V300 H-80Z' fill='url(%23a)'/%3E%3Cpath d='M-80 220 C180 95 320 245 490 138 S760 80 1000 100 V300 H-80Z' fill='url(%23a)' opacity='.5'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;
+    }
+    .hero[data-sparkle-layer]>.hero-wave-layer::before,
+    .hero[data-sparkle-layer] .hero-wave {
+      transform-origin:45% 50%!important;
+      --hfx-a:var(--hero-wave-amplitude,1);
+    }
+    @keyframes hfx-wave {
+      from {transform:translate(calc(-2% * var(--hfx-a)),calc(5% * var(--hfx-a))) scaleY(calc(1 - .1 * var(--hfx-a)))}
+      to {transform:translate(calc(2% * var(--hfx-a)),calc(-6% * var(--hfx-a))) scaleY(calc(1 + .1 * var(--hfx-a)))}
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      .hero[data-sparkles] .hero-particle {
+        animation:hfx-shimmer calc(var(--hero-effect-duration) * var(--twinkle-factor) * 2) ease-in-out var(--phase) infinite!important;
+      }
+      .hero[data-sparkle-layer]>.hero-wave-layer::before,
+      .hero[data-sparkle-layer] .hero-wave {
+        animation:hfx-wave var(--hero-effect-duration) ease-in-out infinite alternate!important;
+      }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .hero[data-sparkle-layer] .hero-atmosphere *,
+      .hero[data-sparkle-layer]>.hero-wave-layer::before {animation:none!important}
+    }
+    .hero[data-sparkle-layer]:is(.hero-effects-paused,.ech-offscreen,.desktop-page-hidden,[data-hfx-offscreen]:not(.hero-crop-stage)) .hero-atmosphere *,
+    .hero[data-sparkle-layer]:is(.hero-effects-paused,.ech-offscreen,.desktop-page-hidden,[data-hfx-offscreen]:not(.hero-crop-stage)) .hero-wave-layer::before,
+    :scope:has(.hero.hero-effects-paused:not(.hero-crop-stage)) .hero-crop-stage .hero-atmosphere *,
+    :scope:has(.hero.hero-effects-paused:not(.hero-crop-stage)) .hero-crop-stage .hero-wave-layer::before {
+      animation-play-state:paused!important;
+    }
+
+    /* The photo dialog contains the groups directly. Settings moves the
+       same controls into a disclosure after mounting. */
+    .hero-effects-settings {
+      --hfx-label:var(--ec-ink,var(--ql-text,#ddd));
+      --hfx-muted:var(--ec-muted,var(--ql-muted,#aaa));
+      --hfx-accent:var(--ec-light,var(--ql-link,#7bb8ea));
+      --hfx-line:var(--ec-line,var(--ql-border,#353535));
+    }
+    :is(.hero-effects-settings,.hero-effects-settings .settings-disclosure-body):has(>.hfx-group) {
+      display:grid!important;
+      grid-template-columns:repeat(auto-fit,minmax(min(100%,max(305px,46%)),1fr));
+      gap:10px 24px;align-items:start;
+    }
+    :is(.hero-effects-settings,.hero-effects-settings .settings-disclosure-body)>:not(.hfx-sparkles,.hfx-ribbon) {
+      grid-column:1/-1;
+    }
+    .hero-effects-settings>.settings-panel-title,
+    .hero-effects-settings :is(.small,label:has(input[type=checkbox])) {margin:0!important}
+    .hero-effects-settings .hfx-group {
+      min-width:0;padding:9px 0 0;border-top:1px solid var(--hfx-line);
+      container-type:inline-size;
+    }
+    .hero-effects-settings .hfx-group h4 {
+      margin:0 0 7px!important;color:var(--hfx-muted)!important;
+      font:600 11px/1.35 "Segoe UI",sans-serif!important;letter-spacing:.07em;text-transform:uppercase;
+    }
+    .hero-effects-settings .hfx-grid {
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 18px;align-items:start;
+    }
+    .hero-effects-settings .hfx-wide {grid-column:1/-1}
+    @container (min-width:570px) {
+      :is(.hfx-atmosphere,.hfx-rank) .hfx-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+      .hfx-atmosphere .hfx-wide {grid-column:auto}
+    }
+    @container (max-width:290px) {
+      .hero-effects-settings .hfx-grid {grid-template-columns:minmax(0,1fr)}
+    }
+    .hero-effects-settings .hfx-field {min-width:0}
+    .hero-effects-settings .hfx-field label {
+      display:flex!important;align-items:baseline!important;justify-content:space-between!important;gap:4px;
+      margin:0!important;color:var(--hfx-label)!important;font:500 12px/1.4 "Segoe UI",sans-serif!important;
+    }
+    .hero-effects-settings .hfx-rank .hfx-field:has(input:disabled) {opacity:.55}
+    .hero-effects-settings .hfx-rank input:disabled {cursor:default!important}
+    .hero-effects-settings .hfx-rank .hfx-layer-label {
+      display:block;margin-bottom:5px;color:var(--hfx-label)!important;font:500 12px/1.4 "Segoe UI",sans-serif!important;
+    }
+    .hero-effects-settings .hfx-rank .xp-row {gap:9px!important}
+    .hero-effects-settings .hfx-field output {
+      color:var(--hfx-accent)!important;font-weight:600!important;white-space:nowrap;font-variant-numeric:tabular-nums;
+    }
+    .hero-effects-settings .hfx-field input[type=range] {
+      display:block;width:100%!important;min-width:0!important;margin:10px 0 8px!important;cursor:pointer;
+    }
+    .hero-effects-settings .hfx-field select {
+      box-sizing:border-box;width:100%!important;min-width:0!important;height:28px!important;
+      margin:3px 0 0!important;padding:0 30px 0 9px!important;border-radius:6px!important;
+      border:1px solid var(--hfx-line)!important;background-color:var(--ec-input,var(--ql-input,#222))!important;
+      font:500 12px/1.35 "Segoe UI",sans-serif!important;color:var(--hfx-label)!important;
+    }
+    .hero-effects-settings .hfx-field input:focus-visible {
+      outline:2px solid var(--hfx-accent)!important;outline-offset:3px;
+    }
+  }
+}

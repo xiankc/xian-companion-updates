@@ -26,15 +26,23 @@ window.XianQuestlogTheme=(()=>{
       const n=l<18?13:l<31?18:l<43?24:l<58?31:l<77?43:l<99?55:l<129?79:l<170?157:l<213?194:240;
       rgb=[n,n,n];
     }
-    return 'rgba('+rgb.join(',')+','+alpha+')';
+    // Keep the original dark RGB triplet as fallback. Eclipse only defines
+    // these channels at its root, so a palette switch needs no CSSOM pass.
+    const channel=rgb[0]===rgb[1]?'tone-'+rgb[0]:rgb[0]===66?'accent':'link';
+    return 'rgba(var(--ec-'+channel+'-rgb,'+rgb.join(',')+'),'+alpha+')';
   }
   function visit(rules){
     for(const rule of rules){
-      if(rule.name==='xianQuestlog')continue;
+      if(rule.name==='xianQuestlog'||rule.name==='xianLayout'||rule.name?.startsWith('xianEclipse'))continue;
       if(rule.cssRules?.length)visit(rule.cssRules);
       if(!rule.selectorText||!rule.style)continue;
+      // Completed materials, price movements and estimated savings carry their own colours.
+      if(/\.bp-(?:done|ready|down|up|sales)\b|#bp-resale\b/.test(rule.selectorText))continue;
+      // A completed goal or a DPS gain is a status, even when its green
+      // falls in the teal range of the legacy colour conversion.
+      if(/\.xea-(?:goal|row)\.is-met\b|\.ecp-change\[data-sign\b/.test(rule.selectorText))continue;
       // Category, game rarity, chart series and author-selected colours carry meaning.
-      if(/data-(?:grade|tier|quality|genus|rarity)|bp-done|bp-down|bp-sales|afterSales|tracker-palette|dashboard-theme|arm-(?:grade|break|enh|arc-|arcana|marks|quality|score|gain|stigma|metric:nth|combat-power)|grade-(?:common|rare|unique|legend)|at-(?:player-dot|uncertainty|chips)|rarity-|questlog-theme/i.test(rule.selectorText))continue;
+      if(/data-(?:grade|tier|quality|genus|rarity)|bp-done|bp-down|bp-sales|afterSales|tracker-palette|dashboard-theme|arm-(?:grade|break|enh|arc-|arcana|marks|quality|score|gain|stigma|metric:nth)|(?:grade|quality|odyle-material)-(?:common|rare|epic|unique|legend|special)|at-(?:player-dot|uncertainty|chips)|rarity-|questlog-theme/i.test(rule.selectorText))continue;
       const style=rule.style,old=style.cssText;
       const next=old.replace(tokens,chromeColour);
       if(next!==old){originals.set(style,[old,next]);style.cssText=next}
@@ -66,7 +74,8 @@ window.XianQuestlogTheme=(()=>{
   'use strict';
   const root=document.documentElement,key='xian.dashboardTheme.v1';
   const desktop=window.XianQuestlogTheme;
-  const options=desktop ? [['xian','XIAN Blue'],['questlog','XIAN Dark']] :
+  // On the desktop Xian Dark is the only theme for now; Blue is listed but switched off.
+  const options=desktop ? [['questlog','XIAN Dark']] :
     [['xian','XIAN Blue'],['graphite','Graphite · warm charcoal'],['aurora','Aurora · violet slate']];
   let saved;
   try{saved=localStorage.getItem(key)}catch{}
@@ -86,6 +95,7 @@ window.XianQuestlogTheme=(()=>{
   host.prepend(panel);
   const select=panel.querySelector('select');
   for(const [id,label] of options)select.add(new Option(label,id));
+  if(desktop){const blue=new Option('XIAN Blue · not available yet','xian');blue.disabled=true;select.add(blue)}
   select.value=theme;
   select.addEventListener('change',()=>{const selected=apply(select.value);try{localStorage.setItem(key,selected)}catch{}});
 })();

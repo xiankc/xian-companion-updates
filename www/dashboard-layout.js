@@ -15,5 +15,84 @@ function fit(width,minWidth,items,requested=0,responsive=true,inOrder=false){
  const rows=Math.max(1,...cells.map(c=>c.row));
  const empty=Array.from({length:rows*columns},(_,slot)=>slot).filter(slot=>!occupied.has(slot));
  return{columns,spans:cells.map(c=>c.span*60/columns),cells,empty,rows};
-}return{fit};
+}
+// In a stack, "2 cols" opens the other half of that row. A selected
+// neighbour is keyed by card ID, so a responsive wrap cannot lose the pairing.
+function splitRows(width,items,responsive=true){
+ const columns=60; // divisible by every offered count (1 through 5)
+ const capacity=Math.max(1,Math.min(5,Math.floor((width+16)/316)));
+ const cells=new Array(items.length),holes=[],positions=new Map();
+ items.forEach((v,i)=>positions.set(v.id,i));
+ const members=new Map();
+ items.forEach((item,i)=>{
+  const host=positions.get(item.beside);
+  if(host===undefined||host===i||items[host].beside||!Number.isInteger(item.place)
+      ||item.place<1||item.place>=Math.min(5,Number(items[host].split)||1))return;
+  if(!members.has(host))members.set(host,new Map());
+  const slots=members.get(host);
+  if(!slots.has(item.place))slots.set(item.place,i);
+ });
+ const joined=new Set([...members.values()].flatMap(m=>[...m.values()]));
+ let rows=0;
+ items.forEach((v,i)=>{
+  if(joined.has(i))return;
+  const count=Math.max(1,Math.min(5,Math.floor(Number(v.split)||1)));
+  const slots=members.get(i);
+  if(responsive&&count>capacity){
+   for(const k of [i,...[...(slots||[])].sort((a,b)=>a[0]-b[0]).map(x=>x[1])])
+    cells[k]={column:1,row:++rows,span:columns};
+   return;
+  }
+  rows++;
+  const span=columns/count;
+  for(let place=0;place<count;place++){
+   const k=place?slots?.get(place):i;
+   const cell={row:rows,column:1+place*span,span,left:place?8:0,right:place<count-1?8:0};
+   if(k==null)holes.push({...cell,host:v.id,place});else cells[k]=cell;
+  }
+ });
+ return {columns,cells,rows,empty:[],holes};
+}
+// Match the row seen on screen after wrapping. Prefer
+// the closest centre in the next visible row. Never wrap left or right.
+function neighbours(cells){
+ const rows=new Map();
+ cells.forEach((cell,i)=>{
+  if(!cell)return;
+  if(!rows.has(cell.row))rows.set(cell.row,[]);
+  rows.get(cell.row).push(i);
+ });
+ const ordered=[...rows.keys()].sort((a,b)=>a-b);
+ const result=[];
+ for(const [j,key] of ordered.entries()){
+  const line=rows.get(key).sort((a,b)=>cells[a].column-cells[b].column);
+  line.forEach((i,k)=>{
+   const from=cells[i];
+   function vertical(other){
+    let best,distance=Infinity;
+    for(const n of rows.get(other)||[]){
+     const to=cells[n],delta=Math.abs(from.column+from.span/2-to.column-to.span/2);
+     if(delta<distance){distance=delta;best=n}
+    }
+    return best;
+   }
+   result[i]={left:line[k-1],right:line[k+1],up:vertical(ordered[j-1]),down:vertical(ordered[j+1])};
+  });
+ }
+ return result;
+}
+// Group cards by their stable IDs before fitting the grid. Invalid or absent
+// anchors leave a card independent, including while its host is hidden.
+function columnGroups(items){
+ const index=new Map(items.map((entry,i)=>[entry.id,i])),roots=[],members=new Map();
+ items.forEach((v,i)=>{
+  const parent=index.get(v.under);
+  if(parent==null||parent===i||items[parent].under||items[parent].hidden||v.hidden){roots.push(i);return}
+  if(!members.has(parent))members.set(parent,[]);
+  members.get(parent).push(i);
+ });
+ for(const indices of members.values())indices.sort((a,b)=>(items[a].depth||0)-(items[b].depth||0));
+ return {roots,members};
+}
+return{fit,splitRows,neighbours,columnGroups};
 });

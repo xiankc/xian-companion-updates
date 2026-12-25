@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<script src="mobile-config.js"></script><script src="mobile-boot.js"></script><link rel="stylesheet" href="mobile.css">
+<script src="mobile-config.js"></script><script src="mobile-boot.js"></script><script src="player-lookup.js"></script><script src="phone-changes.js"></script><script src="phone-pages.js"></script><link rel="stylesheet" href="mobile.css">
 <meta charset="utf-8">
 
 <meta name="theme-color" content="#0b1220">
@@ -187,7 +187,7 @@ tbody td{padding:13px;border-top:1px solid #263950;vertical-align:top;font-size:
 
 .undercut-card{margin-top:12px;border-color:#6a5940;background:linear-gradient(125deg,#1b1d29,#101b2b)}
 .undercut-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.undercut-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 11px;border:1px solid #4e4539;background:#201e1a66;border-radius:9px}
+.undercut-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 11px;border:1px solid #4e4539;background:var(--pc-201e1a66,#201e1a66);border-radius:9px}
 .undercut-row b{font-size:12px;color:#f1e2c3}
 .undercut-row span{display:block;color:#b7c5d4;font-size:10px}
 .undercut-row strong{font-size:13px;text-align:right;color:#e8c27b;font-variant-numeric:tabular-nums}
@@ -208,7 +208,7 @@ tbody td{padding:13px;border-top:1px solid #263950;vertical-align:top;font-size:
 .live-dot-label{font-size:10px;color:#a9dfcf}
 .recommendation-body{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:15px;align-items:center;margin-top:10px}
 .recommendation-overline{font-size:9px;letter-spacing:.18em;color:var(--teal);font-weight:800}
-.recommendation-copy h3{font-size:25px;line-height:1.15;margin:5px 0 6px;color:#f4f7fb}
+.recommendation-copy h3{font-size:25px;line-height:1.15;margin:5px 0 6px;color:var(--pc-f4f7fb,#f4f7fb)}
 .recommendation-copy p{font-size:11px;color:#b8c8d8;max-width:620px;margin:0}
 .recommendation-metrics{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px}
 .recommendation-metrics div{display:flex;flex-direction:column;gap:3px}
@@ -301,7 +301,7 @@ tbody td{padding:13px;border-top:1px solid #263950;vertical-align:top;font-size:
 .odyle-options .btn[aria-pressed="true"]{border-color:var(--teal)!important;color:var(--teal)!important}
 .odyle-materials{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px}
 .odyle-material{display:grid;align-content:start;gap:5px;padding:12px;border:1px solid var(--line);border-radius:8px;min-width:0}
-.odyle-name{flex-wrap:nowrap}.odyle-name img{width:34px;height:34px;border:1px solid var(--line);border-radius:5px;background:#202426}.odyle-name img.quality-epic{border-color:#5498d1;background:#102837}.odyle-name img.quality-rare{border-color:#568550;background:#192d1d}
+.odyle-name{flex-wrap:nowrap}.odyle-name img{width:34px;height:34px;border:1px solid var(--line);border-radius:5px;background:var(--pc-202426,#202426)}.odyle-name img.quality-epic{border-color:#5498d1;background:#102837}.odyle-name img.quality-rare{border-color:#568550;background:#192d1d}
 .odyle-total{font-size:21px;font-variant-numeric:tabular-nums}.odyle-inputs{display:flex;gap:8px}.odyle-inputs label{min-width:0;font-size:11px;color:var(--muted)}.odyle-inputs input{display:block;width:100%;margin-top:3px}
 .odyle-inputs[hidden],.market-scope [hidden]{display:none!important}.odyle-results{align-items:flex-start;gap:12px 40px}.odyle-results>div{display:grid;gap:3px}.odyle-results strong{color:var(--teal)}
 .odyle-planner{min-width:0;grid-template-columns:minmax(0,1fr)}
@@ -1114,13 +1114,13 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
 /* V66 — warmer bronze popup panels, distinct from the blue dashboard cards */
 .alert-toast{
   border:1px solid rgba(190,145,72,.88)!important;
-  background:linear-gradient(145deg,rgba(47,39,27,.99) 0%,rgba(31,30,27,.995) 54%,rgba(18,27,38,.99) 100%)!important;
+  background:linear-gradient(145deg,rgba(47,39,27,.99) 0%,var(--pc-31-30-27-0_995,rgba(31,30,27,.995)) 54%,rgba(18,27,38,.99) 100%)!important;
   box-shadow:0 14px 34px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,222,157,.08)!important;
   color:#f4ead3!important;
 }
 .alert-toast-copy b{color:#fff1d0!important}
 .alert-toast-copy small{color:#c6b38e!important}
-.alert-toast-icon{border-color:rgba(194,151,78,.62)!important;background:#211f1a!important}
+.alert-toast-icon{border-color:rgba(194,151,78,.62)!important;background:var(--pc-211f1a,#211f1a)!important}
 .alert-toast-close{border-color:rgba(190,145,72,.55)!important;color:#f2d9a8!important;background:rgba(16,20,27,.62)!important}
 .alert-toast-state{color:#e7d2a4!important}
 .alert-toast-countdown{color:#ffe29a!important}
@@ -1157,7 +1157,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
 
 <link rel="stylesheet" href="desktop-dashboard.css?v=6"><script src="desktop-dashboard.js?v=4" defer></script><link rel="stylesheet" href="dashboard-editor.css?v=6"><script src="dashboard-layout.js?v=1" defer></script><script src="dashboard-branding.js?v=2" defer></script><script src="dashboard-editor.js?v=8" defer></script><script src="dashboard-settings.js?v=3" defer></script>
 </head>
-<body><div id="mobile-splash" aria-hidden="true"><style>#mobile-splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#141414;transition:opacity .4s ease,visibility .4s}#mobile-splash.done{opacity:0;visibility:hidden}#mobile-splash .ms-badge{position:relative;width:148px;height:148px;display:grid;place-items:center;transition:transform .4s ease}#mobile-splash.done .ms-badge{transform:scale(1.08)}#mobile-splash .ms-logo{width:112px;height:112px;border-radius:50%;background:#fff url(assets/xian-symbol.png) 50% 50%/94% no-repeat;box-shadow:0 10px 40px rgba(226,32,42,.16);animation:ms-breathe 2.4s ease-in-out infinite}#mobile-splash svg{position:absolute;inset:0;width:148px;height:148px;transform:rotate(-90deg)}#mobile-splash .ms-track{fill:none;stroke:#2c2c2c;stroke-width:4}#mobile-splash .ms-arc{fill:none;stroke:#e2202a;stroke-width:4;stroke-linecap:round;stroke-dasharray:440;stroke-dashoffset:440;transition:stroke-dashoffset .45s cubic-bezier(.3,.7,.3,1)}@keyframes ms-breathe{0%,100%{transform:scale(1)}50%{transform:scale(.97)}}@media (prefers-reduced-motion:reduce){#mobile-splash .ms-logo{animation:none}}</style><div class="ms-badge"><svg viewBox="0 0 148 148"><circle class="ms-track" cx="74" cy="74" r="70"/><circle class="ms-arc" cx="74" cy="74" r="70"/></svg><div class="ms-logo"></div></div><script>(function(){var s=document.getElementById("mobile-splash"),arc=s.querySelector(".ms-arc"),t0=Date.now(),steps={pages:0,data:0,bosses:0,media:0},finished=false;function paint(){var n=0,k;for(k in steps)n+=steps[k];var p=.06+.94*n/4;arc.style.strokeDashoffset=String(440*(1-p));if(n===4)finish()}function finish(){if(finished)return;finished=true;setTimeout(function(){s.classList.add("done");setTimeout(function(){s.remove()},450)},Math.max(500,1200-(Date.now()-t0)))}window.XianSplash={step:function(k){if(k in steps&&!steps[k]){steps[k]=1;paint()}},done:function(){for(var k in steps)steps[k]=1;paint()}};var f=window.fetch;window.fetch=function(u){var p=f.apply(this,arguments);if(!steps.data&&String(u&&u.url||u).indexOf("companion-public-state.php")>=0)p.then(function(){setTimeout(function(){XianSplash.step("data")},200)},function(){XianSplash.step("data")});return p};function media(){var w=document.fonts&&document.fonts.ready||Promise.resolve();w.then(function(){XianSplash.step("media")})}if(document.readyState==="complete")media();else addEventListener("load",media,{once:true});setTimeout(XianSplash.done,12000);requestAnimationFrame(function(){paint();requestAnimationFrame(function(){try{var sp=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.SplashScreen;sp&&sp.hide({fadeOutDuration:120})}catch(e){}})})})()</script></div>
+<body><div id="mobile-splash" aria-hidden="true"><style>#mobile-splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:var(--pc-141414,#141414);transition:opacity .4s ease,visibility .4s}#mobile-splash.done{opacity:0;visibility:hidden}#mobile-splash .ms-badge{position:relative;width:148px;height:148px;display:grid;place-items:center;transition:transform .4s ease}#mobile-splash.done .ms-badge{transform:scale(1.08)}#mobile-splash .ms-logo{width:112px;height:112px;border-radius:50%;background:#fff url(assets/xian-symbol.png) 50% 50%/94% no-repeat;box-shadow:0 10px 40px rgba(226,32,42,.16);animation:ms-breathe 2.4s ease-in-out infinite}#mobile-splash svg{position:absolute;inset:0;width:148px;height:148px;transform:rotate(-90deg)}#mobile-splash .ms-track{fill:none;stroke:var(--pc-2c2c2c,#2c2c2c);stroke-width:4}#mobile-splash .ms-arc{fill:none;stroke:#e2202a;stroke-width:4;stroke-linecap:round;stroke-dasharray:440;stroke-dashoffset:440;transition:stroke-dashoffset .45s cubic-bezier(.3,.7,.3,1)}@keyframes ms-breathe{0%,100%{transform:scale(1)}50%{transform:scale(.97)}}@media (prefers-reduced-motion:reduce){#mobile-splash .ms-logo{animation:none}}</style><div class="ms-badge"><svg viewBox="0 0 148 148"><circle class="ms-track" cx="74" cy="74" r="70"/><circle class="ms-arc" cx="74" cy="74" r="70"/></svg><div class="ms-logo"></div></div><script>(function(){var s=document.getElementById("mobile-splash"),arc=s.querySelector(".ms-arc"),t0=Date.now(),steps={pages:0,data:0,bosses:0,media:0},finished=false;function paint(){var n=0,k;for(k in steps)n+=steps[k];var p=.06+.94*n/4;arc.style.strokeDashoffset=String(440*(1-p));if(n===4)finish()}function finish(){if(finished)return;finished=true;setTimeout(function(){s.classList.add("done");setTimeout(function(){s.remove()},450)},Math.max(500,1200-(Date.now()-t0)))}window.XianSplash={step:function(k){if(k in steps&&!steps[k]){steps[k]=1;paint()}},done:function(){for(var k in steps)steps[k]=1;paint()}};var f=window.fetch;window.fetch=function(u){var p=f.apply(this,arguments);if(!steps.data&&String(u&&u.url||u).indexOf("companion-public-state.php")>=0)p.then(function(){setTimeout(function(){XianSplash.step("data")},200)},function(){XianSplash.step("data")});return p};function media(){var w=document.fonts&&document.fonts.ready||Promise.resolve();w.then(function(){XianSplash.step("media")})}if(document.readyState==="complete")media();else addEventListener("load",media,{once:true});setTimeout(XianSplash.done,12000);requestAnimationFrame(function(){paint();requestAnimationFrame(function(){try{var sp=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.SplashScreen;sp&&sp.hide({fadeOutDuration:120})}catch(e){}})})})()</script></div>
 <div class="app">
   <aside class="sidebar">
     <div class="brand"><div class="brand-mark"><img src="assets/xian-logo.png" alt="XIAN logo"></div><div><div class="brand-name">XIAN</div><span class="brand-sub">AION 2 • GLOBAL</span></div></div>
@@ -1270,7 +1270,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
         <a class="quick-track-card arcana-track-card" href="#progress" data-progress="arcana"><span><small>Arcana</small><b id="quickArcana"><img class="quick-ticket-icon" src="data:image/webp;base64,UklGRowLAABXRUJQVlA4WAoAAAAQAAAAPwAAPwAAQUxQSKcDAAABoGjbtilJunzOUNq2zbJttW3btm3btm3bto2I+94dI/pFjBOnfyAiHLiNpEg9tL7rOVjeLxBoYYJLwSj5nwolPL1ACOVCCo49lVLGueTlZz1y0V5Le4otSqiQUjCGF1xIw4o9q/8rv79950lbT2uICUKZkBJjFVDKTdv2xFKdVCkVhFKDb567fP81A2UOJZRLKTiluQQz3Ei0wL0gUKFcX6V8HSp/vXffadvOak5ISkKrABzSjsQLy9o+1r7OLEF6asYq0D+8dM0Ra4cqXcptTkHBTS9eWFO3hQ501pK5CpQOlX8+evDspXkRAarCiuSXNg/eoFU4QFNVaI2kti/KA2VJJ5qobFv1TUaXQ2pS/zBcaIDCjZU0DR0Pb1m3xW8Ly20Q7GhJ6+RHtJ9z+PrVqTUWKMVwIqV9H6PExYOVJuhwlVY0sSrI3Vond+opFLCjxogYp+oUwvjugrYII8Ch4E0UXzMWegeUzKYrDPt79RUJaJBjtEIYP10aMozeqyhx80SdDW1kHMOBPrCvRIJ9hFYI7auV7TGwnZdQfPfkeptCPZrSGD6ivwzuw3UKof2wrjMONbdfQLDSD09pdMAeSqL4+IFyA+wDUPzrxl0JDrX1NMrsp2Y0uUBT0v+v1ghx2lAF3Pui7LR/bdmdD7b5BIpfmt3sQU17/tEBQpw/UmWCvReK/92up0BAbTyG4jfnteYxqLv+QvFlIzUW2LshjFqrXXsLwZYPofj9RW0RsDv+RPF1Y7U2hXoXDAf+Pr3FEmr+AIo/X9YehZq0/oFgpW+bqLehI9kBxfrg/lLwGZPfjbLTf7OmIwZ20+8os++f3OBQqLfB8VH9ZeBTDrsTxT+t3xnnUDf8iuLHpjW6YG+ZNkKcNFAB960Bhn/fpCsBdu3PKH52ZhPcm+H4rKFKE2p6E84Jf+vuAgF1zY8ofnVOiwe+3C7WPoYvHKmGmtIRXyvl5/picsce8BmTSPu8jD+XQ6qv31mQPuFDg7s1a4+89c1fwhso/VYAiitDJ3wojUhRbcf4sl3OuO+Dv8ArQO3RWyQIvEo3XlxRXdfUPXXd3hc99lkqS2qW8aMl7ZGcHj4pE6YTKSitrK5r7Z+58aFXP/+tnzVVBTeO12acMXNNdWOFZVU19W1D87c67tY3fs7cFHrfnmKJ9uQrLS9eVF5d29QxvnTnjE3x6OzmtBEL44adlyhOpzZ2TV6953mHz+wusSj2039oU0RDm6KxuanEhZ0yCABWUDggvgcAADAjAJ0BKkAAQAA+ORaIQyIhIRgGfCADhLMAW/VvYtPY/MTq/+i3GA0Pa3jV9QG2z8yX7IerN6LfoA+QD9OetM9AD9kvTX9kz90fR9zQD+Mfg13n/1rwL8J/kz3B9M7+M7m3M3ib+zf478vvW7vB95GTf/F+a683cBer/1P/VfllzAd6n+kf5/8xfgf/D+AN5R+pvwAfy7+m/5v7lvpT/pv/T/nfOn+c/5P/re4N/KP6N/sP8B+8P+C8InoZfq63x54CE/+6UGqHNfjVLjR8F/Xl4wcLZVKO/ZseiyHD8mFaq2W18u9H23EwXzz4sISTfJ7vIvYMhuT8PRbsM2mR0YNtBXoVEFLtXcp478tmxFXjE0IW228z0b9ZxKeo0I4zJRRAAP79a5dKem+a0HH3X18fYOrTKZhV210guGth01N2xK24lKe56tW7tcbGyeghimam4q2XAryTlVtZFmKy1uYdl+E3kQns/yhvrUl8FuzX3KDtfyafvTHF9tnhqViyZLiKHCXZRLFeTVZ0uKq6cEdRnbFlopwLh+Rxdccr7OFqRLAHqVpZwiDDnkzmk9/jxgbyPcBsf3zNWQ7rODPndRa0xvRSYIPB2CQ8VCtJjCqyhMX7zpnFR7vyO8J695pZrDEc7+5LEmf0xFnWricX8a0f7E3ziwViq7jdQSzAdFvqzqWtRyPDWSzH6V98LnfCfloTGYeM6p9Yf/5VlTSSkVohA/eV7OPnVw+mrkZCzQ7tNALhfH8v3av2Dx0bWZpFpb9+wO5aCBIruL5ArWMA8BVYJYiPmP03sjbECA0E3+XlvVrePfS6xFBpENGG86p7+SZ7/35P4V+QqbmaIjHD9M4Ld6sFuLYjzsU3DznHYk1cGNth88Y6DxXCK5jmejTlenjFEM8FtLtBScm8x7VJ++JKrDDlK2eAQ4l2FQJwoTO4z+Fqc/Gt5qct0pyaqFoYecpva/qDnqOuvgrf9/NOvOf4aQ8C1NcuZqc7zQe1rzj61RkuyfBT5yGNntbMZCT1p44gZ9x+eTnOH966UKUExPHYQqoMxHrU64AqOxpbhPGtSLd+cSzfDHHxq9gff/zRfJmA4zBltadN6cEPDFUUQ3PS9nX9pOhGOdCGH4tcDEocTWQ+uvGbRvFnAKN3XElK+0cAskhya3W+04rhFM0O0dbZymiGjMID44ken/rkzV3hLLAatjW+tuiLcoRLDVsmH40w16mKOLTnzs/LmGqy1r4lAKbr4R72v5D9ooSiz8cGI5fEDo49xX3R/E+HKrpfCi6zs1S0MZTU6wKhoxULRw71Hm8d68JJKN5d8UBTP7BdNGlmEDfdTNUIxd7Ipu3dHFeU1Sx3afLn5oXrH3gPz0f1QNSKdLT8ekpb177j6Fqi4Vmju1fHhnna1lDJqq2BN/QMd1Gc3FUU7cHwr6BGc5Z3dhD9QCfIs10XdvHkLuNEDLLUyeeHEP1bUor3hhCA6vnZhh9SD5AU/9R12KSgeQJIPEU38RazwLGfaKn40XMBywPBGs3h6z9i9B7H3NYI4hOruRcF2cCwuWfJ3xtV/rWASs3ejz5GxW68ippFWBP1UZHMiHPQkbMRLVXHJtAHSD0Vp2fvER4zOm5WC/ort8JCdz8rtfnd1Xl/uG/GZvBL6OLJ/bnv9TKI8JmHKBRl5//M/XPR/+uL19LMi+frJ9IvWIGR4K8bXEd6PknSAR86y5Yihy+tYfkE/6wH8RAHxyKnIJ8lyU5Y2kUo3QEFT7KB+prhwmTMM863JFY6EKSEhX8lF1WXqJSlTIEFpgnLIBdLyWwbKL5O/Qwp+918oSamjNGC5L61eJ4gdcnH3riCDnLvynXahVKogDhPmrAxsDN33q4q8f9nbQc3Y8bR9s1CNo+GmuwWC/4EUjM9wJ/SfJpURn+CrK5noiwDlpfWL7yPLCLp6tFn89PFBaY8q7RAHEQr9UIzT30WLcZXKWndc9+0hXo5WHCHTMaNBuju3ucvq0W6xJsYYhPwGNudov04M16f7dYSZ2ZBft5NSsr1Z/xT2Szqo42Ps49/nY9wg4R3v5mNPvNyfFWz96EMkYW1+eF93sGUtXAFT27BxMm2MMGbGgtHOe4tnoeg1d9x3LUETiQUUUweBcjrjiJSW2h4Z6XqnIDAQpmdFSZlQqvbIT8v7dKmKWN/5uXq/XdwGzrjcZSh3RC8cpEje0r7Zl5e6v2FwKvrwL6kkew7ptVqUfgxl2na5SjzCVj1TEID61CU+DXAbhdGDe0pGeHGjjuyVdL8v9V5a7/FMn/ZOKTviP5qpe9baRXgu/vKI085J6oVHusm3AvYf/H8FPll67KN45uH0p7Yhq/gS4Gu2kZqthdHz/ebIDOLyiI7kgm/koVsIH0XuXeO943Ay1+vh/95AVKu3Dt9Nacj2+PY65IoJ8BsbJu+A4yZYsgDfaK5zaMRH+8PwPv5h9pecZ4jLZg9d/SbxeR2xtUhm+9RSvjvtW2Am5STuObDIz6FtkVs4qYuEI5UitMlx3qx5QWOuwH1odZcw//h4kXHv2eopv0MxyxNMT5fzC+Nu7uYzneZJ+XbkPmKnZryJSoH7nrMNNc3xZCzEMKgB7j4Ur40DyUFe/o9IOgXOwdTpx++7EKdg/M1D7+HwTnDkd73AAAA" alt="Arcana card">0 / 1,000</b></span><i class="quick-progress-ring" id="quickArcanaPct">0%</i></a>
         <a class="quick-track-card" href="#progress" data-progress="quickNightmare"><img data-asset="progress-nightmare" src="assets/icons/progress-nightmare.svg" alt=""><span><small>Nightmare</small><b id="quickNightmare"><img class="quick-ticket-icon" src="https://static0.fextralifeimages.com/file/aion2/8/86/Icon_ticket_entrance_bosschallenge_001.webp" alt="">0 / 30</b></span><i class="quick-progress-ring" id="quickNightmarePct">0%</i></a>
         <a class="quick-track-card" href="#progress" data-progress="quickAscension"><img data-asset="progress-ascension" src="assets/icons/progress-ascension.svg" alt=""><span><small>Ascension Trial</small><b id="quickAscension"><img class="quick-ticket-icon" src="https://static0.fextralifeimages.com/file/aion2/f/f8/Icon_ticket_entrance_awaken_001.webp" alt="">0 / 30</b></span><i class="quick-progress-ring" id="quickAscensionPct">0%</i></a>
-        <a class="quick-track-card" href="#progress" data-progress="quickDaily"><img data-asset="progress-daily" src="assets/icons/progress-daily.svg" alt=""><span><small>Daily Dungeon</small><b id="quickDaily"><img class="quick-ticket-icon" src="https://static0.fextralifeimages.com/file/aion2/2/21/Icon_ticket_entrance_dailydungeon_001.webp" alt="">0 / 30</b></span><i class="quick-progress-ring" id="quickDailyPct">0%</i></a>
+        <a class="quick-track-card" href="#progress" data-progress="quickDaily"><img data-asset="progress-daily" src="assets/icons/progress-daily.svg" alt=""><span><small>Growth Dungeon</small><b id="quickDaily"><img class="quick-ticket-icon" src="https://static0.fextralifeimages.com/file/aion2/2/21/Icon_ticket_entrance_dailydungeon_001.webp" alt="">0 / 30</b></span><i class="quick-progress-ring" id="quickDailyPct">0%</i></a>
       </div>
 
 
@@ -1475,11 +1475,11 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
         <article class="goal"><div class="goal-top"><h3><img class="goal-icon arcana-goal-icon" data-asset="arcana-card" src="assets/icons/arcana-card.svg" alt="">Arcana Cards</h3><span class="tag">Transcendence</span></div><div class="goal-number" id="arcanaLabel">0 / 1,000</div><div class="meter"><span id="arcanaMeter"></span></div><small>Update the Arcana count in the Odyle Energy reserve calculator.</small></article>
         <article class="goal"><div class="goal-top"><h3><img class="goal-icon" data-asset="progress-nightmare" src="assets/icons/progress-nightmare.svg" alt="">Nightmare</h3><span class="tag">Save +</span></div><div class="goal-number" id="nightmareLabel">0 / 30</div><div class="meter"><span id="nightmareMeter"></span></div><input class="number-input" id="nightmareCount" type="number" min="0" value="0" aria-label="Nightmare blue plus count"><small>Target · 30</small></article>
         <article class="goal"><div class="goal-top"><h3><img class="goal-icon" data-asset="progress-ascension" src="assets/icons/progress-ascension.svg" alt="">Ascension Trial</h3><span class="tag">Save +</span></div><div class="goal-number" id="ascensionLabel">0 / 30</div><div class="meter"><span id="ascensionMeter"></span></div><input class="number-input" id="ascensionCount" type="number" min="0" value="0" aria-label="Ascension Trial blue plus count"><small>Target · 30</small></article>
-        <article class="goal"><div class="goal-top"><h3><img class="goal-icon" data-asset="progress-daily" src="assets/icons/progress-daily.svg" alt="">Daily Dungeon</h3><span class="tag">Save +</span></div><div class="goal-number" id="dailyLabel">0 / 30</div><div class="meter"><span id="dailyMeter"></span></div><input class="number-input" id="dailyCount" type="number" min="0" value="0" aria-label="Daily Dungeon blue plus count"><small>Target · 30</small></article>
+        <article class="goal"><div class="goal-top"><h3><img class="goal-icon" data-asset="progress-daily" src="assets/icons/progress-daily.svg" alt="">Growth Dungeon</h3><span class="tag">Save +</span></div><div class="goal-number" id="dailyLabel">0 / 30</div><div class="meter"><span id="dailyMeter"></span></div><input class="number-input" id="dailyCount" type="number" min="0" value="0" aria-label="Growth Dungeon blue plus count"><small>Target · 30</small></article>
       </div>
       <div data-row-key="progress-odyle" data-layout-key="progress-odyle" data-editor-row-title="Odyle crafts">
         <article class="card odyle-planner" data-edit-key="odyle-crafts" aria-label="Odyle crafts">
-          <div class="odyle-heading"><h3>Odyle crafts</h3><div class="odyle-options"><label>XIAN + <select id="odyleAlts" aria-label="Number of alt characters"></select></label><select id="odyleStockMode" aria-label="Stock source"><option value="combined">Bag + shared storage</option><option value="bag">XIAN’s bag</option><option value="shared">Shared storage</option><option value="manual">Manual stock</option></select><label>Reserve <select id="odyleReserveWeeks" aria-label="Weeks of stock to keep"><option value="1">1 week</option><option value="2">2 weeks</option><option value="3">3 weeks</option></select></label></div></div>
+          <div class="odyle-heading"><h3>Odyle crafts</h3><div class="odyle-options"><label>XIAN + <select id="odyleAlts" aria-label="Number of alt characters"></select></label><select id="odyleStockMode" aria-label="Stock source"><option value="combined">Bag + all storage</option><option value="bag">XIAN’s bag</option><option value="character">XIAN’s storage</option><option value="shared">Shared storage</option><option value="manual">Manual stock</option></select><label>Reserve <select id="odyleReserveWeeks" aria-label="Weeks of stock to keep"><option value="1">1 week</option><option value="2">2 weeks</option><option value="3">3 weeks</option></select></label></div></div>
           <p id="odyleWeekly"></p><div class="odyle-materials" id="odyleMaterials"></div>
           <small id="odyleStockStatus"></small>
           <div class="odyle-results"><strong id="odyleWeeks">—</strong></div>
@@ -1522,7 +1522,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
       <div class="section-head"><div><span class="kicker">GLOBAL SERVICE UPDATES</span><h2>News</h2></div><p>Official Global announcements · refreshed every 15 minutes.</p></div>
       <article class="card news-toolbar">
         <div class="news-toolbar-title"><span class="news-icon">📰</span><div><b>AION 2 Global feed</b><small>Official announcements · patch notes · maintenance · events</small></div></div>
-        <div class="news-toolbar-actions"><span id="newsUpdatedAt" class="small">Checking latest posts…</span><button class="btn" id="refreshNews" type="button">Refresh feed</button></div>
+        <div class="news-toolbar-actions"><button type="button" class="btn" id="markAllNewsRead" hidden disabled>Mark all as read</button><span id="newsUpdatedAt" class="small">Checking latest posts…</span><button class="btn" id="refreshNews" type="button">Refresh feed</button></div>
       </article>
       <div class="news-filter-row">
         <button class="filter-chip active" data-news-filter="all" type="button">All updates</button>
@@ -2022,7 +2022,7 @@ function renderTicketCounters(){
   const icon=el.querySelector('.quick-ticket-icon');
   const extra=document.createElement('span');extra.className='ticket-extra';
   extra.textContent='(+'+(bonus===null?'?':fmt(bonus))+')';
-  extra.style.setProperty('color','#46cde0','important');
+  extra.style.setProperty('color','var(--tk-bonus,#46cde0)','important');
   el.replaceChildren(...(icon?[icon]:[]),document.createTextNode((count===null?'?':fmt(count))+' '),extra,document.createTextNode(' / '+rule.cap));
   const pct=bonus===null?null:Math.round(Math.max(0,Math.min(100,bonus/rule.extraCap*100)));
   if(ring){ring.textContent=pct===null?'?':pct+'%';ring.style.setProperty('--progress',pct??0);ring.title='Extra tickets · '+(bonus??'unknown')+' / 30';}
@@ -3361,7 +3361,7 @@ let activeNewsFilter='all';
 let visibleNewsCount=6;
 const ncNewsOnly=!!window.chrome?.webview && new URLSearchParams(location.search).get('desktop')==='1';
 const NEWS_APP_URL=ncNewsOnly?'https://aion2.plaync.com/en-us/board/notice/list':'https://store.steampowered.com/news/app/3393110';
-const isNcNewsId=id=>/^nc-(?:(?:notice|update)-[0-9a-f]{24}|history-[0-9]+)$/.test(id);
+const isNcNewsId=id=>/^nc-(?:(?:notice|update|event)-[0-9a-f]{24}|history-[0-9]+)$/.test(id);
 const isNcArticle=item=>isNcNewsId(item?.id)&&String(item.url).startsWith('https://aion2.plaync.com/');
 const NEWS_READ_STATE_KEY='xian-aion2-news-read-v1';
 let newsNotificationState={initialized:false,knownIds:[],unreadIds:[]};
@@ -3386,10 +3386,12 @@ function saveNewsNotificationState(){
  try{localStorage.setItem(NEWS_READ_STATE_KEY,JSON.stringify(newsNotificationState));}catch(_){}
 }
 function renderNewsNotificationBadge(){
+ const count=newsNotificationState.unreadIds.length;
+ const counter=$('newsUnreadCount'),markAll=$('markAllNewsRead');
+ if(counter)counter.textContent=count?(document.documentElement.hasAttribute('data-desktop-app')?String(count):' · '+count):'';
+ if(markAll)markAll.disabled=count===0;
  const badge=$('newsNavBadge');
  if(!badge)return;
- const count=(newsNotificationState.unreadIds||[]).length;
- if($('newsUnreadCount'))$('newsUnreadCount').textContent=count?String(count):'';
  badge.hidden=count===0;
  badge.textContent=count>9?'9+':String(count);
  badge.title=count===1?'1 new AION 2 news item or patch note':count+' new AION 2 news items or patch notes';
@@ -3437,6 +3439,7 @@ function recordNewsRead(items,unread){
  try{window.XianContent?.markNews?.(items,unread)}catch{}
 }
 function trackNewsArrivals(items){
+ const newEvents=[];
  migrateNewsReads(items);
  const ids=items.map(newsNotificationKey);
  if(!newsNotificationState.initialized){
@@ -3445,11 +3448,14 @@ function trackNewsArrivals(items){
  }else{
   const known=new Set(newsNotificationState.knownIds||[]);
   const unread=new Set(newsNotificationState.unreadIds||[]);
+  // The Events board also lists old campaigns. Seed them silently on first sync.
   const firstEvents=![...known].some(id=>id.startsWith('nc-event-'));
   const cutoff=Date.now()/1000-86400;
   ids.forEach((id,i)=>{
    if(firstEvents&&id.startsWith('nc-event-')&&items[i].date<cutoff)return;
-   if(!known.has(id))unread.add(id);
+   if(known.has(id))return;
+   unread.add(id);
+   if(ncNewsOnly&&id.startsWith('nc-event-'))newEvents.push(items[i]);
   });
   newsNotificationState.knownIds=Array.from(new Set([...known,...ids])).slice(-120);
   newsNotificationState.unreadIds=Array.from(unread);
@@ -3461,6 +3467,11 @@ function trackNewsArrivals(items){
  unreadArchive=[...archive.values()];
  newsNotificationState.unreadIds=unreadArchive.map(newsNotificationKey);
  applyNewsReads([...items,...unreadArchive]);
+ const alerts=newEvents.filter(item=>newsNotificationState.unreadIds.includes(newsNotificationKey(item)));
+ if(alerts.length){
+  const title=alerts.slice(0,3).map(t=>t.title.replace(/^\[Event\]\s*/i,'')).join(' · ');
+  try{window.chrome.webview.postMessage({action:'news-events',count:alerts.length,title})}catch{}
+ }
  try{localStorage.setItem(archivedNewsKey,JSON.stringify(unreadArchive))}catch{}
  saveNewsNotificationState();renderNewsNotificationBadge();
 }
@@ -3482,6 +3493,7 @@ function setNewsUnread(item,unread){
 function markAllNewsRead(){
  const batch=unreadArchive.slice();
  if(!newsNotificationState.unreadIds.length)return;
+ // Keep known IDs so a refresh only flags genuinely new arrivals.
  newsNotificationState.unreadIds=[];
  unreadArchive=[];
  commitNewsReadState();
@@ -3674,6 +3686,7 @@ function initNews(){
   document.querySelectorAll('[data-news-filter]').forEach(b=>b.classList.toggle('active',b===button));
   renderNews();
  }));
+ $('markAllNewsRead')?.addEventListener('click',markAllNewsRead);
  $('refreshNews')?.addEventListener('click',()=>refreshNews(true));
  refreshNews(false);
  setInterval(()=>refreshNews(false),NEWS_REFRESH_MS);
@@ -3860,7 +3873,7 @@ function paintEventRow(name,state,activeLabel='OPEN NOW',tone='green'){
 function eventSortTime(data){return data.active?0:Math.max(0,Number(data.remaining)||0);}
 const EVENT_ICONS={rift:ICON_SOURCES['event-rift'],shugo:'https://assets.metaroad.gg/aion2-assets/item-icons/Icon_Item_Currency_Treasure_Key_Legend_004.webp',invasion:ICON_SOURCES['event-invasion'],battlefield:'https://cdn-hosted.gaming.tools/aion2/images/ui/resource/texture/item/etc/icon_abysspoint.webp?v=1794852207217',siege:'https://static0.fextralifeimages.com/file/aion2/1/1e/Icon_item_currency_abyssticket_parts_a_c_001.webp',blackcloud:'assets/icons/event-merchant.svg'};
 const FIELD_BOSS_ICON_URL='https://26z9clbm06.ufs.sh/f/M3KtUJweBx2Qc316c2dfc0a77b7c6f11fe5f22cbbfa73f4bc155c';
-function setSidebarCountdown(element,data,isBoss=false){if(!element)return;element.textContent=data.active?(isBoss?(data.fromMap?'CHECK MAP':'AVAILABLE'):'OPEN'):shortCountdown(data.remaining);element.classList.toggle('timer-active',!!data.active);element.classList.toggle('timer-near',!data.active&&data.remaining<=10*60000);}
+function setSidebarCountdown(element,data,isBoss=false){if(!element)return;element.textContent=data.active?(isBoss?(data.fromMap?'SPAWNED':'AVAILABLE'):'OPEN'):shortCountdown(data.remaining);element.classList.toggle('timer-active',!!data.active);element.classList.toggle('timer-near',!data.active&&data.remaining<=10*60000);}
 function getNextScheduledSpawn(now,matcher){const candidates=[];for(let dayOffset=-1;dayOffset<=8;dayOffset++){const day=new Date(now);day.setDate(day.getDate()+dayOffset);if(!matcher.days||matcher.days.includes(day.getDay())){(matcher.times||[]).forEach(([hour,minute])=>{const candidate=new Date(day);candidate.setHours(hour,minute,0,0);if(candidate.getTime()>=now.getTime()-60000)candidates.push(candidate);});}}candidates.sort((a,b)=>a-b);return candidates[0]||new Date(now.getTime()+86400000);}
 const MANUAL_FIELD_BOSSES=[{id:'soul-ruler-kashapa',name:'Soul Ruler Kashapa',location:'Eastern Altamia Highland',respawnHours:6},{id:'silent-dartan',name:'Silent Dartan',location:'Southern Altamia Highland',respawnHours:6},{id:'eternal-gartua',name:'Eternal Gartua',location:'Eternal Isle',respawnHours:11},{id:'high-commander-lagta',name:'High Commander Lagta',location:'Drana Plantation',respawnHours:11}];
 function getFieldBossSpawns(now=new Date()){
@@ -3872,18 +3885,26 @@ function getFieldBossSpawns(now=new Date()){
 let lastBossSpawnSignature='';
 function localDateTimeValue(timestamp){if(!timestamp)return '';const date=new Date(timestamp);const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);return local.toISOString().slice(0,16);}
 function renderFieldBossSpawns(spawns){
+ if(window.XianHomeBosses)spawns=window.XianHomeBosses(spawns);
  const list=$('upcomingBossSpawns');if(!list)return;
  const signature=spawns.map(spawn=>spawn.id+':'+(spawn.startAt===null?'unset':spawn.startAt)).join('|');
- if(signature!==lastBossSpawnSignature){
+ if(signature!==lastBossSpawnSignature||(!spawns.length&&!list.querySelector(".boss-empty"))){
   lastBossSpawnSignature=signature;let html='';
   spawns.forEach(spawn=>{
    let controls='';
+   const name=escapeHtml(spawn.name);
    if(spawn.manual){controls='<div class="boss-kill-controls"><button class="boss-kill-now" type="button" data-boss-kill-now="'+spawn.id+'">Killed now</button><label class="boss-kill-input-label">Last kill <input type="datetime-local" data-boss-kill-time value="'+localDateTimeValue(spawn.lastKillAt)+'" aria-label="Last kill time for '+spawn.name+'"></label><button class="boss-kill-set" type="button" data-boss-kill-save="'+spawn.id+'">Set</button>'+(spawn.lastKillAt?'<button class="boss-kill-clear" type="button" data-boss-kill-clear="'+spawn.id+'" aria-label="Clear stored kill time">×</button>':'')+'</div>';}
-   html+='<div class="boss-spawn-row '+(spawn.manual?'manual-boss-row':'')+'" data-boss-row="'+spawn.id+'"><span class="boss-icon-frame"><img src="'+FIELD_BOSS_ICON_URL+'" alt="Field Boss"></span><span class="boss-spawn-name"><b title="'+escapeHtml(spawn.location)+'">'+spawn.name+'</b>'+controls+'</span><span class="boss-spawn-timer"><small class="boss-spawn-state" hidden></small><strong class="boss-spawn-countdown">--:--</strong></span><button class="event-bell-toggle boss-bell-toggle" type="button" data-alert-id="boss:'+spawn.id+'" data-alert-name="'+spawn.name+'" aria-pressed="false" aria-label="Enable alert for '+spawn.name+'" title="Set alert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></button></div>';
+   html+='<div class="boss-spawn-row '+(spawn.manual?'manual-boss-row':'')+'" data-boss-row="'+spawn.id+'"><span class="boss-icon-frame"><img src="'+FIELD_BOSS_ICON_URL+'" alt="Field Boss"></span><span class="boss-spawn-name"><b title="'+escapeHtml(spawn.location)+'">'+name+'</b>'+controls+'</span><span class="boss-spawn-timer"><small class="boss-spawn-state" hidden></small><strong class="boss-spawn-countdown">--:--</strong></span><button class="event-bell-toggle boss-bell-toggle" type="button" data-alert-id="'+(spawn.alertId||'boss:'+spawn.id)+'" data-alert-name="'+name+'" aria-pressed="false" aria-label="Enable alert for '+name+'" title="Set alert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></button></div>';
   });
-  list.innerHTML=html;
+  list.innerHTML=html||'<a class="boss-empty inline-link" href="#desktop-bosses">Choose bosses on the Field Bosses page</a>';
+  updateAlertBellButtons();
  }
- spawns.forEach(spawn=>{const row=list.querySelector('[data-boss-row="'+spawn.id+'"]');if(!row)return;const timer=row.querySelector('.boss-spawn-countdown'),status=row.querySelector('.boss-spawn-state');if(spawn.pending){timer.textContent=spawn.fromMap?'RESPAWN UNKNOWN':'SET KILL TIME';timer.classList.add('timer-pending');}else{timer.textContent=spawn.active?(spawn.fromMap?'CHECK MAP':'AVAILABLE'):shortCountdown(spawn.remaining);timer.classList.remove('timer-pending');}timer.classList.toggle('timer-active',!!spawn.active);timer.classList.toggle('timer-near',!spawn.active&&spawn.remaining!==null&&spawn.remaining<=10*60000);row.title=spawn.fromMap?'Map reading '+new Date(spawn.observedAt).toLocaleString()+' · open the map in game to refresh':'';status.textContent=spawn.fromMap?'MAP READING':spawn.active?(spawn.manual?'RESPAWN READY':'SPAWN WINDOW'):(spawn.soon?'UP NEXT':'');status.hidden=!spawn.fromMap&&!spawn.active&&!spawn.soon;row.classList.toggle('near-start',!!spawn.near);row.classList.toggle('spawn-now',!!spawn.active);});
+ spawns.forEach(spawn=>{const row=list.querySelector('[data-boss-row="'+spawn.id+'"]');if(!row)return;const timer=row.querySelector('.boss-spawn-countdown'),status=row.querySelector('.boss-spawn-state');if(spawn.pending){timer.textContent=spawn.fromMap?'RESPAWN UNKNOWN':'SET KILL TIME';timer.classList.add('timer-pending');}else{timer.textContent=spawn.active?(spawn.fromMap?'SPAWNED':'AVAILABLE'):shortCountdown(spawn.remaining);timer.classList.remove('timer-pending');}timer.classList.toggle('timer-active',!!spawn.active);timer.classList.toggle('timer-near',!spawn.active&&spawn.remaining!==null&&spawn.remaining<=10*60000);row.title=spawn.fromMap?'Map reading '+new Date(spawn.observedAt).toLocaleString()+' · open the map in game to refresh':'';status.textContent=spawn.fromMap?'MAP READING':spawn.active?(spawn.manual?'RESPAWN READY':'SPAWN WINDOW'):(spawn.soon?'UP NEXT':'');status.hidden=!spawn.fromMap&&!spawn.active&&!spawn.soon;row.classList.toggle('near-start',!!spawn.near);row.classList.toggle('spawn-now',!!spawn.active);
+  if(spawn.homeStatus){
+   timer.textContent=spawn.homeStatus;timer.classList.remove('timer-near');
+   status.hidden=true;row.title=spawn.location;
+  }
+ });
 }
 function updateEventTimers(){
  const now=new Date();
@@ -3986,7 +4007,7 @@ const tasks={
   'Transcendence: update Arcana Cards owned toward 1,000 before reserve mode',
   'Nightmare: save blue “+” entries toward 30 before reserve mode',
   'Ascension Trial: save blue “+” entries toward 30 before reserve mode',
-  'Daily Dungeon: save blue “+” entries toward 30 before reserve mode',
+  'Growth Dungeon: save blue “+” entries toward 30 before reserve mode',
   'Check shared Normal and Hard progress for each dungeon',
   'Check the Global news feed for new patch notes and launch timing'
  ],
@@ -4139,15 +4160,12 @@ function renderCompanionSnapshot(snap){
 }
 
 async function refreshCompanionSnapshot(){
- // Polling and a manual refresh share the same reading.
- if(!refreshCompanionSnapshot.pending){
-  refreshCompanionSnapshot.pending=readCompanionSnapshot().finally(()=>{refreshCompanionSnapshot.pending=null});
- }
- return refreshCompanionSnapshot.pending;
+ return refreshCompanionSnapshot.pending??=readCompanionSnapshot().finally(()=>{refreshCompanionSnapshot.pending=null});
 }
+window.XianRefreshSnapshot=refreshCompanionSnapshot;
 async function readCompanionSnapshot(){
+ const signal=globalThis.AbortSignal?.timeout?.(15000);
  try{
-  const signal=globalThis.AbortSignal?.timeout?.(15000);
   // New read-only projection: the website does not need the Companion's private write token.
   let response=await fetch('companion-public-state.php',{signal,cache:'no-store',headers:{Accept:'application/json'}});
   let data;
@@ -4159,7 +4177,7 @@ async function readCompanionSnapshot(){
    // Compatibility for an older deployment that has not yet published the public projection.
    const legacyToken=localStorage.getItem(COMPANION_TOKEN_KEY)||'';
    if(!legacyToken)throw new Error('Companion status endpoint unavailable · '+response.status);
-   response=await fetch('companion-state.php',{signal,cache:'no-store',headers:{Accept:'application/json',Authorization:'Bearer '+legacyToken}});
+   response=await fetch('companion-state.php',{cache:'no-store',headers:{Accept:'application/json',Authorization:'Bearer '+legacyToken}});
    data=await response.json();
   }
   if(!response.ok||!data.ok)throw new Error(data.error||('HTTP '+response.status));
@@ -4217,7 +4235,6 @@ window.chrome?.webview?.addEventListener('message',({data:m})=>{
  state.companionAbyss=rank;
  window.XianGameState.renderAbyss(rank);save();
 });
-window.XianRefreshSnapshot=refreshCompanionSnapshot;
 refreshCompanionSnapshot();
 let companionPoll;
 function scheduleCompanionPoll(){clearTimeout(companionPoll);companionPoll=setTimeout(async()=>{await refreshCompanionSnapshot();scheduleCompanionPoll();},document.hidden?30000:document.getElementById("merchantPopup")?.hidden===false?1500:5000);}
@@ -4356,9 +4373,31 @@ const api={snapshot,status,mapPanel,nearest,percent,reminder,MAX_AGE};root.XianB
 function nextSelected(targets,selection,kind,now){const ids=new Set(selection);return targets.filter(t=>ids.has(t.alertId)&&t.kind===kind&&!t.active&&Number.isFinite(t.startAt)&&t.startAt>now).sort((a,b)=>a.startAt-b.startAt)[0]||null}
 function ordered(items,targets,now){const byId=new Map(targets.map(t=>[t.alertId,t]));const time=id=>{const t=byId.get(id);return t?.active?-1:Number.isFinite(t?.startAt)&&t.startAt>now?t.startAt:Infinity};return items.map((item,index)=>({item,index,time:time(item.id),last:item.id==='event:blackcloud'||item.id==='blackcloud'})).sort((a,b)=>Number(a.last)-Number(b.last)||(a.time===b.time?a.index-b.index:a.time-b.time)).map(entry=>entry.item)}
 function bossOrder(spawns,now){return ordered(spawns,spawns.map(s=>({alertId:s.id,startAt:s.pending?null:s.startAt,active:!s.pending&&!!s.active})),now)}
+// Home is a view of the timers. Never trim the list used for reminders or the sidebar.
+function homeBosses(spawns,catalogue,choices,read,limit,now){
+ const rows=spawns.filter(s=>choices['boss:'+s.id]!==false);
+ for(const b of catalogue){
+  const key='catalog:'+b.id;
+  if(choices[key]!==true||!Number.isSafeInteger(b.id))continue;
+  const st=read(b),active=st.status==='alive',timed=st.status==='spawns'&&st.time>now;
+  const remaining=timed?st.time-now:null;
+  rows.push({id:'catalog-'+b.id,alertId:key,name:b.name,location:st.source,
+   startAt:timed?st.time:active?st.seenAt:null,active,remaining,pending:!active&&!timed,
+   near:timed&&remaining<=600000,soon:timed&&remaining<=300000,
+   homeStatus:active?'Alive':timed?'':st.status==='due'?'Due':st.status==='stale'?'Outdated':'No reading'});
+ }
+ const sorted=bossOrder(rows,now);
+ return Number.isInteger(limit)&&limit>0?sorted.slice(0,Math.max(limit,rows.filter(r=>r.active&&!r.pending).length)):sorted;
+}
 function countdown(at,now){let seconds=Math.floor((at-now)/1000);if(!Number.isFinite(seconds)||seconds<=0)return '';if(seconds>300)seconds=Math.ceil(seconds/60)*60;const units=[['d',86400],['h',3600],['m',60],['s',1]];const i=units.findIndex(([,size])=>seconds>=size);const [unit,size]=units[i];const count=Math.floor(seconds/size);const next=units[i+1];const remainder=next?Math.floor(seconds%size/next[1]):0;return count+unit+(remainder?' '+remainder+next[0]:'')}
-function iconKey(item){const match=/^assets\/bosses\/(icon-\d{1,3})\.webp(?:\?|$)/.exec(item.icon||'');return item.kind==='boss'?(match?'boss-'+match[1]:'boss'):({'event:rift':'rift','event:shugo':'shugo','event:battlefield':'battlefield','event:blackcloud':'merchant'})[item.alertId]||'event'}
-const api={nextSelected,ordered,bossOrder,countdown,iconKey};if(typeof module==='object'&&module.exports)module.exports=api;else root.XianAlertPresentation=api;
+// The first reminder can predate the local catalogue or come from a saved session.
+function bossPortrait(bosses,id,name,fallback){
+ const boss=id?.startsWith('catalog:')?bosses.find(b=>'catalog:'+b.id===id):
+  bosses.find(b=>![1110,1111].includes(b.map)&&b.name===name);
+ return boss?.icon||fallback;
+}
+function iconKey(item){const match=/^assets\/bosses\/(icon-\d{1,3})\.webp(?:\?|$)/.exec(item.icon||'');return item.kind==='boss'?(match?'boss-'+match[1]:'boss'):({'event:rift':'rift','event:shugo':'shugo','event:invasion':'invasion','event:battlefield':'battlefield','event:blackcloud':'merchant'})[item.alertId]||'event'}
+const api={nextSelected,ordered,bossOrder,homeBosses,countdown,bossPortrait,iconKey};if(typeof module==='object'&&module.exports)module.exports=api;else root.XianAlertPresentation=api;
 })(typeof window==='object'?window:globalThis);
 
 /* XIAN adapter for the inspected Questlog 0.1.56 controls and public catalogue.
@@ -4367,18 +4406,20 @@ const api={nextSelected,ordered,bossOrder,countdown,iconKey};if(typeof module===
 const bridge=window.chrome?.webview||window.XianMobileBridge,send=(action,data={})=>bridge?.postMessage({action,...data});
 const el=(t,text,cls)=>{const n=document.createElement(t);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const btn=(text,fn,parent)=>{const n=el('button',text,'btn');n.type='button';n.onclick=fn;parent?.append(n);return n};
-const storage='xian-alert-workspace-v1',defaults={volume:.6,seconds:10,shugoEntry:true,portalEntry:true,notifyWhileClosed:true,floating:false,textScale:100,iconSize:30,shadow:0,cubeAlerts:true,hiddenCubes:true,cubeSound:"chime",largeCubes:true,largeCubeSound:"beacon",items:{}};
+const storage='xian-alert-workspace-v1',defaults={volume:.6,seconds:10,shugoEntry:true,portalEntry:true,notifyWhileClosed:true,floating:false,textScale:100,iconSize:30,shadow:0,borderWidth:1,borderColour:null,cubeAlerts:true,hiddenCubes:true,cubeSound:"chime",largeCubes:true,largeCubeSound:"beacon",items:{}};
 let prefs;try{prefs={...defaults,...JSON.parse(localStorage.getItem(storage)||'{}')}}catch{prefs={...defaults}}prefs.items??={};
 // Red and gold one-key cubes used to share the same alert switch.
 prefs.goldenCubes??=prefs.hiddenCubes;
 migrateExecutorOptions(prefs.items);
 if(!Number.isInteger(prefs.popupWidth))prefs.popupWidth=360+2*Math.max(0,prefs.textScale-100)+Math.max(0,prefs.iconSize-30);
 prefs.popupWidth=Math.max(220,Math.min(560,prefs.popupWidth));
+if(!Number.isInteger(prefs.borderWidth)||prefs.borderWidth<0||prefs.borderWidth>4)prefs.borderWidth=1;
+if(!/^#[0-9a-f]{6}$/i.test(prefs.borderColour))prefs.borderColour=null;
 // One-time move to desktop-only alerts, keeping the saved desktop position.
 if(!prefs.desktopOnly){prefs.floating=true;prefs.desktopOnly=true;}
 prefs.volume=Math.max(0,Math.min(1,Number(prefs.volume)||0));prefs.seconds=[5,10,15,30,60,120,300,600].includes(prefs.seconds)?prefs.seconds:10;
-function persist(){localStorage.setItem(storage,JSON.stringify(prefs));send('alert-window',{enabled:!!prefs.floating,position:prefs.position,popupWidth:prefs.popupWidth,textScale:prefs.textScale,iconSize:prefs.iconSize,shadow:prefs.shadow});mirror.last=null;}
-function currentKeys(now){return window.XianHomeKeys.currentShugo(now,nextDailyReset)}
+function persist(){localStorage.setItem(storage,JSON.stringify(prefs));send('alert-window',{enabled:!!prefs.floating,position:prefs.position,popupWidth:prefs.popupWidth,textScale:prefs.textScale,iconSize:prefs.iconSize,shadow:prefs.shadow,borderWidth:prefs.borderWidth,borderColour:prefs.borderColour});mirror.last=null;}
+function currentKeys(now){return window.XianHomeKeys.currentShugo(now)}
 function shugoCaption(keys,open){
  const count=(keys?.estimated?'~':'')+(keys?.count??'—');
  const bonus=keys?.extra?' (+'+keys.extra+')':'';
@@ -4408,7 +4449,11 @@ const alertGroups=new Map(),bossGroups=new Map();
 function holdSelection(id,on){if(!alertGroups.has(id))alertGroups.set(id,checked(id));if(!bossGroups.has(id))bossGroups.set(id,checked(id));selection(id,on)}
 function resetGroups(){alertGroups.clear();bossGroups.clear()}
 window.addEventListener('hashchange',()=>{resetGroups();renderAlerts();renderBosses()});
-function bossPortrait(d){const boss=d.id.startsWith('catalog:')?catalogue.bosses.find(b=>'catalog:'+b.id===d.id):catalogue.bosses.find(b=>![1110,1111].includes(b.map)&&b.name===d.name);return boss?.icon||'assets/xian-app-boss.webp'}
+function bossPortrait(d){
+ const id=d.presentationId||d.alertId||d.id;
+ const name=id?.startsWith('boss:')?aliases[id.slice(5)]||d.name:d.name;
+ return window.XianAlertPresentation.bossPortrait(catalogue.bosses,id,name,d.icon||'assets/xian-app-boss.webp');
+}
 function tableFrame(head,body){const frame=el('div',undefined,'app-workspace-table');frame.append(head,body);return frame}
 const soundProfiles={chime:[{f:880,at:0,d:.5},{f:1318.5,at:.12,d:.7}],bell:[{f:660,at:0,d:1.2},{f:1320,at:0,d:.8,level:.15},{f:1980,at:0,d:.4,level:.08}],ping:[{f:1568,at:0,d:.3}],horn:[{f:220,at:0,d:.35,type:'sawtooth',level:.12},{f:330,at:.3,d:.5,type:'sawtooth',level:.12}],soft:[{f:523.25,at:0,d:.6,type:'triangle'},{f:659.25,at:.18,d:.8,type:'triangle'}]};
 function play(sound,name='Event'){
@@ -4458,7 +4503,19 @@ processSelectedAlerts=function(targets,now){currentAlertTargets=targets;currentA
 function switcher(label,value,change){const n=el('input');n.type='checkbox';n.className='app-switch';n.checked=value;n.setAttribute('aria-label',label);n.onchange=()=>change(n.checked);return n}
 function select(label,options,value,change){const n=el('select');n.setAttribute('aria-label',label);for(const[v,t]of options){const o=el('option',t);o.value=v;n.append(o)}n.value=String(value);n.onchange=()=>change(n.value);return n}
 let alertTable,bossTable,alertSettings,globalDialog,statusNode;
-function openSettings(){if(globalDialog.open)return;globalDialog.showModal()}
+function openSettings(){
+ if(globalDialog.open)return;
+ const panel=globalDialog.querySelector('.aw-border-colour');
+ if(!panel.querySelector('.xp-row')){
+  const palette=window.XianColours.paletteRow(()=>prefs.borderColour,colour=>{
+   prefs.borderColour=colour;
+   if(colour)window.XianColours.remember(colour);
+   palette.refresh();persist();mirror();
+  });
+  panel.append(palette.row);
+ }
+ globalDialog.showModal();
+}
 function settingRow(title,control){const n=el('label',undefined,'app-alert-option');n.append(el('span',title),control);return n}
 function appearanceSlider(title,key,min,max,step,unit){
  const input=el('input');input.type='range';input.min=min;input.max=max;input.step=step;
@@ -4468,8 +4525,8 @@ function appearanceSlider(title,key,min,max,step,unit){
  return settingRow(title,row);
 }
 soundProfiles.beacon=[{f:440,at:0,d:.22,type:'triangle'},{f:659.25,at:.23,d:.26,type:'triangle'},{f:880,at:.50,d:.65}];
-let cubeState={keys:null,cubes:[]},cubeStatus,largeStatus,demoCubes=[],lastCubeNotice=null;
-let cubePosition=null,positionReceived=0,lastLargeNotice=null;
+let cubeState={keys:null,cubes:[]},cubeStatus,demoCubes=[],lastCubeNotice=null;
+let cubePosition=null,positionReceived=0;
 const dismissedCubes=new Set(),heardCubes=new Map();
 const cubeMapChannel=new BroadcastChannel('xian-map-cubes');
 let cubeMap={canOpen:false,markers:[]},cubeMapSignature='';
@@ -4479,7 +4536,7 @@ if(![0,60,120,300].includes(prefs.cubeTrailSeconds))prefs.cubeTrailSeconds=120;
 function inTrail(c,now){return !c.lostAt||!!c.point&&now<c.lostAt+prefs.cubeTrailSeconds*1000&&heardCubes.has(cubeKey(c))}
 function cubeKey(c){return 'cube:'+cubeState.generation+':'+c.id+':'+c.seenAt}
 function cubeAlertEnabled(look){
- return prefs.cubeAlerts&&(look==='large'?prefs.largeCubes:look==='gold'?prefs.goldenCubes:prefs.hiddenCubes);
+ return prefs.cubeAlerts&&(look==='red'?prefs.hiddenCubes:look==='gold'&&prefs.goldenCubes);
 }
 function pollCubePosition(){
  const needsPosition=c=>c.point && !c.takenAt && inTrail(c,Date.now()) && !dismissedCubes.has(cubeKey(c))
@@ -4489,7 +4546,7 @@ function pollCubePosition(){
  else cubePosition=null;
 }
 function cubeBearing(from,to,lastSpot=false){
- if(!from||!to||from.world!==to.world||![from.x,from.y,to.x,to.y].every(Number.isFinite))return 'Waiting for position';
+ if(!from||!to||from.world!==to.world||![from.x,from.y,to.x,to.y].every(Number.isFinite))return '';
  const dx=to.x-from.x,dy=to.y-from.y,metres=Math.round(Math.hypot(dx,dy)/100);
  if(metres<2)return from.quality==='last-known'?'Last fix · < 2 m':from.quality==='estimated'?'≈ 0 m':lastSpot?'At last location':'At the cube';
  // Match the live atlas projection: increasing raw Y moves down the map.
@@ -4498,7 +4555,7 @@ function cubeBearing(from,to,lastSpot=false){
  return prefix+['↑ N','↗ NE','→ E','↘ SE','↓ S','↙ SW','← W','↖ NW'][sector]+' · '+metres.toLocaleString()+' m';
 }
 function acceptCubes(m){
- if(m.generation!==cubeState.generation){heardCubes.clear();dismissedCubes.clear();lastCubeNotice=null;lastLargeNotice=null;cubePosition=null}
+ if(m.generation!==cubeState.generation){heardCubes.clear();dismissedCubes.clear();lastCubeNotice=null;cubePosition=null}
  const live=Number.isSafeInteger(m.keys)&&m.keys>=0;
  const last=!live&&m.main===true&&!m.discardSavedKeys&&!m.awaitingKeyConfirmation
   ?window.XianChecklist?.lastCubeReading?.():null;
@@ -4506,7 +4563,7 @@ function acceptCubes(m){
   keys:live?m.keys:last?.keys??null,lastKnownAt:last?.at,
   largeKeys:live&&m.main===true&&Number.isSafeInteger(m.largeKeys)&&m.largeKeys>=0&&m.largeKeys<=m.keys?m.largeKeys:
    Number.isSafeInteger(last?.largeKeys)&&last.largeKeys>=0&&last.largeKeys<=last.keys?last.largeKeys:null,
-  cubes:Array.isArray(m.cubes)?m.cubes:[]};
+  cubes:m.main===true&&Array.isArray(m.cubes)?m.cubes.filter(c=>c.look!=='large'):[]};
  const canOpen=m.main===true&&cubeState.keys>0;
  const markers=canOpen?cubeState.cubes.filter(c=>c.point&&!c.takenAt&&!c.lostAt&&
    (c.look!=='large'||cubeState.largeKeys>=5)).map(c=>({...c.point,look:c.look})):[];
@@ -4517,18 +4574,8 @@ function acceptCubes(m){
    window.dispatchEvent(new CustomEvent('xian-map-cubes',{detail:cubeMap}));
    cubeMapChannel.postMessage(cubeMap);
  }
- const large=cubeState.cubes.filter(c=>c.look==='large').sort((a,b)=>b.seenAt-a.seenAt)[0];
- if(large){
-  const reason=large.takenAt?'opened':!cubeAlertEnabled(large.look)||!prefs.floating?'popups disabled':
-   cubeState.largeKeys===null?'waiting for eligible keys':cubeState.largeKeys<5?'too few keys':'eligible';
-  lastLargeNotice={at:large.seenAt,reason};
- }
- if(largeStatus){
-  largeStatus.textContent=(cubeState.largeKeys===null?'Eligible keys unknown':cubeState.largeKeys+' eligible keys')+
-   (cubeState.lastKnownAt&&cubeState.largeKeys!==null?' (last reading)':'')+' · 5 required · Verteron and Altgard';
-  if(lastLargeNotice)largeStatus.textContent+=' · Last large cube '+new Date(lastLargeNotice.at).toLocaleTimeString()+' ('+lastLargeNotice.reason+')';
- }
  const current=new Set(cubeState.cubes.map(cubeKey));
+ if(canOpen&&cubeState.cubes.some(c=>c.point&&!c.takenAt)&&(!cubePosition||Date.now()-positionReceived>=2500))pollCubePosition();
  for(const key of dismissedCubes)if(!current.has(key))dismissedCubes.delete(key);
  if(cubeStatus)cubeStatus.textContent=cubeState.keys===null?(cubeState.awaitingKeys?'No confirmed cube keys · alerts paused':'Waiting for XIAN’s bag · cube alerts paused'):'Cube keys owned · '+cubeState.keys+(cubeState.partial?' · total pending':'');
  if(cubeStatus&&cubeState.lastKnownAt)cubeStatus.textContent='Cube keys last seen · '+cubeState.keys+' · '+new Date(cubeState.lastKnownAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
@@ -4557,14 +4604,12 @@ function wakeCubeAt(at){
 function cubeCards(now){
  const visible=cubeState.cubes.filter(c=>cubeAlertEnabled(c.look)&&inTrail(c,now)&&!dismissedCubes.has(cubeKey(c))&&(!c.takenAt||(heardCubes.has(cubeKey(c))&&now-c.takenAt<cubeOpenedMs)));
  visible.sort((a,b)=>Number(!a.lostAt)-Number(!b.lostAt)||(a.lostAt||a.seenAt)-(b.lostAt||b.seenAt));
- const large=visible.filter(c=>c.look==='large'&&(c.takenAt||cubeState.largeKeys>=5)).slice(-2);
  const ordinary=cubeState.keys>0?visible.filter(c=>c.look!=='large').slice(-2):[];
- const live=[...large,...ordinary];
+ const live=ordinary;
  for(const [id,at] of heardCubes)if(now-at>300000&&!cubeState.cubes.some(c=>cubeKey(c)===id))heardCubes.delete(id);
  const sounds=new Set();
- for(const c of live)if(!c.takenAt&&!heardCubes.has(cubeKey(c))){heardCubes.set(cubeKey(c),now);sounds.add(c.look==='large'?'large':'ordinary')}
+ for(const c of live)if(!c.takenAt&&!heardCubes.has(cubeKey(c))){heardCubes.set(cubeKey(c),now);sounds.add('ordinary')}
  if(state.alertSettings.soundEnabled!==false){
-  if(sounds.has('large'))play(prefs.largeCubeSound,'Large Hidden Cube');
   if(sounds.has('ordinary'))play(prefs.cubeSound,'Hidden Cube');
  }
  demoCubes=demoCubes.filter(c=>cubeAlertEnabled(c.look)&&now<c.opensAt+cubeOpenedMs);
@@ -4573,69 +4618,121 @@ function cubeCards(now){
   .concat(live.filter(c=>c.lostAt).map(c=>c.lostAt+prefs.cubeTrailSeconds*1000))
   .concat(demo.map(c=>c.takenAt?c.takenAt+cubeOpenedMs:c.opensAt));
  wakeCubeAt(deadlines.length?Math.min(...deadlines):0);
- return [...live,...demo].map(c=>{
+ const missing=new Map();mirror.cubeGroups=new Map();
+ const cards=[...live,...demo].map(c=>{
    const fix=c.demoKey?{world:1010,x:1000,y:8000}:now-positionReceived<2500?cubePosition:null;
-   if(c.look==='large'){
-    return {key:c.demoKey||cubeKey(c),kind:'cube',title:c.takenAt?'Large Hidden Cube opened':c.lostAt?'Large Hidden Cube · last seen':'Large Hidden Cube nearby',
-      label:c.takenAt?'Opened':'5 keys',timer:c.takenAt?'':cubeBearing(fix,c.point,!!c.lostAt),
-      iconKey:'cube-large',taken:!!c.takenAt,test:!!c.demoKey};
-   }
+   const bearing=cubeBearing(fix,c.point,!!c.lostAt);
    const elapsed=Math.max(0,Math.floor(((c.takenAt||now)-(c.createdAt||c.seenAt))/1000));
    const age=Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0');
    const keys=(cubeState.lastKnownAt&&!c.demoKey?'Last seen keys ':'Keys ')+(c.demoKey?2:cubeState.keys)+(cubeState.partial&&!c.demoKey?'+':'');
    const name=c.look==='gold'?'Golden Hidden Cube':'Hidden Cube';
+   if(!bearing&&!c.takenAt){
+     const reason=!c.point?'No cube fix':!fix?'No player fix':'Map mismatch';
+     const group=c.look+':'+reason+':'+!!c.lostAt;
+     let item=missing.get(group);
+     if(item){
+       const ids=mirror.cubeGroups.get(item.key);ids.push(cubeKey(c));
+       item.title=ids.length+' × '+name+(c.lostAt?' · last seen':'');return null;
+     }
+     item={key:cubeKey(c),kind:'cube',title:name+(c.lostAt?' · last seen':''),label:keys,timer:reason,iconKey:'cube-'+c.look,taken:false,test:false};
+     missing.set(group,item);mirror.cubeGroups.set(item.key,[item.key]);return item;
+   }
+
    return {key:c.demoKey||cubeKey(c),kind:'cube',title:c.takenAt?'Someone opened the '+name:c.lostAt?name+' · last seen':name+(c.spawned?' spawned':' nearby'),
-    label:keys+(c.takenAt?' · Opened after':c.lostAt?' · Last location':(c.createdAt?' · Spawned ':' · Seen ')+age+' ago'),timer:c.takenAt?age:cubeBearing(fix,c.point,!!c.lostAt),
+    label:keys+(c.takenAt?' · Opened after':c.lostAt?' · Last location':(c.createdAt?' · Spawned ':' · Seen ')+age+' ago'),timer:c.takenAt?age:bearing,
     iconKey:c.look==='red'?'cube-red':'cube-gold',taken:!!c.takenAt,test:!!c.demoKey};
+ });
+ return cards.filter(Boolean);
+}
+function alertGroup(enabled,total){
+ const group=el('div',undefined,'app-table-group');
+ group.classList.toggle('has-alerts',enabled);
+ group.append(el('b',enabled?'Alerts on':'Alerts off'),el('span',String(total),'aw-total'));
+ return group;
+}
+function alertSections(dialog,head,body,footer){
+ dialog.setAttribute('aria-labelledby','aw-title');
+ head.querySelector('h2').id='aw-title';
+ head.classList.add('editor-modal-header');
+ const close=head.querySelector('button');close.className='editor-modal-close';
+ close.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+ const tabs=el('nav',undefined,'aw-tabs');tabs.setAttribute('aria-label','Alert settings sections');
+ const panels=[...body.children];
+ const choices=panels.map((panel,i)=>{
+  panel.id='aw-panel-'+i;
+  const b=btn(panel.dataset.name,()=>{
+   panels.forEach((section,j)=>{section.hidden=i!==j;choices[j].setAttribute('aria-pressed',String(i===j))});
+   body.scrollTop=0;
+  },tabs);
+  b.setAttribute('aria-controls',panel.id);return b;
+ });
+ choices[0].click();
+ footer.classList.add('editor-dialog-actions');
+ footer.lastElementChild.className='btn aw-done';
+ dialog.append(tabs,body,footer);
+ let outside=false;
+ dialog.addEventListener('pointerdown',e=>{outside=e.target===dialog});
+ dialog.addEventListener('click',e=>{
+  if(outside&&e.target===dialog){
+   const r=dialog.getBoundingClientRect();
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  }
+  outside=false;
  });
 }
 function buildSettings(){
  const body=document.querySelector('#hubSettingsDialog .hub-settings-grid');const old=document.querySelector('[data-settings-kind="alerts"]');if(old){body.prepend(old);old.querySelector('.alert-item-settings')?.remove();old.querySelector('.settings-panel-title h3').textContent='Event & field boss alerts';old.querySelector('#notificationPermissionNote').textContent='Use the detached Windows alert window below for desktop reminders.';old.querySelector('#alertDesktopNotifications')?.closest('label')?.remove();const actions=el('div',undefined,'app-alert-settings-actions');(old.querySelector('.settings-disclosure-body')||old).append(actions);const open=btn('Alert settings',openSettings,actions);for(const [name,hash]of [['Event Alerts','event-alerts'],['Field Bosses','desktop-bosses']])btn(name,()=>{document.getElementById('hubSettingsDialog').close();location.hash=hash},actions);open.classList.add('app-open-alert-settings');}
  globalDialog=el('dialog',undefined,'dashboard-customize-dialog app-alert-dialog');const head=el('header',undefined,'app-alert-settings-header');head.append(el('h2','Alert settings'));btn('×',()=>globalDialog.close(),head).setAttribute('aria-label','Close alert settings');globalDialog.append(head);
- const volume=el('input');volume.type='range';volume.min=0;volume.max=100;volume.value=prefs.volume*100;volume.setAttribute('aria-label','Alert volume');const value=el('output',volume.value+'%');volume.oninput=()=>{prefs.volume=Number(volume.value)/100;value.textContent=volume.value+'%';persist()};const vr=el('div',undefined,'app-volume');vr.append(volume,value);globalDialog.append(settingRow('Volume',vr));
- globalDialog.append(settingRow('Show alerts for',select('Alert display duration',[5,10,15,30,60,120,300,600].map(n=>[n,n<60?n+' seconds':n/60+(n===60?' minute':' minutes')]),prefs.seconds,v=>{prefs.seconds=Number(v);persist()})));
- globalDialog.append(settingRow('Invasion and Rift · Keep open during entry',switcher('Invasion and Rift entry countdown',prefs.portalEntry,v=>{
+ const bodyScroll=el('div',null,'aw-scroll'),general=el('section'),cubes=el('section');
+ general.dataset.name='General';cubes.dataset.name='Cube alerts';
+ bodyScroll.append(general,cubes);
+ general.append(el('h3','Notifications'));
+ const volume=el('input');volume.type='range';volume.min=0;volume.max=100;volume.value=prefs.volume*100;volume.setAttribute('aria-label','Alert volume');const value=el('output',volume.value+'%');volume.oninput=()=>{prefs.volume=Number(volume.value)/100;value.textContent=volume.value+'%';persist()};const vr=el('div',undefined,'app-volume');vr.append(volume,value);general.append(settingRow('Volume',vr));
+ general.append(settingRow('Show alerts for',select('Alert display duration',[5,10,15,30,60,120,300,600].map(n=>[n,n<60?n+' seconds':n/60+(n===60?' minute':' minutes')]),prefs.seconds,v=>{prefs.seconds=Number(v);persist()})));
+ general.append(settingRow('Invasion and Rift · Keep open during entry',switcher('Invasion and Rift entry countdown',prefs.portalEntry,v=>{
   prefs.portalEntry=v;persist();
   const now=Date.now();
   for(const x of state.alertPopups)if(portalEntry(x)&&x.startAt<=now&&now<x.endAt)x.displayUntil=v?x.endAt:now+prefs.seconds*1000;
   save();renderAlertPopups(now);mirror();
  })));
- globalDialog.append(settingRow('Shugo · Keep open during entry (3 min)',switcher('Shugo entry countdown',prefs.shugoEntry,v=>{
+ general.append(settingRow('Shugo · Keep open during entry (3 min)',switcher('Shugo entry countdown',prefs.shugoEntry,v=>{
   prefs.shugoEntry=v;persist();
   const now=Date.now();
   for(const x of state.alertPopups)if(x.alertId==='event:shugo'&&now>=x.startAt)x.displayUntil=v?x.startAt+180000:now+prefs.seconds*1000;
   save();renderAlertPopups(now);mirror();
  })));
- globalDialog.append(settingRow('Notify while the game is closed',switcher('Notify while the game is closed',prefs.notifyWhileClosed,v=>{prefs.notifyWhileClosed=v;persist()})));
- globalDialog.append(settingRow('Detached desktop alerts · always on top',switcher('Detached desktop alerts',prefs.floating,v=>{prefs.floating=v;persist();mirror()})));
- globalDialog.append(
+ general.append(settingRow('Notify while the game is closed',switcher('Notify while the game is closed',prefs.notifyWhileClosed,v=>{prefs.notifyWhileClosed=v;persist()})));
+ general.append(settingRow('Detached desktop alerts · always on top',switcher('Detached desktop alerts',prefs.floating,v=>{prefs.floating=v;persist();mirror()})));
+ general.append(el('h3','Popup appearance'),
   appearanceSlider('Popup width','popupWidth',220,560,1,' px'),
   appearanceSlider('Popup text size','textScale',75,175,5,'%'),
   appearanceSlider('Popup icon size','iconSize',18,64,2,' px'),
-  appearanceSlider('Stack shadow','shadow',0,100,5,'%'));
- const cubeTypes=[['Hidden Cube (red) · 1 key','hiddenCubes'],['Golden Hidden Cube · 1 key','goldenCubes'],['Large Hidden Cube · 5 keys','largeCubes']];
+  appearanceSlider('Stack shadow','shadow',0,100,5,'%'),
+  appearanceSlider('Border width','borderWidth',0,4,1,' px'));
+ const border=el('div',undefined,'aw-border-colour logo-border-panel');
+ border.append(el('span','Border colour'));
+ general.append(border,el('p','Auto uses the original alert colours. Set the width to 0 px to hide the border.','app-card-help'));
+ const cubeTypes=[['Hidden Cube (red) · 1 key','hiddenCubes'],['Golden Hidden Cube · 1 key','goldenCubes']];
  const cubeChoices=[['popup','Show alert'],['off','No alert']];
  const typeControls=[];
  function changeCubeAlert(key,enabled){
   prefs[key]=enabled;persist();
   updateCubeControls();mirror();pollCubePosition();
  }
- globalDialog.append(el('h3','Cube alerts'),settingRow('Enable cube alerts',switcher('Enable cube alerts',prefs.cubeAlerts,v=>changeCubeAlert('cubeAlerts',v))));
+ cubes.append(el('h3','Cube alerts'),settingRow('Enable cube alerts',switcher('Enable cube alerts',prefs.cubeAlerts,v=>changeCubeAlert('cubeAlerts',v))));
  for(const [label,key] of cubeTypes){
   const control=select(label,cubeChoices,prefs[key]?'popup':'off',v=>changeCubeAlert(key,v==='popup'));
-  typeControls.push(control);globalDialog.append(settingRow(label,control));
+  typeControls.push(control);cubes.append(settingRow(label,control));
  }
- globalDialog.append(el('p','Map → Layers → Live cubes controls detected cubes. To see possible spots, track Hidden Cube under Gathering.','app-card-help'));
+ cubes.append(el('p','Map → Layers → Live cubes controls detected cubes. To see possible spots, track Hidden Cube under Gathering.','app-card-help'));
  const cubeSounds=Object.keys({...soundProfiles,none:null}).map(s=>[s,s[0].toUpperCase()+s.slice(1)]);
- globalDialog.append(settingRow('Red & gold cube sound',select('Red & gold cube sound',cubeSounds,prefs.cubeSound,v=>{prefs.cubeSound=v;persist()})),
-  settingRow('Large Hidden Cube sound',select('Large Hidden Cube sound',cubeSounds,prefs.largeCubeSound,v=>{prefs.largeCubeSound=v;persist()})));
- cubeStatus=el('p','Waiting for XIAN’s bag · cube alerts paused','app-card-help');globalDialog.append(cubeStatus);
- globalDialog.append(settingRow('Keep cube directions after signal loss',select('Keep cube directions after signal loss',[[0,'Off'],[60,'1 minute'],[120,'2 minutes'],[300,'5 minutes']],prefs.cubeTrailSeconds,v=>{prefs.cubeTrailSeconds=Number(v);persist();mirror();pollCubePosition()})));
- largeStatus=el('p','5 eligible keys required · Verteron and Altgard','app-card-help');globalDialog.append(largeStatus);
- globalDialog.append(el('p','Drag the detached window to any monitor. Position is remembered. Exclusive fullscreen games may cover desktop windows.','app-card-help'));
- const testLooks={cube:'red','gold-cube':'gold','large-cube':'large',stack:'red'};
- const testChoice=select('Test alert type',[['boss','Watcher Kaira (boss)'],['shugo','Shugo Festival'],['invasion','Dimensional Invasion'],['rift','Spacetime Rift'],['battlefield','Battlefield'],['cube','Hidden Cube (red)'],['gold-cube','Golden Hidden Cube'],['large-cube','Large Hidden Cube · compass'],['stack','Stack · boss and Hidden Cube']],prefs.testChoice||'boss',v=>{prefs.testChoice=v;persist();updateCubeControls()});
- globalDialog.append(settingRow('Test alert',testChoice));
+ cubes.append(settingRow('Red & gold cube sound',select('Red & gold cube sound',cubeSounds,prefs.cubeSound,v=>{prefs.cubeSound=v;persist()})));
+ cubeStatus=el('p','Waiting for XIAN’s bag · cube alerts paused','app-card-help');cubes.append(cubeStatus);
+ cubes.append(settingRow('Keep cube directions after signal loss',select('Keep cube directions after signal loss',[[0,'Off'],[60,'1 minute'],[120,'2 minutes'],[300,'5 minutes']],prefs.cubeTrailSeconds,v=>{prefs.cubeTrailSeconds=Number(v);persist();mirror();pollCubePosition()})));
+ general.append(el('p','Drag the detached window to any monitor. Position is remembered. Exclusive fullscreen games may cover desktop windows.','app-card-help'));
+ const testLooks={cube:'red','gold-cube':'gold',stack:'red'};
+ const testChoice=select('Test alert type',[['boss','Watcher Kaira (boss)'],['shugo','Shugo Festival'],['invasion','Dimensional Invasion'],['rift','Spacetime Rift'],['battlefield','Battlefield'],['cube','Hidden Cube (red)'],['gold-cube','Golden Hidden Cube'],['stack','Stack · boss and Hidden Cube']],prefs.testChoice||'boss',v=>{prefs.testChoice=v;persist();updateCubeControls()});
+ testChoice.title='Choose a sample notification';
  function updateCubeControls(){
   for(const control of typeControls)control.disabled=!prefs.cubeAlerts;
   const look=testLooks[testChoice.value];
@@ -4643,10 +4740,7 @@ function buildSettings(){
   test.title=test.disabled?'Enable alerts for this cube to test its popup.':'';
  }
  const test=btn('Send a test alert',()=>{const kind=testChoice.value,look=testLooks[kind];const now=Date.now();if(!prefs.floating){prefs.floating=true;persist();globalDialog.querySelector('[aria-label="Detached desktop alerts"]').checked=true;}
- if(kind==='large-cube'){
-  demoCubes=[{demoKey:'cube:test:large',look:'large',point:{world:1010,x:4000,y:4000},seenAt:now,opensAt:now+4000}];
-  play(prefs.largeCubeSound,'Large Hidden Cube');mirror();return;
- }
+
  if(look && cubeAlertEnabled(look)){
   demoCubes=[{demoKey:'cube:test:'+look,look,spawned:true,point:{world:1010,x:4000,y:4000},seenAt:now-4000,opensAt:now+4000}];
   play(prefs.cubeSound,look==='gold'?'Golden Hidden Cube':'Hidden Cube');if(kind!=='stack'){mirror();return}
@@ -4654,11 +4748,18 @@ function buildSettings(){
  const sampleMs=kind==='shugo'&&prefs.shugoEntry?180000:kind==='invasion'?180000:kind==='rift'?600000:0;
  const boss=kind==='boss'||kind==='stack',id=boss?'boss:watcher-kaira':'event:'+kind;
  const d=ALERT_ITEM_DEFS.find(d=>d.id===id),icon=boss?assetUrl(bossPortrait(d)):EVENT_ICONS[kind];
- if(kind!=='stack'||!cubeAlertEnabled(look))play(itemCfg(id).sound,d.name);state.alertPopups.push({key:'test:'+now,alertId:'test:'+id,name:d.name,kind:d.kind,...(sampleMs?{startAt:now,wasActive:true,closeAt:now+sampleMs,endAt:now+sampleMs,displayUntil:now+sampleMs}:{startAt:now+300000,closeAt:now+600000,displayUntil:now+prefs.seconds*1000}),icon,test:true,presentationId:id});state.alertPopups=state.alertPopups.slice(-10);save();renderAlertPopups(now);mirror()},globalDialog);test.id='app-test-alert';globalDialog.append(el('p','Drag the test alert to place it. A test cube opens after 4 seconds and clears 8 seconds later.','app-card-help'));const footer=el('div',undefined,'app-alert-footer');footer.append(test);btn('Done',()=>globalDialog.close(),footer);globalDialog.append(footer);document.body.append(globalDialog);
+ if(kind!=='stack'||!cubeAlertEnabled(look))play(itemCfg(id).sound,d.name);state.alertPopups.push({key:'test:'+now,alertId:'test:'+id,name:d.name,kind:d.kind,...(sampleMs?{startAt:now,wasActive:true,closeAt:now+sampleMs,endAt:now+sampleMs,displayUntil:now+sampleMs}:{startAt:now+300000,closeAt:now+600000,displayUntil:now+prefs.seconds*1000}),icon,test:true,presentationId:id});state.alertPopups=state.alertPopups.slice(-10);save();renderAlertPopups(now);mirror()},globalDialog);test.id='app-test-alert';
+ test.textContent='Test alert';
+ const footer=el('div',undefined,'app-alert-footer');
+ const tip=el('p','Drag a test alert to move it. Test cubes open after 4 seconds and disappear 8 seconds later.','app-card-help');
+ tip.id='aw-test-note';test.setAttribute('aria-describedby',tip.id);
+ footer.append(tip,testChoice,test);
+ btn('Done',()=>globalDialog.close(),footer);
+ alertSections(globalDialog,head,bodyScroll,footer);document.body.append(globalDialog);
  updateCubeControls();
 }
 function definitions(){return [...ALERT_ITEM_DEFS,...catalogue.bosses.filter(b=>checked('catalog:'+b.id)||alertGroups.has('catalog:'+b.id)).map(b=>({id:'catalog:'+b.id,name:b.name,kind:'boss'})),...[['reset:daily','Daily Reset'],['reset:weekly','Weekly Reset']].map(([id,name])=>({id,name,kind:'event'}))]}
-function renderAlerts(){if(!alertTable)return;const focus=alertTable.contains(document.activeElement);if(focus)return;alertTable.replaceChildren();const targets=targetList();for(const enabled of [true,false]){const items=window.XianAlertPresentation.ordered(definitions().filter(d=>(alertGroups.get(d.id)??checked(d.id))===enabled),targets,Date.now());const group=el('div',undefined,'app-table-group');group.append(el('b',(enabled?'Alerts on':'No alert')+' · '+items.length));alertTable.append(group);for(const d of items){const selected=checked(d.id);const row=el('div',undefined,'app-alert-table-row');row.dataset.alertItem=d.id;const title=el('div',undefined,'app-alert-title');const icon=el('img');icon.src=d.id.startsWith('reset:')?'assets/xian-app-reset-'+(d.id==='reset:daily'?'daily':'weekly')+'.svg':d.kind==='boss'?assetUrl(bossPortrait(d)):targets.find(t=>t.alertId===d.id)?.icon||'assets/xian-app-events.svg';icon.alt=d.name;title.append(icon,el('strong',d.name));row.append(title);const count=el('span','—','app-next-in');count.dataset.target=d.id;row.append(count);const c=itemCfg(d.id);
+function renderAlerts(){if(!alertTable)return;const focus=alertTable.contains(document.activeElement);if(focus)return;alertTable.replaceChildren();const targets=targetList();for(const enabled of [true,false]){const items=window.XianAlertPresentation.ordered(definitions().filter(d=>(alertGroups.get(d.id)??checked(d.id))===enabled),targets,Date.now());if(!items.length)continue;alertTable.append(alertGroup(enabled,items.length));for(const d of items){const selected=checked(d.id);const row=el('div',undefined,'app-alert-table-row');row.dataset.alertItem=d.id;const title=el('div',undefined,'app-alert-title');const icon=el('img');icon.src=d.id.startsWith('reset:')?'assets/xian-app-reset-'+(d.id==='reset:daily'?'daily':'weekly')+'.svg':d.kind==='boss'?assetUrl(bossPortrait(d)):targets.find(t=>t.alertId===d.id)?.icon||'assets/xian-app-events.svg';icon.alt=d.name;title.append(icon,el('strong',d.name));row.append(title);const count=el('span','—','app-next-in');count.dataset.target=d.id;row.append(count);const c=itemCfg(d.id);
  if(selected){const leads=el('details',undefined,'app-lead-picker'),summary=el('summary',leadLabel(c));leads.append(summary);const opts=el('div',undefined,'app-lead-options');for(const m of [.5,1,3,5,10,15,30]){const label=el('label');label.append(switcher(d.name+' '+m+' minutes',c.leadMinutes.includes(m),on=>{const current=itemCfg(d.id).leadMinutes;setItem(d.id,{leadMinutes:on?[...new Set([...current,m])].sort((a,b)=>a-b):current.filter(x=>x!==m)});summary.textContent=leadLabel(itemCfg(d.id));leads.open=false;summary.focus({preventScroll:true})}),el('span',m<1?'30 seconds':m+' minutes'));opts.append(label)}leads.append(opts);row.append(leads);const sounds=el('div',undefined,'app-sound-picker');sounds.append(select('Sound for '+d.name,['chime','bell','ping','horn','soft','voice','none'].map(v=>[v,v[0].toUpperCase()+v.slice(1)]),c.sound,v=>setItem(d.id,{sound:v})));btn('▶',()=>play(itemCfg(d.id).sound,d.name),sounds).setAttribute('aria-label','Preview sound for '+d.name);row.append(sounds,switcher('At start for '+d.name,c.atStart,v=>setItem(d.id,{atStart:v})),switcher('Windows alert for '+d.name,c.notify,v=>setItem(d.id,{notify:v})));}else{const gap=el('span');gap.className='app-alert-disabled-space';gap.style.gridColumn='3 / 7';row.append(gap)}row.append(switcher('Enable '+d.name,selected,v=>holdSelection(d.id,v)));alertTable.append(row)}}updateCounters();}
 
 function leadLabel(config){return config.leadMinutes.length?config.leadMinutes.map(m=>m<1?'30 s':m+' min').join(', '):'Select time'}
@@ -4671,7 +4772,7 @@ function orderAlertRows(targets,now){
  if(!alertTable||alertTable.contains(document.activeElement)||alertTable.querySelector('.app-lead-picker[open]'))return;
  for(const group of alertTable.querySelectorAll(':scope>.app-table-group')){const rows=[];let n=group.nextElementSibling;while(n&&!n.classList.contains('app-table-group')){if(n.matches('.app-alert-table-row'))rows.push(n);n=n.nextElementSibling}const ordered=window.XianAlertPresentation.ordered(rows.map(row=>({id:row.dataset.alertItem,row})),targets,now).map(item=>item.row);if(ordered.some((row,i)=>row!==rows[i]))group.after(...ordered);}
 }
-function updateCounters(){const now=Date.now(),targets=targetList();updateMenuCountdowns(targets,now);orderAlertRows(targets,now);for(const n of document.querySelectorAll('[data-target]')){const t=targets.find(t=>t.alertId===n.dataset.target);n.textContent=t?t.active?'In progress':shortCountdown(t.startAt-now):'No reading';}}
+function updateCounters(){const now=Date.now(),targets=targetList();updateMenuCountdowns(targets,now);orderAlertRows(targets,now);for(const n of document.querySelectorAll('[data-target]')){const t=targets.find(t=>t.alertId===n.dataset.target);n.dataset.phase=!t?'unknown':t.active?'live':'next';n.textContent=t?t.active?'In progress':shortCountdown(t.startAt-now):'No reading';}}
 
 function updateMenuCountdowns(targets,now){
  const schedules={'event:rift':nextRiftEvent,'event:shugo':d=>nextHourlyEvent(d,0,3),'event:invasion':d=>nextHourlyEvent(d,30,3),'event:blackcloud':d=>nextHourlyEvent(d,0,60),'event:battlefield':nextStrategyArenaEvent,'event:siege':nextArtifactSiegeEvent};
@@ -4679,10 +4780,34 @@ function updateMenuCountdowns(targets,now){
  for(const [hash,kind]of [['event-alerts','event'],['desktop-bosses','boss']]){const a=document.querySelector('.nav>a[href="#'+hash+'"]');if(!a)continue;let badge=a.querySelector('.app-menu-countdown');if(!badge){badge=el('small',undefined,'app-menu-countdown');badge.setAttribute('aria-hidden','true');a.append(badge)}const next=window.XianAlertPresentation.nextSelected(future,state.alertSelection,kind,now);badge.textContent=next?window.XianAlertPresentation.countdown(next.startAt,now):'';badge.hidden=!next;badge.title=next?next.name+' · '+new Date(next.startAt).toLocaleString():'';}
 }
 function mapView(b){const map=catalogue.maps.find(m=>m.id===b.map),box=el('div',undefined,'app-boss-map');box.append(el('p','Every known spawn, with its nearest Kibelisk.','app-card-help'));const canvas=el('div',undefined,'app-map-canvas');const images=el('div',undefined,map.images.length>1?'app-map-tiles':'app-map-image');for(const name of map.images){const img=el('img');img.src=assetUrl('assets/bosses/'+name);img.alt=map.name+' map';img.loading='lazy';images.append(img)}canvas.append(images);const pins=[];for(const spawn of b.spawns){const xy=window.XianBossData.percent(spawn,map),near=window.XianBossData.nearest(spawn,map,[1110,1111].includes(b.map)?2:1);const pin=el('button','♈','app-boss-pin');pin.type='button';pin.style.left=xy.x+'%';pin.style.top=xy.y+'%';pin.title=b.name+(near?' · nearest Kibelisk: '+near.name:'');pin.setAttribute('aria-label',pin.title);pin.onclick=()=>{info.textContent=pin.title};canvas.append(pin);if(near&&!pins.includes(near.id)){pins.push(near.id);const kxy=window.XianBossData.percent(near,map),kp=el('img');kp.src=assetUrl(near.icon);kp.alt=near.name;kp.title=near.name;kp.className='app-kibelisk-pin';kp.style.left=kxy.x+'%';kp.style.top=kxy.y+'%';canvas.append(kp)}}const info=el('p',b.spawns.length+' known spawn locations','app-map-caption');box.append(canvas,info);if(!b.spawns.length)info.textContent='No verified spawn coordinates in the source catalogue.';const controls=el('div',undefined,'app-map-actions');btn('Fullscreen',async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await box.requestFullscreen()},controls);const open=el('a','Open full map ↗','btn');open.href='https://questlog.gg/aion-2/en/map';open.target='_blank';open.rel='noopener';controls.append(open);box.append(controls);return box;}
-function renderBosses(){if(!bossTable)return;if(bossTable.contains(document.activeElement))return;bossTable.replaceChildren();for(const n of document.querySelectorAll('[data-map-filter]')){const id=Number(n.dataset.mapFilter);n.hidden=!asmodian&&[1110,1111].includes(id);const total=catalogue.bosses.filter(b=>(asmodian||![1110,1111].includes(b.map))&&(!id||b.map===id)).length;const name=id?catalogue.maps.find(m=>m.id===id)?.name:'All';n.textContent=name+' '+total;n.setAttribute('aria-pressed',String(id===filter))}let bosses=catalogue.bosses.filter(b=>asmodian||![1110,1111].includes(b.map));const q=query.toLocaleLowerCase();bosses=bosses.filter(b=>(!filter||b.map===filter)&&(!q||b.name.toLocaleLowerCase().includes(q)||b.drops.some(d=>d.name.toLocaleLowerCase().includes(q))));const order={alive:0,spawns:1,due:2,stale:3,unknown:4};bosses.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='region'?a.map-b.map:sort==='seen'?(bossStatus(b).seenAt||0)-(bossStatus(a).seenAt||0):order[bossStatus(a).status]-order[bossStatus(b).status]||(bossStatus(a).time||0)-(bossStatus(b).time||0));for(const enabled of [true,false]){const members=bosses.filter(b=>(bossGroups.get(alertId(b))??isBossSelected(b))===enabled);if(!members.length)continue;const group=el('div',undefined,'app-table-group');group.append(el('b',(enabled?'Alerts on':'No alert')+' · '+members.length));bossTable.append(group);for(const b of members){const st=bossStatus(b),map=catalogue.maps.find(m=>m.id===b.map),row=el('div',undefined,'app-boss-table-row');row.dataset.catalogBoss=b.id;const title=el('div',undefined,'app-alert-title');const pic=el('img');pic.src=assetUrl(b.icon);pic.alt=b.name;pic.loading='lazy';const copy=el('div');copy.append(el('strong',b.name),el('small','Lv. '+b.level+' · '+(b.teleports.find(t=>t.faction===([1110,1111].includes(b.map)?2:1))?.name||map.name)));title.append(pic,copy);const region=btn(map.name,()=>{filter=b.map;resetGroups();document.activeElement?.blur();renderBosses()});region.className='app-region-link';const timer=el('span',statusText(st),'app-boss-status '+st.status);timer.title=st.source;timer.dataset.bossStatus=b.id;const seen=el('small',st.seenAt?age(st.seenAt):'Not read');seen.title=st.seenAt?st.source+' · '+new Date(st.seenAt).toLocaleString():st.source;const drops=el('div',undefined,'app-boss-drops');for(const d of b.drops){const img=el('img');img.src=assetUrl(d.icon);img.alt=d.name;img.title=d.name;img.loading='lazy';img.dataset.grade=d.grade;drops.append(img)}const buttons=el('div',undefined,'app-boss-actions');const view=btn('⌖',()=>{if(expanded.has(b.id))expanded.delete(b.id);else expanded.add(b.id);renderBossesForce()},buttons);view.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>';view.setAttribute('aria-label','View '+b.name+' on map');view.title='View on map';view.setAttribute('aria-expanded',String(expanded.has(b.id)));buttons.append(switcher('Alert for '+b.name,isBossSelected(b),v=>holdSelection(alertId(b),v)));row.append(title,region,timer,seen,drops,buttons);bossTable.append(row);if(expanded.has(b.id))bossTable.append(mapView(b));}}
+function renderBosses(){if(!bossTable)return;if(bossTable.contains(document.activeElement))return;bossTable.replaceChildren();for(const n of document.querySelectorAll('[data-map-filter]')){const id=Number(n.dataset.mapFilter);n.hidden=!asmodian&&[1110,1111].includes(id);const total=catalogue.bosses.filter(b=>(asmodian||![1110,1111].includes(b.map))&&(!id||b.map===id)).length;const name=id?catalogue.maps.find(m=>m.id===id)?.name:'All';n.replaceChildren(document.createTextNode(name+' '),el('span',String(total),'aw-total'));n.setAttribute('aria-pressed',String(id===filter))}let bosses=catalogue.bosses.filter(b=>asmodian||![1110,1111].includes(b.map));const q=query.toLocaleLowerCase();bosses=bosses.filter(b=>(!filter||b.map===filter)&&(!q||b.name.toLocaleLowerCase().includes(q)||b.drops.some(d=>d.name.toLocaleLowerCase().includes(q))));const order={alive:0,spawns:1,due:2,stale:3,unknown:4};bosses.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='region'?a.map-b.map:sort==='seen'?(bossStatus(b).seenAt||0)-(bossStatus(a).seenAt||0):order[bossStatus(a).status]-order[bossStatus(b).status]||(bossStatus(a).time||0)-(bossStatus(b).time||0));for(const enabled of [true,false]){const members=bosses.filter(b=>(bossGroups.get(alertId(b))??isBossSelected(b))===enabled);if(!members.length)continue;bossTable.append(alertGroup(enabled,members.length));for(const b of members){const st=bossStatus(b),map=catalogue.maps.find(m=>m.id===b.map),row=el('div',undefined,'app-boss-table-row');row.dataset.catalogBoss=b.id;const title=el('div',undefined,'app-alert-title');const pic=el('img');pic.src=assetUrl(b.icon);pic.alt=b.name;pic.loading='lazy';const copy=el('div');copy.append(el('strong',b.name),el('small','Lv. '+b.level+' · '+(b.teleports.find(t=>t.faction===([1110,1111].includes(b.map)?2:1))?.name||map.name)));title.append(pic,copy);const region=btn(map.name,()=>{filter=b.map;resetGroups();document.activeElement?.blur();renderBosses()});region.className='app-region-link';const timer=el('span',statusText(st),'app-boss-status '+st.status);timer.title=st.source;timer.dataset.bossStatus=b.id;const seen=el('small',st.seenAt?age(st.seenAt):'Not read');seen.title=st.seenAt?st.source+' · '+new Date(st.seenAt).toLocaleString():st.source;const drops=el('div',undefined,'app-boss-drops');for(const d of b.drops){const img=el('img');img.src=assetUrl(d.icon);img.alt=d.name;img.title=d.name;img.loading='lazy';img.dataset.grade=d.grade;drops.append(img)}const buttons=el('div',undefined,'app-boss-actions');const view=btn('⌖',()=>{if(expanded.has(b.id))expanded.delete(b.id);else expanded.add(b.id);renderBossesForce()},buttons);view.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>';view.setAttribute('aria-label','View '+b.name+' on map');view.title='View on map';view.setAttribute('aria-expanded',String(expanded.has(b.id)));row.append(title,region,timer,seen,drops,buttons,homeSwitch(b),switcher('Alert for '+b.name,isBossSelected(b),v=>holdSelection(alertId(b),v)));bossTable.append(row);if(expanded.has(b.id))bossTable.append(mapView(b));}}
  if(!bosses.length)bossTable.append(el('p','No bosses match this search.','app-empty'));
 }
 function alertId(b){return ALERT_ITEM_DEFS.find(d=>d.kind==='boss'&&d.name===b.name)?.id||'catalog:'+b.id}
+if(!prefs.homeBosses||typeof prefs.homeBosses!=='object'||Array.isArray(prefs.homeBosses))prefs.homeBosses={};
+window.XianHomeBosses=spawns=>window.XianAlertPresentation.homeBosses(
+ spawns,catalogue.bosses,prefs.homeBosses,bossStatus,window.XianHomeBossLimit,Date.now());
+window.addEventListener('xian-home-boss-limit',()=>renderFieldBossSpawns(getFieldBossSpawns()));
+function homeSwitch(b){
+ const id=alertId(b);
+ const control=el('button',undefined,'aw-home-boss');
+ control.type='button';control.dataset.homeBoss=id;
+ control.setAttribute('aria-label','Show '+b.name+' on Home');
+ control.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10H15v-6H9v6H3z"/></svg>';
+ function show(node,on){
+  node.setAttribute('aria-pressed',String(on));
+  node.title=on?'Remove from Home':'Show on Home';
+ }
+ show(control,prefs.homeBosses[id]??id.startsWith('boss:'));
+ control.onclick=()=>{
+  const on=control.getAttribute('aria-pressed')!=='true';
+  prefs.homeBosses[id]=on;
+  localStorage.setItem(storage,JSON.stringify(prefs));
+  for(const item of bossTable.querySelectorAll('[data-home-boss]'))if(item.dataset.homeBoss===id)show(item,on);
+  renderFieldBossSpawns(getFieldBossSpawns());
+ };
+ return control;
+}
 function isBossSelected(b){return checked(alertId(b))}
 window.XianMobileBosses={get catalogue(){return catalogue},bossStatus,checked,holdSelection,shortCountdown};
 function age(at){const m=Math.max(0,Math.floor((Date.now()-at)/60000));return m<1?'Just now':m<60?m+' min ago':Math.floor(m/60)+'h '+m%60+'m ago'}
@@ -4692,22 +4817,41 @@ function workspaceHeading(page,tools){const h=page.querySelector('h1'),wrap=el('
 function pinMerchantLast(){const merchant=document.querySelector('#event-timers>[data-event-row=blackcloud]');if(merchant&&merchant!==merchant.parentElement.lastElementChild)merchant.parentElement.append(merchant)}
 function setup(){
  const alerts=document.getElementById('event-alerts'),bosses=document.getElementById('desktop-bosses');if(!alerts||!bosses)return;
+ alerts.addEventListener('xian-eclipse-refresh',()=>{renderAlerts();send('alert-status')});
+ document.getElementById('desktop-events')?.addEventListener('xian-eclipse-refresh',()=>updateEventTimers());
  const eventCard=document.getElementById('event-timers');if(eventCard)new MutationObserver(pinMerchantLast).observe(eventCard,{childList:true});pinMerchantLast();
- buildSettings();alerts.querySelector('.app-alert-settings').replaceChildren();const head=el('div',undefined,'app-workspace-tools');head.append(el('span','Europe · Berlin time','app-region-chip'));btn('☷ Alert settings',openSettings,head);workspaceHeading(alerts,head);const hints=el('div',undefined,'app-alert-table-head');for(const text of ['Event','Next in','Alert time','Sound','At start','Windows','Alert'])hints.append(el('span',text));alertTable=el('div',undefined,'app-alert-table');alerts.querySelector('.app-alert-settings').append(tableFrame(hints,alertTable));
- bosses.querySelector('.app-boss-list').hidden=true;const controls=el('div',undefined,'app-workspace-tools');controls.append(el('span','● Bakarma · Europe · Elyos','app-region-chip'));btn('↻ Refresh',()=>{send('boss-refresh');renderBosses()},controls);btn('☷ Alert settings',openSettings,controls);workspaceHeading(bosses,controls);const filters=el('div',undefined,'app-boss-filters');const maps=el('div',undefined,'app-map-filter');for(const [id,name]of [[0,'All'],[1010,'Verteron'],[1011,'Eltnen'],[20,'Lower Reshanta'],[22,'Middle Reshanta'],[1110,'Altgard'],[1111,'Morheim']]){const n=btn(name,()=>{filter=id;resetGroups();document.activeElement?.blur();renderBosses()},maps);n.dataset.mapFilter=id;}const side=switcher('Include Asmodian bosses',false,v=>{asmodian=v;filter=0;resetGroups();renderBosses()});const sl=el('label','Asmodian','app-faction-toggle');sl.prepend(side);maps.append(sl);const search=el('input');search.type='search';search.placeholder='Search bosses or drops';search.setAttribute('aria-label','Search bosses or drops');search.oninput=()=>{query=search.value;resetGroups();renderBosses()};filters.append(maps,search,select('Sort bosses',[['status','Status'],['name','Name'],['region','Region'],['seen','Last read']],sort,v=>{sort=v;resetGroups();renderBosses()}));bosses.append(filters);statusNode=el('p','Waiting for public boss feed…','app-feed-status');bosses.append(statusNode);const bh=el('div',undefined,'app-boss-table-head');for(const t of ['Boss','Region','Status','Last read','Drops','Alert'])bh.append(el('span',t));bossTable=el('div',undefined,'app-boss-table');bosses.append(tableFrame(bh,bossTable));
+ buildSettings();alerts.querySelector('.app-alert-settings').replaceChildren();const head=el('div',undefined,'app-workspace-tools');head.append(el('span','Europe · Berlin time','app-region-chip aw-clock'));btn('☷ Alert settings',openSettings,head);workspaceHeading(alerts,head);const hints=el('div',undefined,'app-alert-table-head');for(const text of ['Event','Next in','Alert time','Sound','At start','Windows','Alert'])hints.append(el('span',text));alertTable=el('div',undefined,'app-alert-table');alerts.querySelector('.app-alert-settings').append(tableFrame(hints,alertTable));
+ bosses.querySelector('.app-boss-list').hidden=true;const controls=el('div',undefined,'app-workspace-tools');controls.append(el('span','Bakarma · Europe · Elyos','app-region-chip'));btn('↻ Refresh',()=>{send('boss-refresh');renderBosses()},controls);btn('☷ Alert settings',openSettings,controls);workspaceHeading(bosses,controls);const filters=el('div',undefined,'app-boss-filters');const maps=el('div',undefined,'app-map-filter');for(const [id,name]of [[0,'All'],[1010,'Verteron'],[1011,'Eltnen'],[20,'Lower Reshanta'],[22,'Middle Reshanta'],[1110,'Altgard'],[1111,'Morheim']]){const n=btn(name,()=>{filter=id;resetGroups();document.activeElement?.blur();renderBosses()},maps);n.dataset.mapFilter=id;}const side=switcher('Include Asmodian bosses',false,v=>{asmodian=v;filter=0;resetGroups();renderBosses()});const sl=el('label','Asmodian','app-faction-toggle');sl.prepend(side);maps.append(sl);const search=el('input');search.type='search';search.placeholder='Search bosses or drops';search.setAttribute('aria-label','Search bosses or drops');search.oninput=()=>{query=search.value;resetGroups();renderBosses()};filters.append(maps,search,select('Sort bosses',[['status','Status'],['name','Name'],['region','Region'],['seen','Last read']],sort,v=>{sort=v;resetGroups();renderBosses()}));bosses.append(filters);statusNode=el('p','Waiting for public boss feed…','app-feed-status');bosses.append(statusNode);const bh=el('div',undefined,'app-boss-table-head');for(const t of ['Boss','Region','Status','Last read','Drops','Map','Home','Alert'])bh.append(el('span',t));bossTable=el('div',undefined,'app-boss-table');bosses.append(tableFrame(bh,bossTable));
  const oldHeader=document.querySelector('#event-alerts>p');if(oldHeader)oldHeader.textContent='Your reminders, sounds and Windows alerts.';
  const observer=new MutationObserver(()=>{const stack=document.getElementById('alertToastStack');if(stack&&!stack.dataset.appHold){stack.dataset.appHold='true';stack.addEventListener('pointerenter',()=>holding=true);stack.addEventListener('pointerleave',()=>holding=false);stack.addEventListener('focusin',()=>holding=true);stack.addEventListener('focusout',()=>holding=false)}mirror()});observer.observe(document.getElementById('alertToastStack'),{subtree:true,childList:true,characterData:true});
- fetch('assets/bosses/catalog.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(c=>{if(c.schema!==1||!Array.isArray(c.bosses)||c.bosses.length>256)throw Error();catalogue=c;document.documentElement.classList.add('app-catalog-ready');renderBosses();renderAlerts();send('boss-refresh')}).catch(()=>{statusNode.textContent='Boss catalogue unavailable. Your original field boss timers remain available.';bosses.querySelector('.app-boss-list').hidden=false});
+ // Allow the bundled catalogue to arrive before showing a generic boss icon.
+ // A failed or delayed load must never suppress reminders.
+ const fallbackTimer=setTimeout(()=>{waitingForPortraits=false;mirror()},600);
+ fetch('assets/bosses/catalog.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(c=>{if(c.schema!==1||!Array.isArray(c.bosses)||c.bosses.length>256)throw Error();catalogue=c;document.documentElement.classList.add('app-catalog-ready');renderBosses();renderAlerts();send('boss-refresh')}).catch(()=>{statusNode.textContent='Boss catalogue unavailable. Your original field boss timers remain available.';bosses.querySelector('.app-boss-list').hidden=false}).finally(()=>{
+  clearTimeout(fallbackTimer);waitingForPortraits=false;mirror();
+ });
  renderAlerts();persist();send('alert-status');setInterval(()=>{send('boss-refresh');send('alert-status')},60000);
  setInterval(pollCubePosition,1000);
  setInterval(()=>{updateCounters();for(const n of document.querySelectorAll('[data-boss-status]')){const b=catalogue.bosses.find(b=>String(b.id)===n.dataset.bossStatus);if(b)n.textContent=statusText(bossStatus(b))}processSelectedAlerts(currentAlertTargets,Date.now());if(statusNode)statusNode.textContent=(feedError||feed)?'Community source · '+(feedError||'last checked '+age(feed.fetchedAt))+' · your newer map readings take priority':'Waiting for public boss feed…'},1000);
 }
+let waitingForPortraits=true;
 function mirror(){
  const floating=bridge&&prefs.floating;
  const now=Date.now(),events=[];
  for(const toast of document.querySelectorAll('.alert-toast')){
   const item=state.alertPopups[Number(toast.dataset.alertToast)];
   if(!item)continue;
+  let icon=item.icon;
+  if(item.kind==='boss'){
+   if(waitingForPortraits)continue;
+   icon=bossPortrait(item);
+  }else if((item.presentationId||item.alertId)==='event:invasion'){
+   icon='assets/checklist/invasion.svg';
+  }
+  if(icon==='assets/checklist/invasion.svg'||(item.kind==='boss'&&icon.startsWith('assets/bosses/'))){
+   const img=toast.querySelector('.alert-toast-icon'),src=assetUrl(icon);
+   if(img&&img.getAttribute('src')!==src)img.src=src;
+  }
   const status=toast.querySelector('.alert-toast-state'),counter=toast.querySelector('.alert-toast-countdown');
   const open=status?.classList.contains('is-open'),tone=open?entryTimer(item,now):'';
   if(counter){
@@ -4734,7 +4878,7 @@ function mirror(){
   const label=shugo?shugoCaption(item.test?{count:6,extra:9}:currentKeys(now),open):tone?'Entry closes in':status?.textContent||'';
   events.push({deadline,key:item.key,title:item.name,kind:item.kind,label:boss?.label||label,
    timer:boss?.label?'':counter?.textContent||'',tone,
-   iconKey:window.XianAlertPresentation.iconKey({...item,alertId:item.presentationId||item.alertId}),test:!!item.test});
+   iconKey:window.XianAlertPresentation.iconKey({...item,icon,alertId:item.presentationId||item.alertId}),test:!!item.test});
  }
  if(!floating)return;
  const cubes=cubeCards(now);
@@ -4744,13 +4888,14 @@ function mirror(){
  if(text!==mirror.last){mirror.last=text;send('alert-items',{items:list})}
 }
 bridge?.addEventListener('message',e=>{const m=e.data;if(m?.type==='large-cube-position'){
- cubePosition=m.generation===cubeState.generation?m.point:null;positionReceived=Date.now();mirror();
+ if(m.generation!==cubeState.generation)return;
+ cubePosition=m.point;positionReceived=Date.now();mirror();
 }else if(m?.type==='hidden-cubes'){acceptCubes(m)}else if(m?.type==='boss-feed'){const f=window.XianBossData.snapshot(m.snapshot,server);if(f){feed=f;feedError='';localStorage.setItem('xian-community-bosses-v1',JSON.stringify(f));renderBosses();renderAlerts();}}else if(m?.type==='boss-feed-error')feedError=m.message;else if(m?.type==='game-status'){
  gameRunning=!!m.running;
  if(skipShugo('event:shugo',Date.now()))state.alertPopups=state.alertPopups.filter(p=>p.alertId!=='event:shugo');
  renderAlertPopups(Date.now());mirror();
 }else if(m?.type==='alert-hold')holding=!!m.hold;else if(m?.type==='alert-position'){prefs.position={x:m.x,bottom:m.bottom};localStorage.setItem(storage,JSON.stringify(prefs))}else if(m?.type==='alert-dismiss'){if(m.key.startsWith('cube:')){
-  if(m.key.startsWith('cube:test:'))demoCubes=demoCubes.filter(c=>c.demoKey!==m.key);else dismissedCubes.add(m.key);
+  if(m.key.startsWith('cube:test:'))demoCubes=demoCubes.filter(c=>c.demoKey!==m.key);else for(const id of (mirror.cubeGroups?.get(m.key)||[m.key]))dismissedCubes.add(id);
   mirror();return;
  }state.alertPopups=state.alertPopups.filter(x=>{if(x.key===m.key){state.alertDismissed[x.key]=true;return false}return true});save();renderAlertPopups(Date.now());mirror()}else if(m?.type==='alert-window-closed'){prefs.floating=false;mirror.last=null;localStorage.setItem(storage,JSON.stringify(prefs));const n=document.querySelector('input[aria-label="Detached desktop alerts"]');if(n)n.checked=false}});
 document.addEventListener('DOMContentLoaded',setup);
@@ -4788,7 +4933,7 @@ window.XianPrivate=window.XianPrivate||(()=>{
   if(!transport)throw Object.assign(Error('Not connected.'),{status:0,code:'not-connected'});
   return transport(payload);
  }
- const pcRecords=new Set(['xian_roster_v1','xian_readings_v1','xian_rangers_v1','xian_bow_v1']);
+ const pcRecords=new Set(['xian_roster_v1','xian_readings_v1','xian_rangers_v1','xian_bow_v1','xian_abyss_v1','xian_legion_v1','xian_combat_v1','xian_bag_v1']);
  const pcOwned=id=>pcRecords.has(id)||/^xian_rolls2_[0-9a-f]{16}$/.test(id);
  function loadMeta(store){
   let m;try{m=JSON.parse(localStorage.getItem(META+store)||'null')}catch{}
@@ -4985,6 +5130,266 @@ window.XianPrivate=window.XianPrivate||(()=>{
   mountPhoneCard,
   reset(){for(const store of Object.keys(stores))try{localStorage.removeItem(META+store)}catch{}syncAll(200)},
  };
+})();
+
+// Shared by dashboard and detached map. The original inputs keep their own
+// input/change handlers, including the surrounding editor's Apply/Cancel.
+window.XianColours=(()=>{
+ const key='xian.recent-colours.v1';
+ const palette=[
+  ['White','#ffffff'],['Light grey','#dddddd'],['Grey','#aaaaaa'],['Muted','#808080'],
+  ['Blue','#4299e1'],['Light blue','#7bb8ea'],['Mint','#40d69b'],['Gold','#e1b969'],
+  ['Coral','#f77f87'],['Lilac','#c09af8']
+ ];
+ const valid=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
+ const clamp=(n,max=1)=>Math.max(0,Math.min(max,n));
+ const hex=rgb=>'#'+rgb.map(v=>Math.round(clamp(v,255)).toString(16).padStart(2,'0')).join('');
+ const rgb=value=>[1,3,5].map(i=>parseInt(value.slice(i,i+2),16));
+ function recent(){
+  try{return JSON.parse(localStorage.getItem(key)||'[]').filter(valid).slice(0,12).map(c=>c.toLowerCase())}catch{return []}
+ }
+ function remember(value){
+  if(!valid(value))return;
+  value=value.toLowerCase();
+  try{localStorage.setItem(key,JSON.stringify([value,...recent().filter(c=>c!==value)].slice(0,12)))}catch{}
+ }
+ function node(tag,cls,text){
+  const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;
+ }
+ function action(label,cls,run){
+  const b=node('button',cls);b.type='button';b.title=label;b.setAttribute('aria-label',label);b.onclick=run;return b;
+ }
+ function chip(label,colour,select){
+  const b=action(label+' · '+colour.toUpperCase(),'xp-chip',()=>select(colour));
+  b.style.setProperty('--chip',colour);b.dataset.colour=colour;return b;
+ }
+ const pipette='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 8 7 7M10.5 9.5l-7 7L3 21l4.5-.5 7-7m-3-3L17 4a2.5 2.5 0 1 1 3.5 3.5L14 13"/></svg>';
+ function paletteRow(value,select,scope){
+  const row=node('div','xp-row'),reset=action('Use theme colour','xp-auto',()=>select(null));
+  reset.textContent='Auto';row.append(reset);
+  let basics=row;
+  const root=document.documentElement;
+  if((scope==='text'||scope==='logo')&&root.hasAttribute('data-eclipse-color')){
+   // Read the active theme once when opening Edit Text or Edit Logo. Saving a preset
+   // keeps the same explicit hex value as a custom colour.
+   const style=getComputedStyle(root);
+   const names={accent:'Accent',light:'Lavender',text:'Text',ink:'Body text',muted:'Secondary text',
+    line:'Border',raised:'Raised surface',card:'Card',side:'Sidebar',bg:'Background'};
+   for(const [key,name] of Object.entries(names)){
+    const colour=style.getPropertyValue('--ec-'+key).trim().toLowerCase();
+    if(valid(colour))row.append(chip('Eclipse '+name,colour,select));
+   }
+   basics=node('div','xp-basics');row.append(basics);
+  }
+  for(const [name,colour] of palette)basics.append(chip(name,colour,select));
+  const custom=action('Custom colour','xp-custom',()=>open(custom,value()||'#ffffff',select));
+  basics.append(custom);
+  function refresh(){
+   const current=value()?.toLowerCase();
+   reset.setAttribute('aria-pressed',String(!current));
+   let matched=false;
+   for(const b of row.querySelectorAll('[data-colour]')){
+    const active=b.dataset.colour===current;matched||=active;b.setAttribute('aria-pressed',String(active));
+   }
+   const own=!!current&&!matched;
+   custom.setAttribute('aria-pressed',String(own));
+   custom.style.setProperty('--chip',own?current:'transparent');
+   custom.style.color=own&&rgb(current).reduce((a,c,i)=>a+c*[.21,.72,.07][i],0)>156?'#151515':'#eee';
+   custom.title=own?current.toUpperCase():'Custom colour';
+  }
+  refresh();return {row,refresh};
+ }
+
+ // Sample only the current WebView once. The sample and the visible image
+ // always use exactly the same frame, even when clocks or banners animate.
+ function sample(done,failed){
+  const root=document.documentElement,bridge=window.chrome?.webview;
+  if(document.getElementById('xp-sampler'))return;
+  if(!bridge){failed();return}
+  const id=crypto.randomUUID(),overlay=node('dialog'),canvas=node('canvas'),lens=node('div','xp-lens');
+  overlay.id='xp-sampler';overlay.dataset.editorUi='true';
+  overlay.setAttribute('aria-label','Pick a colour in XIAN. Escape to cancel.');
+  const square=node('i'),label=node('span'),zoom=node('canvas');
+  zoom.width=zoom.height=11;lens.append(zoom,square,label);lens.hidden=true;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true}),magnify=zoom.getContext('2d');
+  overlay.append(canvas,lens);document.body.append(overlay);
+  let live=true,ready=false,timeout,last;
+  function finish(value,error=false){
+   if(!live)return;live=false;clearTimeout(timeout);
+   bridge.removeEventListener('message',receive);window.removeEventListener('resize',cancel);
+   document.removeEventListener('visibilitychange',visibility);
+   root.classList.remove('xp-sampling');
+   if(overlay.open)overlay.close();
+   overlay.remove();
+   canvas.width=canvas.height=0;
+   if(error)failed();else if(value)done(value);
+  }
+  const cancel=()=>finish();
+  function visibility(){if(document.hidden)cancel()}
+  function pixel(e){
+   const r=canvas.getBoundingClientRect();
+   const x=clamp(Math.floor((e.clientX-r.left)*canvas.width/r.width),canvas.width-1);
+   const y=clamp(Math.floor((e.clientY-r.top)*canvas.height/r.height),canvas.height-1);
+   const value=hex([...ctx.getImageData(x,y,1,1).data].slice(0,3));
+   magnify.clearRect(0,0,11,11);magnify.drawImage(canvas,5-x,5-y);
+   square.style.backgroundColor=value;label.textContent=value.toUpperCase();lens.hidden=false;
+   lens.style.left=Math.max(0,e.clientX+(e.clientX+132>innerWidth?-125:19))+'px';
+   lens.style.top=Math.max(0,e.clientY+(e.clientY+151>innerHeight?-148:18))+'px';
+   return value;
+  }
+  async function receive(event){
+   const msg=event.data;
+   if(msg?.type!=='colour-frame'||msg.id!==id)return;
+   if(!msg.png)return finish(null,true);
+   try{
+    const img=new Image();img.src='data:image/png;base64,'+msg.png;await img.decode();
+    if(!live)return;
+    canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+    ctx.drawImage(img,0,0);ready=true;clearTimeout(timeout);
+    overlay.dataset.ready='true';
+    if(last)pixel(last);
+   }catch{finish(null,true)}
+  }
+  overlay.onpointermove=e=>{last=e;if(ready)pixel(e)};
+  overlay.onclick=e=>{e.stopPropagation();if(ready)finish(pixel(e))};
+  overlay.onpointerdown=e=>e.stopPropagation();
+  overlay.oncontextmenu=e=>{e.preventDefault();cancel()};
+  overlay.oncancel=e=>{e.preventDefault();cancel()};
+  overlay.onclose=cancel;
+  overlay.onkeydown=e=>{
+   e.stopPropagation();
+   if(e.key==='Escape'){e.preventDefault();cancel()}
+  };
+  overlay.onwheel=e=>e.preventDefault();
+  bridge.addEventListener('message',receive);window.addEventListener('resize',cancel);
+  document.addEventListener('visibilitychange',visibility);
+  root.classList.add('xp-sampling');
+  try{overlay.showModal()}catch{return finish(null,true)}
+  timeout=setTimeout(()=>finish(null,true),5500);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(!live)return;
+   try{bridge.postMessage({action:'colour-frame',id})}catch{finish(null,true)}
+  }));
+ }
+
+ function open(anchor,initial,commit){
+  if(document.getElementById('xp-picker'))return;
+  const dlg=node('dialog'),header=node('header'),body=node('div','xp-body'),footer=node('footer');
+  dlg.id='xp-picker';dlg.dataset.editorUi='true';dlg.setAttribute('aria-label','Choose colour');
+  const cancel=()=>dlg.close();
+  header.append(node('strong','','Choose colour'));
+  const close=action('Close','xp-close',cancel);close.textContent='×';header.append(close);
+  const plane=node('div','xp-plane'),point=node('i'),hue=node('input','xp-hue');
+  plane.append(point);hue.type='range';hue.min=0;hue.max=359;hue.setAttribute('aria-label','Hue');
+  const values=node('div','xp-values'),swatch=node('span','xp-preview'),code=node('input');
+  code.type='text';code.maxLength=7;code.spellcheck=false;code.setAttribute('aria-label','Hex colour');
+  const status=node('div','xp-error');status.setAttribute('role','status');
+  const pick=action('Pick a colour in XIAN','xp-pick',()=>{
+   status.textContent='';
+   sample(accept,()=>{status.textContent='Could not read the app. Try the eyedropper again.'});
+  });
+  pick.innerHTML=pipette;values.append(pick,swatch,code);
+  const channels=['Red','Green','Blue'].map(label=>{
+   const wrap=node('label','',label[0]),input=node('input');
+   input.type='number';input.min=0;input.max=255;input.setAttribute('aria-label',label);
+   wrap.append(input);values.append(wrap);return input;
+  });
+  const history=node('div','xp-history');
+  history.setAttribute('role','group');history.setAttribute('aria-label','Recent colours');
+  const list=recent();
+  for(const value of list)history.append(chip('Use recent colour',value,value=>set(value)));
+  if(!list.length)history.append(node('small','','Colours you pick will appear here.'));
+  const apply=action('Use colour','xp-apply',()=>accept(value));apply.textContent='Use colour';
+  const back=action('Cancel','xp-cancel',cancel);back.textContent='Cancel';
+  footer.append(back,apply);body.append(plane,hue,values,node('strong','','Recent colours'),history,status);
+  dlg.append(header,body,footer);document.body.append(dlg);
+  let value,h=0,s=0,v=0;
+  function accept(colour){
+   remember(colour);dlg.close();commit(colour);
+  }
+  function paint(skip){
+   plane.style.backgroundColor='hsl('+h+' 100% 50%)';
+   point.style.left=s*100+'%';point.style.top=(1-v)*100+'%';
+   swatch.style.backgroundColor=value;hue.value=Math.round(h)%360;
+   if(skip!==code)code.value=value.toUpperCase();
+   rgb(value).forEach((n,i)=>{if(channels[i]!==skip)channels[i].value=n});
+   for(const b of history.children)if(b.dataset.colour)b.setAttribute('aria-pressed',String(value===b.dataset.colour));
+   apply.disabled=false;status.textContent='';
+  }
+  function set(colour,skip){
+   value=colour.toLowerCase();
+   const [r,g,b]=rgb(value).map(c=>c/255),max=Math.max(r,g,b),delta=max-Math.min(r,g,b);
+   if(delta)h=((max===r?(g-b)/delta:max===g?2+(b-r)/delta:4+(r-g)/delta)*60+360)%360;
+   s=max?delta/max:0;v=max;paint(skip);
+  }
+  function fromHSV(){
+   value=hex([5,3,1].map(n=>{const k=(n+h/60)%6;return 255*v*(1-s*Math.max(0,Math.min(k,4-k,1)))}));
+   paint();
+  }
+  hue.oninput=()=>{h=hue.valueAsNumber;fromHSV()};
+  function adjust(e){
+   const r=plane.getBoundingClientRect();s=clamp((e.clientX-r.left)/r.width);v=1-clamp((e.clientY-r.top)/r.height);fromHSV();
+  }
+  plane.onpointerdown=e=>{if(e.button)return;plane.setPointerCapture(e.pointerId);adjust(e)};
+  plane.onpointermove=e=>{if(plane.hasPointerCapture(e.pointerId))adjust(e)};
+  code.oninput=()=>{const c='#'+code.value.replace(/^#/,'');if(valid(c))set(c,code);else apply.disabled=true};
+  for(const channel of channels)channel.oninput=()=>{
+   if(channels.some(n=>!n.value||!n.checkValidity()))apply.disabled=true;
+   else set(hex(channels.map(n=>n.valueAsNumber)),channel);
+  };
+  dlg.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();apply.click()}};
+  let outside=false;
+  dlg.onpointerdown=e=>{outside=e.target===dlg;e.stopPropagation()};
+  dlg.onclick=e=>{e.stopPropagation();if(outside&&e.target===dlg)cancel()};
+  dlg.onclose=()=>dlg.remove();
+  set(valid(initial)?initial:'#ffffff');dlg.showModal();
+  const r=anchor.getBoundingClientRect(),width=dlg.offsetWidth,height=dlg.offsetHeight;
+  const x=r.left+width+18<=innerWidth?r.left:r.right-width;
+  const y=r.bottom+height+14<=innerHeight?r.bottom+6:r.top-height-6;
+  dlg.style.left=clamp(x-8,innerWidth-width-16)+8+'px';dlg.style.top=clamp(y-8,innerHeight-height-16)+8+'px';
+ }
+
+ // Event delegation also covers new colour fields inserted after startup.
+ document.addEventListener('click',e=>{
+  const input=e.target.closest?.('input[type=color]');
+  if(!input||input.disabled||e.defaultPrevented)return;
+  e.preventDefault();e.stopPropagation();
+  open(input,input.value,colour=>{
+   if(!input.isConnected)return;
+   input.value=colour;
+   for(const event of ['input','change'])input.dispatchEvent(new Event(event,{bubbles:true}));
+  });
+ },true);
+ return {paletteRow,remember};
+})();
+
+// Explicit extensions keep the files selectable even when Windows has no
+// registered MIME type for AVIF or WebP. The renderer still has to decode them.
+window.XianUploads=(()=>{
+ const extensions={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',avif:'image/avif'};
+ function accept(gif=false){
+  return [...Object.keys(extensions).map(ext=>'.'+ext),...new Set(Object.values(extensions)),...(gif?['.gif','image/gif']:[])].join(',');
+ }
+ function file(input,gif=false){
+  if(!input)return null;
+  const ext=input.name?.split('.').pop().toLowerCase();
+  const type=Object.hasOwn(extensions,ext)?extensions[ext]:gif&&ext==='gif'?'image/gif':input.type;
+  if(!Object.values(extensions).includes(type)&&!(gif&&type==='image/gif'))return null;
+  return input.type===type?input:new File([input],input.name,{type,lastModified:input.lastModified});
+ }
+ async function forNotes(input){
+  if(!input||input.size>32*1024*1024)throw Error('Unsupported picture');
+  const bitmap=await createImageBitmap(input);
+  try{
+   // Use the existing note backup and phone sync format.
+   if(input.type!=='image/avif')return input;
+   const canvas=document.createElement('canvas');
+   canvas.width=bitmap.width;canvas.height=bitmap.height;
+   canvas.getContext('2d').drawImage(bitmap,0,0);
+   return await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.96));
+  }finally{bitmap.close()}
+ }
+ return {accept,file,forNotes};
 })();
 
 // Keep screenshots out of the dashboard's frequently saved localStorage record.
@@ -5271,6 +5676,9 @@ window.XianContent=(()=>{
  const calcIds={bow:'xian_bow_v1',stock:'xian_storage_v1',excluded:'xian_exclusions_v1',automatic:'xian_farm_auto_v1'};
  const calcKeys=[...Object.values(calcIds),calcIds.excluded+'_phone',calcIds.automatic+'_phone'];
  const calcRecord=id=>calcKeys.includes(id);
+ // Packed copies of the Abyss log, the Legion, saved fights and the bag. phone-mirror.js makes and reads them, only Windows writes them.
+ const mirrorIds={abyss:'xian_abyss_v1',legion:'xian_legion_v1',combat:'xian_combat_v1',bag:'xian_bag_v1'};
+ const mirrorRecord=id=>Object.values(mirrorIds).includes(id);
  function preference(id){
   const phone=id+'_phone';
   return read((records.get(phone)?.updatedAt||0)>(records.get(id)?.updatedAt||0)?phone:id);
@@ -5485,6 +5893,7 @@ window.XianContent=(()=>{
    if(item.id===gameId)return gameReading(value);
    if(insightId(item.id))return insightValue(item.id,value);
    if(calcRecord(item.id))return calcValue(item.id,value);
+   if(mirrorRecord(item.id))return value?.v===1&&new Blob([item.data.body]).size<=60000?value:null;
    if(item.id===profileId&&Array.isArray(value?.order))return rosterSnapshot(value);
    if(item.id===ticketsId&&value&&typeof value==='object'&&!Array.isArray(value))return ticketPhotos(value);
    if(item.id===libraryId&&Array.isArray(value))return [...new Set(value.filter(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)))].slice(0,120);
@@ -5505,7 +5914,7 @@ window.XianContent=(()=>{
  }
  function make(id,value,updatedAt){
   const html=id===libraryId?value.map(image=>'<img data-note-image="'+image+'">').join(''):(id===guideId||id===ticketsId)?Object.values(value).filter(v=>v.image).map(v=>'<img data-note-image="'+v.image+'">').join(''):'';
-  return {id,updatedAt,data:{title:newsReceipt(id)?'News read status':changeReceipt(id)?'Changelog read status':surveyId(id)?'Equipment samples':id===gameId?'Character readings':insightId(id)?'Genus Insight':calcRecord(id)?'Calculator':id===ticketsId?'Home card pictures':id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
+  return {id,updatedAt,data:{title:newsReceipt(id)?'News read status':changeReceipt(id)?'Changelog read status':surveyId(id)?'Equipment samples':id===gameId?'Character readings':insightId(id)?'Genus Insight':mirrorRecord(id)?'PC readings':calcRecord(id)?'Calculator':id===ticketsId?'Home card pictures':id===libraryId?'Photo library':id===profileId?'Character sync':id===guideId?'Guide changes':'Note order',createdAt:new Date(updatedAt).toISOString(),body:JSON.stringify(value),html}};
  }
  function receive(items,removed,repair=false){
   const next=new Map(records);
@@ -5526,7 +5935,7 @@ window.XianContent=(()=>{
      else if(old.insight?.crystals&&old.insight.at===value.insight?.at&&!value.insight.crystals)value.insight.crystals=old.insight.crystals;
     }
    }
-   if((surveyId(row.id)||receiptId(row.id)||(row.id===gameId&&!repair)||insightId(row.id)||calcRecord(row.id))&&saved?.updatedAt>=row.updatedAt)continue;
+   if((surveyId(row.id)||receiptId(row.id)||(row.id===gameId&&!repair)||insightId(row.id)||calcRecord(row.id)||mirrorRecord(row.id))&&saved?.updatedAt>=row.updatedAt)continue;
    if(row.id===ticketsId&&next.get(ticketsId)?.updatedAt>=row.updatedAt)continue;
    if(row.id===profileId&&next.has(profileId)){
     if(next.get(profileId).updatedAt>row.updatedAt)continue;
@@ -5539,6 +5948,7 @@ window.XianContent=(()=>{
   const oldTickets=records.get(ticketsId),ticketsChanged=oldTickets!==next.get(ticketsId);
   const changed=records.get(guideId)!==next.get(guideId);
   const calcChanged=calcKeys.some(id=>records.get(id)!==next.get(id));
+  const mirrored=Object.keys(mirrorIds).filter(name=>records.get(mirrorIds[name])!==next.get(mirrorIds[name]));
   const newsChanged=items.some(row=>newsReceipt(row.id)&&records.get(row.id)!==next.get(row.id));
   const readsChanged=items.some(row=>changeReceipt(row.id)&&records.get(row.id)!==next.get(row.id));
   const changedRangers=items.some(row=>surveyId(row.id)&&records.get(row.id)!==next.get(row.id))||removed.some(surveyId);
@@ -5551,6 +5961,7 @@ window.XianContent=(()=>{
   if(changedReading)window.dispatchEvent(new Event('xian-game-readings'));
   if(genusChanged)window.dispatchEvent(new Event('xian-insight'));
   if(calcChanged)window.dispatchEvent(new Event('xian-calculator'));
+  if(mirrored.length)window.dispatchEvent(new CustomEvent('xian-mirror',{detail:mirrored}));
   if(profile)window.dispatchEvent(new Event('xian-private-roster'));
   if(ticketsChanged){
    window.dispatchEvent(new Event('xian-ticket-photos'));
@@ -5581,6 +5992,7 @@ window.XianContent=(()=>{
   receiptId,seenChanges,markChanges,newsStatus,markNews,
   isTrackedWeekly,preferWeekly,
   calculator,publishStorage,changeCalculator,bow:()=>read(calcIds.bow),
+  mirror:name=>read(mirrorIds[name]),publishMirror(){},
   rangerSample,gameReadings:()=>read(gameId),
   insight:k=>read('xian_genus_'+k),
   saveInsight(k,v){
@@ -5635,7 +6047,7 @@ window.XianContent=(()=>{
    if(signature(next)!==signature(old))write(profileId,next);
   },
   accept(items,removed){
-   const meta=id=>surveyId(id)||receiptId(id)||id===gameId||insightId(id)||calcRecord(id)||id===orderId||id===guideId||id===profileId||id===libraryId||id===ticketsId;
+   const meta=id=>surveyId(id)||receiptId(id)||id===gameId||insightId(id)||calcRecord(id)||mirrorRecord(id)||id===orderId||id===guideId||id===profileId||id===libraryId||id===ticketsId;
    const incoming=items.filter(r=>meta(r.id)),deleted=removed.filter(meta);
    if(incoming.length||deleted.length)receive(incoming,deleted);
    return items.filter(r=>!meta(r.id));
@@ -5654,6 +6066,127 @@ window.XianContent=(()=>{
   }
  };
 })();
+
+/* Abyss, Legion, fights and bag on the paired phone. Windows packs what its own pages already receive and hands it
+   to the private link (private-content.js); the phone unpacks it and feeds the same pages. Names of other players
+   travel only this way and only while a phone is paired. Nothing here goes to the public snapshot. */
+;(root=>{
+ 'use strict';
+ const LIMIT=58000,DAY=86400000,kinds=['kill','death','assist','monster'],places=[20,22,23];
+ const list=v=>Array.isArray(v)?v:[],whole=n=>Number.isSafeInteger(n)?n:0,text=(v,max)=>typeof v==='string'?v.slice(0,max):'';
+ const size=v=>new TextEncoder().encode(JSON.stringify(v)).length;
+ // Keep the newest rows that fit. fit(n) packs with at most n rows of the longest list.
+ function trim(n,fit){
+  let packed=fit(n);
+  while(n>0&&size(packed)>LIMIT){n=Math.floor(n*.85);packed=fit(n)}
+  return size(packed)<=LIMIT?packed:null;
+ }
+ // Every name, server and class is stored once.
+ function dictionary(){
+  const rows=[],index=new Map();
+  return {rows,add(row){const key=JSON.stringify(row);if(!index.has(key)){index.set(key,rows.length);rows.push(row)}return index.get(key)}};
+ }
+ const pack={
+  abyss({log,live},now){
+   const from=now-15*DAY,events=[...list(log?.events)].filter(e=>e?.at>0&&kinds.includes(e.kind)).sort((a,b)=>a.at-b.at);
+   if(!log)return null;
+   return trim(events.length,n=>{
+    const names=dictionary();let last=0;
+    const rows=(n?events.slice(-n):[]).map(e=>{const step=e.at-last;last=e.at;return [step,kinds.indexOf(e.kind),names.add([text(e.name,48),whole(e.server),text(e.job,24)]),places.includes(e.world)?e.world:0]});
+    return {v:1,names:names.rows,events:rows,
+     readings:list(log.readings).slice(-200).map(r=>[r.at,r.last,r.rank,r.grade,r.points,r.kills,r.deaths,r.assists].map(whole)),
+     sessions:list(log.sessions).slice(-24).map(s=>[text(s.zone,16),whole(s.start),whole(s.end),whole(s.points),s.rank==null?null:whole(s.rank)]),
+     gains:list(log.gains).filter(g=>g?.at>=from).slice(-600).map(g=>[whole(g.at),whole(g.points),whole(g.rank),whole(g.away),g.from||0]),
+     live:live?{active:live.active||null,week:live.week||null,score:live.score||null,start:live.start||null,game:live.game===true}:null};
+   });
+  },
+  legion(data){
+   const all=list(data?.members);if(!all.length)return null;
+   const fit=note=>({v:1,at:whole(data.at),complete:data.complete!==false,unread:whole(data.unread),
+    members:all.slice(0,400).map(m=>[whole(m.id),whole(m.server),text(m.name,48),text(m.job,24),whole(m.level),whole(m.rank),whole(m.active),m.online?1:0,text(m.place,80),text(m.kind,16),
+     whole(m.itemLevel),whole(m.power),text(m.note,note),Number.isFinite(m.grown)?m.grown:null,whole(m.since)]),
+    changes:list(data.changes).slice(-40).map(c=>[whole(c.at),text(c.kind,8),text(c.name,48),text(c.job,24),whole(c.power)])});
+   return [300,80,0].map(fit).find(v=>size(v)<=LIMIT)||null;
+  },
+  combat(data){
+   const records=list(data?.records);if(!records.length)return null;
+   return trim(Math.min(records.length,250),n=>{
+    const names=dictionary();
+    return {v:1,records:records.slice(0,n).map(r=>[text(r.id,40),Date.parse(r.started)||0,text(r.target,80),r.dummy?1:0,whole(r.seconds),text(r.character,40),whole(r.serverId),text(r.endReason,40),text(r.buildName,40),text(r.kind,16),text(r.place,80),
+     list(r.members).slice(0,12).map(m=>[names.add([text(m.name,40),text(m.job,24)]),whole(m.damage),whole(m.hits),whole(m.crits),whole(m.multis),whole(m.healing),whole(m.taken),m.power==null?null:whole(m.power)])]),names:names.rows};
+   });
+  },
+  // Totals per item. No slots, serial numbers or character IDs.
+  bag(stock){
+   if(!Array.isArray(stock?.Bag))return null;
+   const totals=new Map();
+   for(const {Item,Amount,Blocked} of stock.Bag)if(whole(Item)>0&&whole(Amount)>0){const key=Item*2+(Blocked?1:0);totals.set(key,(totals.get(key)||0)+Amount)}
+   const value={v:1,at:whole(stock.BagAt),rows:[...totals].sort((a,b)=>a[0]-b[0]).map(([key,n])=>[Math.floor(key/2),n,key%2])};
+   return size(value)<=LIMIT?value:null;
+  }
+ };
+ const empty=v=>v||null;
+ const unpack={
+  abyss(v){
+   if(v?.v!==1)return null;
+   let at=0;
+   const events=list(v.events).map(([step,kind,i,world])=>{at+=step;const [name,server,job]=v.names[i];return {at,kind:kinds[kind],name,server,job:empty(job),world}});
+   return {log:{type:'pvp-log',events,worlds:{},readings:list(v.readings).map(([at,last,rank,grade,points,kills,deaths,assists])=>({at,last,rank,grade,points,kills,deaths,assists})),
+     sessions:list(v.sessions).map(([zone,start,end,points,rank],i)=>({id:'s'+i,zone,start,end,points,rank})),
+     gains:list(v.gains).map(([at,points,rank,away,from])=>({at,points,rank,away,from:empty(from)}))},
+    live:{type:'pvp-live',detached:false,gains:[],...(v.live||{active:null,week:null})}};
+  },
+  legion(v){
+   if(v?.v!==1)return null;
+   return {type:'legion',at:v.at,complete:v.complete,unread:v.unread,game:false,
+    members:list(v.members).map(([id,server,name,job,level,rank,active,online,place,kind,itemLevel,power,note,grown,since])=>({id,server,name,job:empty(job),level,rank,active,online:!!online,place:empty(place),kind:empty(kind),itemLevel,power,note:empty(note),grown,since})),
+    changes:list(v.changes).map(([at,kind,name,job,power])=>({at,kind,name,job:empty(job),power}))};
+  },
+  combat(v){
+   if(v?.v!==1)return null;
+   return {type:'combat-history',records:list(v.records).map(([id,started,target,dummy,seconds,character,serverId,endReason,buildName,kind,place,members])=>({id,started:new Date(started).toISOString(),target,dummy:!!dummy,seconds,
+    character:empty(character),serverId:empty(serverId),endReason:empty(endReason),buildName:empty(buildName),kind:empty(kind),place:empty(place),
+    members:list(members).map(([i,damage,hits,crits,multis,healing,taken,power])=>({name:v.names[i][0],job:v.names[i][1],damage,hits,crits,multis,healing,taken,power}))}))};
+  },
+  bag:v=>v?.v===1?{BagAt:v.at,Bag:list(v.rows).map(([Item,Amount,blocked])=>({Container:1,Item,Amount,Blocked:!!blocked}))}:null
+ };
+ if(typeof module==='object'&&module.exports){module.exports={pack,unpack,size,LIMIT};return}
+ const bridge=root.chrome?.webview,content=root.XianContent;
+ if(!content?.publishMirror)return;
+ const read=name=>{try{return unpack[name](content.mirror(name))}catch{return null}};
+ root.XianPhoneMirror={read};
+ if(!bridge)return;
+
+ // ---- Windows. At most one new copy a minute per page, and none without a paired phone.
+ const paired=()=>{try{return JSON.parse(localStorage.getItem('xian.private.devices.v1')||'[]').length>0}catch{return false}};
+ const latest={},sent={},timers={};
+ function publish(name){
+  timers[name]=0;if(!paired())return;
+  try{const value=pack[name](latest[name],Date.now());if(value){content.publishMirror(name,value);sent[name]=Date.now()}}catch{/* the next reading tries again */}
+ }
+ function changed(name,value,wait=60000){
+  latest[name]=value;
+  timers[name]||=setTimeout(publish,Math.max(1500,(sent[name]||0)+wait-Date.now()),name);
+ }
+ const ask=()=>{if(paired())bridge.postMessage({action:'combat-history'})};
+ let asked=0;
+ bridge.addEventListener('message',({data})=>{
+  const type=data?.type;
+  if(type==='pvp-log'&&Array.isArray(data.events))changed('abyss',{...latest.abyss,log:data});
+  else if(type==='pvp-live'){
+   // The live message carries the newest points. The full log follows only when a fight or session changed.
+   const log=latest.abyss?.log,recent=list(data.gains);
+   if(log&&recent.length)log.gains=[...list(log.gains).filter(g=>g.at<recent[0].at),...recent];
+   changed('abyss',{log,live:data});
+  }
+  else if(type==='legion')changed('legion',data);
+  else if(type==='combat-history')changed('combat',data);
+  else if(type==='combat-history-changed'){clearTimeout(asked);asked=setTimeout(ask,5000)}
+  else if((type==='checklist'||type==='hidden-cubes')&&data.main&&Array.isArray(data.storage?.Bag))changed('bag',data.storage);
+ });
+ // The Abyss and fight pages only ask for their data while they are open.
+ setTimeout(()=>{if(!paired())return;ask();bridge.postMessage({action:'pvp',command:'read'})},15000);
+})(typeof window==='undefined'?globalThis:window);
 
 // Shares the dashboard state so existing notes, drafts and backups remain usable.
 (()=>{
@@ -5723,10 +6256,10 @@ window.XianContent=(()=>{
   // Older phones stored unknown PC records as ordinary notes. Only migrate
   // unedited, machine-generated envelopes. Keep personal notes and conflict copies.
   const isReceipt=id=>window.XianContent?.receiptId?.(id);
-  const isPcReading=id=>id==='xian_roster_v1'||id==='xian_readings_v1'||id==='xian_bow_v1';
+  const isPcReading=id=>id==='xian_roster_v1'||id==='xian_readings_v1'||id==='xian_bow_v1'||/^xian_(?:abyss|legion|combat|bag)_v1$/.test(id);
   function isLegacyReading(note){
     if(!isPcReading(note?.id))return false;
-    if(note.id==='xian_bow_v1')return note.title==='Calculator'&&!note.html&&
+    if(!['xian_roster_v1','xian_readings_v1'].includes(note.id))return note.title===(note.id==='xian_bow_v1'?'Calculator':'PC readings')&&!note.html&&
        typeof note.body==='string'&&note.createdAt===note.updatedAt&&Number.isSafeInteger(Date.parse(note.updatedAt));
     const roster=note?.id==='xian_roster_v1';
     if(note.title!==(roster?'Character sync':'Character readings')||note.html||
@@ -7186,15 +7719,37 @@ window.XianFarmCatalog = (() => {
  };
 })();
 
-// Calculator only. Join local stock to a server-wide price sheet, never send inventory to the market.
+// Calculator and Inventory page. Join local stock to a server-wide price sheet, never send inventory to the market.
 (()=>{
  'use strict';
  const addedNames={503700115:'Grilled Turkey (Bound)',503700116:'Wrath Materials Selection Chest (Bound)',503700117:'Light in Shadow Weapon Skin (Bound)',503700118:'Winterdusk Frostbloom Weapon Skin (Bound)',503700119:'Odyle Energy (Bound)',503700120:'Small Odyle Energy (Bound)'};
- const sources={character:[15],server:[2],both:[15,2]};
+ const sources={character:[15],server:[2],both:[15,2],bag:[1],all:[1,15,2]};
  const positive=n=>Number.isSafeInteger(n)&&n>0;
+ // Use an explicit item grade first. A bound variant may share the same art,
+ // but never infer a grade from the artwork, which can span several qualities.
+ function rarity(entry,grade,name){
+  const g=entry?.grade??grade;
+  if(/^(Epic|Heroic|5)$/i.test(g)||/\(Heroic\)(?:\s*\(Bound\))?$/i.test(entry?.name||name))return 5;
+  return grade;
+ }
+ const artKey=name=>name?.replace(/\s*\(Bound\)$/i,'').trim().toLowerCase();
+ function heroicArt(names,icons,grades){
+  const byName=new Map();
+  for(const [id,item] of Object.entries(names)){
+   if(rarity(item,grades[id])!==5)continue;
+   const src=item.image||(icons[id]&&'assets/storage/'+icons[id]);
+   if(!src)continue;
+   const key=artKey(item.name);
+   if(key)byName.set(key,byName.has(key)&&byName.get(key)!==src?null:src);
+  }
+  return name=>byName.get(artKey(name))||(/^Title: /i.test(name)&&icons[532520001]?'assets/storage/'+icons[532520001]:null);
+ }
+ const stacks=(rows,places)=>Array.isArray(rows)&&rows.length<=8192&&
+  rows.every(x=>x&&places.includes(x.Container)&&positive(x.Item)&&positive(x.Amount)&&typeof x.Blocked==='boolean');
+ // The bag is optional: the phone and readings saved by older versions only have storage.
  function valid(reading){
-  return positive(reading?.At)&&Array.isArray(reading.Rows)&&reading.Rows.length<=8192&&
-   reading.Rows.every(x=>x&&[15,2].includes(x.Container)&&positive(x.Item)&&positive(x.Amount)&&typeof x.Blocked==='boolean');
+  return positive(reading?.At)&&stacks(reading.Rows,[15,2])&&(reading.Bag==null||stacks(reading.Bag,[1]))&&
+   (reading.BagAt==null||Number.isSafeInteger(reading.BagAt));
  }
  function quotes(feed,now){
   if(!Array.isArray(feed?.items)||!positive(feed.total)||feed.total!==feed.items.length)throw Error('Incomplete price sheet');
@@ -7203,35 +7758,42 @@ window.XianFarmCatalog = (() => {
    if(!positive(item?.item_key)||!item.name||typeof item.name!=='string')continue;
    const at=Date.parse(item.captured_at);
    const live=item.listed===true&&positive(item.price)&&positive(item.listings)&&at<=now+300000&&at>=now-86400000;
-   prices.set(item.item_key,{name:item.name,price:live?item.price:null,at});
+   prices.set(item.item_key,{name:item.name,price:live?item.price:null,at,change:Number.isFinite(item.change_pct)?item.change_pct:null,
+    section:item.section??null,listings:item.listings??null});
   }
   return prices;
  }
  function value(reading,source,prices,names,fee,excluded=new Set()){
   if(!valid(reading)||!Object.hasOwn(sources,source))return null;
-  const matched=new Map(),rest=[];
+  const matched=new Map(),left=new Map();
+  const put=(entry,row)=>{entry.qty+=row.Amount;entry.where[row.Container]=(entry.where[row.Container]||0)+row.Amount};
   let cash=0;
-  for(const row of reading.Rows){
+  for(const row of [...reading.Rows,...reading.Bag||[]]){
    if(!sources[source].includes(row.Container))continue;
    if(row.Item===930100031){cash+=row.Amount;continue}
    const q=prices.get(row.Item),label=names[row.Item]?.name||addedNames[row.Item]||q?.name;
    const name=label||'Item #'+row.Item;
    const blocked=row.Blocked||/\(bound\)/i.test(name)||/\(bound\)/i.test(q?.name||'');
    const reason=blocked?'Restricted':!q?'Unverified':!q.price?'No current listing':'';
-   if(reason){rest.push({id:row.Item,name,qty:row.Amount,reason});continue}
-   const qty=(matched.get(row.Item)?.qty||0)+row.Amount;
-   const total=qty*q.price;
-   if(!Number.isSafeInteger(total))return null;
-   matched.set(row.Item,{id:row.Item,name:q.name,qty,price:q.price,total,at:q.at,excluded:excluded.has(row.Item)});
+   if(reason){
+    const key=row.Item+reason;
+    if(!left.has(key))left.set(key,{id:row.Item,name,qty:0,reason,where:{}});
+    put(left.get(key),row);continue;
+   }
+   if(!matched.has(row.Item))matched.set(row.Item,{id:row.Item,name:q.name,qty:0,price:q.price,total:0,at:q.at,excluded:excluded.has(row.Item),
+    where:{},change:q.change??null,section:q.section??null,listings:q.listings??null});
+   const entry=matched.get(row.Item);put(entry,row);
+   entry.total=entry.qty*q.price;
+   if(!Number.isSafeInteger(entry.total))return null;
   }
-  const rows=[...matched.values()],included=rows.filter(r=>!r.excluded),gross=included.reduce((sum,r)=>sum+r.total,0);
+  const rows=[...matched.values()],rest=[...left.values()],included=rows.filter(r=>!r.excluded),gross=included.reduce((sum,r)=>sum+r.total,0);
   if(!Number.isSafeInteger(gross))return null;
   return {rows,rest,cash,gross,count:included.length,net:Math.floor(gross*(100-fee)/100)};
  }
  function sorted(rows,sort,dir){
   return [...rows].sort((a,b)=>dir*(sort==='name'?a.name.localeCompare(b.name):a[sort]-b[sort])||a.name.localeCompare(b.name));
  }
- if(typeof module==='object'&&module.exports){module.exports={valid,quotes,value,sorted};return}
+ if(typeof module==='object'&&module.exports){module.exports={valid,quotes,value,sorted,rarity,heroicArt};return}
  const bridge=window.chrome?.webview,progress=document.getElementById('progress');
  const phone=!!window.XianFarmBridge,content=window.XianContent;
  if(!progress||(!bridge&&!phone))return;
@@ -7241,6 +7803,8 @@ window.XianFarmCatalog = (() => {
  const exclusionKey=key+'.excluded',savedExclusions=load(exclusionKey);
  const excluded=new Set(Array.isArray(savedExclusions)?savedExclusions.filter(positive):[]);
  let selectionError=false,syncError=false,pcFee,canEdit=!phone;
+ // Other pages that show these prices. Each entry returns true while its page is open.
+ const watchers=new Set();
  const feeValue=()=>phone&&Number.isFinite(pcFee)?pcFee:Number.isFinite(state.marketFee)?Math.min(100,Math.max(0,state.marketFee)):10;
  function pushStock(){
   try{syncError=content?.publishStorage(stock,feeValue())===false}catch{syncError=true}
@@ -7248,7 +7812,7 @@ window.XianFarmCatalog = (() => {
  function receiveCalculator(){
   const linked=!phone||window.XianPrivate?.status().available;
   const shared=linked?content?.calculator():null;
-  if(phone){stock=shared?.stock||null;pcFee=shared?.fee;canEdit=!!shared?.excluded}
+  if(phone){stock=shared?.stock?{...shared.stock,...window.XianPhoneMirror?.read('bag')}:null;pcFee=shared?.fee;canEdit=!!shared?.excluded}
   if(shared?.excluded){
    excluded.clear();for(const id of shared.excluded)excluded.add(id);
    if(!phone)try{localStorage.setItem(exclusionKey,JSON.stringify([...excluded]))}catch{selectionError=true}
@@ -7277,34 +7841,38 @@ window.XianFarmCatalog = (() => {
  const eye=svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>');
  const eyeOff=svg('<path d="M3 3l18 18M9.8 5.2A10 10 0 0 1 12 5c6.5 0 10 7 10 7a19 19 0 0 1-3 4M6.1 6.1A19 19 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 4.7-1.2M10 10a3 3 0 0 0 4 4"/>');
  const chevrons=svg('<path d="m6 9 6-6 6 6"/><path d="m6 15 6 6 6-6"/>');
+ let sharedArt;
  function itemLabel(parent,row){
   const label=add(parent,'span','');label.className='sv-item';
   const picture=add(label,'i','');picture.className='sv-picture';picture.setAttribute('aria-hidden','true');
-  const grade=/\(Heroic\)(?:\s*\(Bound\))?$/i.test(row.name)?5:grades[row.id]??row.grade;
+  const grade=rarity(names[row.id],grades[row.id],row.name)??row.grade;
   if(grade)picture.dataset.rarity=grade;
-  const src=names[row.id]?.image;
   const extraIcon={610730025:'scale-610730025',503700137:'514310122',514310122:'514310122',602460008:'602460008'}[row.id];
-       if(extraIcon&&!extras[row.id]){const img=new Image(24,24);img.src='assets/merchant/items/'+extraIcon+'.webp';img.alt='';picture.append(img)}
-       else if(phone&&extras[row.id]){
+  const src=names[row.id]?.image||(extraIcon?'assets/merchant/items/'+extraIcon+'.webp':null);
+  const alternate=!phone&&grade===5&&!extras[row.id]&&(sharedArt??=heroicArt(names,extras,grades))(names[row.id]?.name||row.name);
+  const local=extras[row.id]?'assets/storage/'+extras[row.id]:alternate;
+  if(phone&&extras[row.id]){
    const tile=add(picture,'span','');
    tile.className='sv-tile';tile.style.backgroundPosition=extras[row.id];
-  }else if(!phone&&(src||extras[row.id])){
+  }else if(src||!phone&&local){
    const img=add(picture,'img','');img.alt='';img.loading='lazy';img.width=26;img.height=26;
-   img.onerror=()=>img.remove();
-   img.src=src||'assets/storage/'+extras[row.id];
+   img.onerror=()=>{if(src&&local&&local!==src&&img.getAttribute('src')===src)img.src=local;else img.remove()};
+   img.src=src||local;
   }else if(/\bchest\b/i.test(row.name)){
    picture.innerHTML=svg('<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 11h7m4 0h7M7 5v15M17 5v15"/><rect x="10" y="10" width="4" height="4" rx="1"/>');
   }
   add(label,'span',row.name).className='sv-label';
  }
- function toggle(row){
-  if(excluded.has(row.id))excluded.delete(row.id);else excluded.add(row.id);
+ function toggle(id){
+  if(excluded.has(id))excluded.delete(id);else excluded.add(id);
+  saveSelection();
+ }
+ function saveSelection(){
   try{
    if(!phone)localStorage.setItem(exclusionKey,JSON.stringify([...excluded]));
    selectionError=content?.changeCalculator('excluded',[...excluded])===false;
   }catch{selectionError=true}
   render();
-  find('[data-toggle-item="'+row.id+'"]')?.focus({preventScroll:true});
  }
  const columns=phone?{name:'Item',qty:'Qty',price:'Unit price',total:'Total'}:{name:'Item',qty:'Quantity',price:'Unit price',total:'Total Kinah'};
  let sort='total',dir=-1;
@@ -7315,14 +7883,42 @@ window.XianFarmCatalog = (() => {
   const button=add(th,'button',title);button.type='button';button.dataset.sort=id;button.insertAdjacentHTML('beforeend',chevrons);
   button.onclick=()=>{dir=id===sort?-dir:id==='name'?1:-1;sort=id;render()};
  }
- const paintBow=window.XianBowPlanner({progress,storage:wrap,itemLabel,refresh:update,get:()=>({sheet,busy,error,grades})});
-       let pendingRender=false;
-       function render(){
-        if(document.hidden||location.hash!=='#progress'){pendingRender=true;return}
-        pendingRender=false;paintBow();
-  const fee=feeValue();
-  let prices=null;
-  try{prices=quotes(sheet,Date.now())}catch{}
+ window.XianDungeonStock=()=>{const b=content?.bow();return {charges:b?.Charges,at:b?.at}};
+ const refreshBow=window.XianBowPlanner?.({progress,storage:wrap,itemLabel,refresh:update,
+  get:()=>({stock,sheet,busy,error,fresh,grades})});
+ // A full sheet has thousands of items. Reuse the lookup for a minute, then drop quotes that became too old.
+ let lookup={};
+ function currentPrices(){
+  const now=Date.now();
+  if(lookup.sheet===sheet&&now>=lookup.at&&now-lookup.at<60000)return lookup;
+  let prices=null,oldest=null;
+  try{prices=quotes(sheet,now)}catch{}
+  for(const q of prices?.values()||[])if(q.price&&(oldest===null||q.at<oldest))oldest=q.at;
+  return lookup={sheet,at:now,prices,oldest};
+ }
+ function snapshot(){
+  return {at:stock?Math.max(stock.At,stock.BagAt||0):null,hasBag:Array.isArray(stock?.Bag),fresh,busy,error,selectionError,storageError,
+   canEdit,phone,fee:feeValue(),pricesAt:currentPrices().oldest,excluded:excluded.size};
+ }
+ // One event per batch of changes, sent after the handler that caused it. Nothing new means no event.
+ let announced=[],announcing=false;
+ function announce(){
+  if(announcing)return;
+  announcing=true;
+  queueMicrotask(()=>{
+   announcing=false;
+   const next=[stock,sheet,names,extras,grades,JSON.stringify(snapshot()),[...excluded].sort().join()];
+   if(next.every((x,i)=>x===announced[i]))return;
+   announced=next;
+   window.dispatchEvent(new Event('xian-inventory'));
+  });
+ }
+ let pendingRender=false;
+ function render(){
+  announce();
+  if(document.hidden||location.hash!=='#progress'){pendingRender=true;return}
+  pendingRender=false;if(refreshBow)refreshBow();
+  const fee=feeValue(),{prices}=currentPrices();
   const calc=prices&&value(stock,source.value,prices,names,fee,excluded);
   const rows=calc?.rows||[],rest=calc?.rest||[],hasPrices=rows.length>0;
   const [gross,net,count]=wrap.querySelectorAll('.sv-metrics strong');
@@ -7354,7 +7950,7 @@ window.XianFarmCatalog = (() => {
    button.title=(row.excluded?'Include ':'Exclude ')+row.name+(row.excluded?' in totals':' from totals');
    button.setAttribute('aria-label',button.title);
    button.innerHTML=row.excluded?eyeOff:eye;
-   button.onclick=()=>toggle(row);
+   button.onclick=()=>{toggle(row.id);find('[data-toggle-item="'+row.id+'"]')?.focus({preventScroll:true})};
   }
   find('.sv-scroll').hidden=!hasPrices;
   find('.sv-empty').hidden=hasPrices;
@@ -7368,7 +7964,7 @@ window.XianFarmCatalog = (() => {
   }
  }
  const saved=localStorage.getItem(key+'.source');
- if(Object.hasOwn(sources,saved))source.value=saved;
+ if(['character','server','both'].includes(saved))source.value=saved;
  source.onchange=()=>{render();try{localStorage.setItem(key+'.source',source.value)}catch{}};
  if(phone){
   source.hidden=true;
@@ -7381,9 +7977,12 @@ window.XianFarmCatalog = (() => {
   draw();
  }
  let checked=0;
+ const showing=()=>!document.hidden&&(location.hash==='#progress'||[...watchers].some(open=>{try{return open()}catch{return false}}));
  async function update(force=false){
-       if(pendingRender&&!document.hidden&&location.hash==='#progress')render();
-  if(busy||!force&&(document.hidden||location.hash!=='#progress'||Date.now()-checked<300000))return;
+  if(pendingRender&&!document.hidden&&location.hash==='#progress')render();
+  const open=showing();
+  if(open)announce();
+  if(busy||!force&&(!open||Date.now()-checked<300000))return;
   busy=true;checked=Date.now();render();
   try{
    let data;
@@ -7399,7 +7998,10 @@ window.XianFarmCatalog = (() => {
     if(page.items.length!==1000)throw Error();
    }
    if(!quotes(data,Date.now()).size||new Set(data.items.map(i=>i.item_key)).size!==data.total)throw Error();
-   sheet={total:data.total,items:data.items.map(({item_key,name,listed,listings,price,captured_at,change_pct,change_basis_seconds,category})=>({item_key,name,listed,listings,price,captured_at,change_pct,change_basis_seconds,section:category?.section_id}))};
+   sheet={total:data.total,items:data.items.map(({item_key,name,listed,listings,price,captured_at,change_pct,change_basis_seconds,category,last_price,last_seen_at})=>({
+    item_key,name,listed,listings,price,captured_at,change_pct,change_basis_seconds,section:category?.section_id,
+    ...(!phone&&listed===false&&listings===0?{last_price,last_seen_at}:{})
+   }))};
    error=false;try{localStorage.setItem(priceKey,JSON.stringify(sheet))}catch{}
   }catch{error=true}finally{busy=false;render()}
  }
@@ -7416,23 +8018,46 @@ window.XianFarmCatalog = (() => {
   }
   return {prices,error,busy};
  };
+ // Windows only. publishStorage and publishBow copy named storage fields. Of the bag only the totals per item
+ // reach a paired phone (phone-mirror.js).
+ {
+  const itemId=n=>positive(n)&&n<=2147483647;
+  window.XianInventory={snapshot,itemLabel,excluded:()=>[...excluded],
+   value:source=>{const {prices}=currentPrices();return stock&&prices?value(stock,source,prices,names,feeValue(),excluded):null},
+   toggle:id=>{if(canEdit&&itemId(id))toggle(id)},
+   setExcluded(ids){if(!canEdit)return;
+    const next=new Set([...ids].filter(itemId));
+    if(next.size===excluded.size&&[...next].every(id=>excluded.has(id)))return;
+    excluded.clear();for(const id of next)excluded.add(id);
+    saveSelection();
+   },
+   refresh:force=>update(force===true),
+   watch(open){watchers.add(open);queueMicrotask(()=>update());return ()=>{watchers.delete(open)}}};
+ }
  refresh.onclick=()=>update(true);
  if(!phone&&content){
   if(!content.calculator().excluded)try{content.changeCalculator('excluded',[...excluded])}catch{selectionError=true}
   pushStock();
   document.getElementById('marketFee')?.addEventListener('change',()=>{pushStock();render()});
  }
- window.addEventListener('xian-calculator',receiveCalculator);
+ window.addEventListener('xian-calculator',receiveCalculator);window.addEventListener('xian-mirror',e=>{if(e.detail.includes('bag'))receiveCalculator()});
+ let saving=0;
+ const saveStock=()=>{try{localStorage.setItem(key,JSON.stringify(stock));storageError=false}catch{storageError=true}};
  if(!phone)bridge.addEventListener('message',({data})=>{
   if(!['checklist','hidden-cubes'].includes(data?.type))return;
   if(!data.main||!valid(data.storage)){if(fresh){fresh=false;render()}return}
-  if(stock&&data.storage.At<=stock.At)return;
-  stock=data.storage;fresh=true;pushStock();
-  try{localStorage.setItem(key,JSON.stringify(stock));storageError=false}catch{storageError=true}
-  render();
+  const next=data.storage,stored=!stock||next.At>stock.At;
+  if(!stored&&!(next.BagAt>(stock.BagAt||0)))return;
+  // A pickup changes the bag only. The Calculator, bow planner and phone have nothing to redo.
+  const redraw=stored||!fresh;
+  stock=next;fresh=true;if(stored)pushStock();
+  clearTimeout(saving);
+  // Pickups come in bursts. Write the storages at once and a changed bag when it settles.
+  if(stored)saveStock();else saving=setTimeout(saveStock,1500);
+  if(redraw)render();else announce();
  });
- fetch('storage-icons.json').then(r=>r.json()).then(data=>{extras=data.icons;grades=data.grades;if(phone)progress.style.setProperty('--sv-sheet',data.side*100+'%');render()}).catch(()=>{});
- fetch('storage-items.json').then(r=>r.json()).then(data=>{names=data.items||{};render()}).catch(()=>{});
+ fetch('storage-icons.json').then(r=>r.json()).then(data=>{extras=data.icons;grades=data.grades;sharedArt=null;document.documentElement.style.setProperty('--sv-sheet',data.side*100+'%');render()}).catch(()=>{});
+ fetch('storage-items.json').then(r=>r.json()).then(data=>{names=data.items||{};sharedArt=null;render()}).catch(()=>{});
  window.addEventListener('hashchange',()=>update());
  document.addEventListener('visibilitychange',()=>update());
  setInterval(()=>update(),30000);
@@ -7975,6 +8600,8 @@ window.XianChecklist = { mount() {
   const saved=history[id];
   return data.main&&validResource(id,live)&&(!saved||live.at>=saved.at)?live:saved;
  }
+ // The Dungeons tab plans with the same reading as the energy cards.
+ window.XianChecklist.bowInputs=()=>({energy:resource('energy',data.energy)});
  function ticket(id){
   const value=data.tickets?.[id];
   if(id===3)return resource(abyssKey,value?.unit==='seconds'?value:null);
@@ -8354,7 +8981,7 @@ window.addEventListener('pagehide',()=>save());
 /* V68 — warm bronze event toasts, deliberately separated from the blue dashboard */
 .alert-toast{
  border:1px solid rgba(190,145,72,.92)!important;
- background:linear-gradient(135deg,rgba(52,42,27,.99) 0%,rgba(35,34,31,.99) 48%,rgba(20,31,43,.995) 100%)!important;
+ background:linear-gradient(135deg,rgba(52,42,27,.99) 0%,var(--pc-35-34-31-0_99,rgba(35,34,31,.99)) 48%,rgba(20,31,43,.995) 100%)!important;
  box-shadow:0 16px 42px rgba(0,0,0,.58),0 0 0 1px rgba(226,184,104,.10),inset 0 1px 0 rgba(255,226,166,.10)!important;
  color:#f5ead4!important;
 }
@@ -8366,7 +8993,7 @@ window.addEventListener('pagehide',()=>save());
 }
 .alert-toast-close{
  border:1px solid rgba(201,157,82,.72)!important;
- background:rgba(24,27,29,.82)!important;
+ background:var(--pc-24-27-29-0_82,rgba(24,27,29,.82))!important;
  color:#f2d59c!important;
 }
 .alert-toast-close:hover{background:#574329!important;border-color:#e5bd70!important;color:#fff4d9!important}
@@ -8425,7 +9052,7 @@ window.addEventListener('pagehide',()=>save());
  setInterval(syncBossFeed,60*1000);
 })();
 </script>
-<link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="phone-layout.css"><link rel="stylesheet" href="storage.css"><script src="photo-library.js" defer></script><script src="mobile.js" defer></script><script src="banner-slides.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-market.js" defer></script><script src="mobile-private.js" defer></script><script src="mobile-layout.js" defer></script><script src="mobile-media.js" defer></script><script src="mobile-polish.js" defer></script><script src="pull-refresh.js" defer></script>
+<link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="phone-layout.css"><link rel="stylesheet" href="storage.css"><link rel="stylesheet" href="phone-pages.css"><script src="photo-library.js" defer></script><script src="mobile.js" defer></script><script src="banner-slides.js" defer></script><script src="mobile-pages.js" defer></script><script src="mobile-market.js" defer></script><script src="mobile-private.js" defer></script><script src="mobile-layout.js" defer></script><script src="mobile-media.js" defer></script><script src="mobile-polish.js" defer></script><script src="pull-refresh.js" defer></script>
 </body>
 </html>
 <style>
@@ -8643,7 +9270,7 @@ body.map-view-open{overflow:hidden}
 }
 #market .recommendation-material-icon{display:flex;align-items:center;min-height:42px}
 #market .recommendation-material-icon img{width:48px;height:48px;object-fit:contain}
-#market #dailyFarmTitle{font-size:25px;line-height:1.15;margin:0;color:#f4f7fb}
+#market #dailyFarmTitle{font-size:25px;line-height:1.15;margin:0;color:var(--pc-f4f7fb,#f4f7fb)}
 #market #dailyFarmReason{font-size:11px;line-height:1.5;margin:0;color:#b4c4d5}
 #market .recommendation-metrics{
  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
@@ -9033,7 +9660,7 @@ main>section#overview.section{margin-top:14px!important}
 .alert-toast-close{width:25px;height:25px;flex:0 0 25px;border-radius:7px;border:1px solid #53677e;background:#182a3f;color:#d8e4ef;font-size:17px;line-height:1}
 .alert-toast-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;padding-top:7px;border-top:1px solid #ffffff1c}
 .alert-toast-state{font-size:8px;font-weight:900;letter-spacing:.1em;color:#7fcfc8}
-.alert-toast-countdown{font-size:15px;font-variant-numeric:tabular-nums;color:#f4f7fb}
+.alert-toast-countdown{font-size:15px;font-variant-numeric:tabular-nums;color:var(--pc-f4f7fb,#f4f7fb)}
 @media(max-width:650px){.hub-settings-shell{padding:15px}.hub-settings-grid{grid-template-columns:1fr}.settings-panel:first-child{grid-column:auto}.alert-toast-stack{right:10px;bottom:10px}#event-timers .home-event-row{grid-template-columns:24px minmax(0,1fr) 27px 75px!important;gap:6px}}
 
 /* V24 — field boss rows with the same optional bell controls as event timers */
@@ -10410,7 +11037,7 @@ main>section#overview.section{margin-top:38px!important}
 }
 .overview-quick-trackers .quick-track-card.arcana-track-card::before{
   inset:0!important;z-index:1!important;
-  background:linear-gradient(90deg,rgba(2,10,4,.05) 0%,rgba(2,10,4,.04) 58%,rgba(2,10,4,.10) 100%)!important;
+  background:linear-gradient(90deg,var(--pc-2-10-4-0_05,rgba(2,10,4,.05)) 0%,var(--pc-2-10-4-0_04,rgba(2,10,4,.04)) 58%,var(--pc-2-10-4-0_1,rgba(2,10,4,.10)) 100%)!important;
   pointer-events:none!important;
 }
 
@@ -10662,14 +11289,14 @@ main>section#overview.section{margin-top:38px!important}
   background:linear-gradient(120deg,#14283d,#0f1c2d);
 }
 .news-reader-heading{min-width:0}
-.news-reader-heading h2{margin:10px 0 7px;font-size:clamp(19px,2.6vw,26px);line-height:1.25;color:#f3f7fb}
+.news-reader-heading h2{margin:10px 0 7px;font-size:clamp(19px,2.6vw,26px);line-height:1.25;color:var(--pc-f3f7fb,#f3f7fb)}
 .news-reader-meta{font-size:10px;color:#91a6bb;line-height:1.5}
 .news-reader-close{flex:0 0 36px}
 .news-reader-scroll{overflow:auto;padding:24px 28px 32px;overscroll-behavior:contain}
 .news-reader-content{max-width:760px;margin:0 auto}
 .steam-news-body{font-size:13px;line-height:1.8;color:#d1dce8;overflow-wrap:anywhere}
-.steam-news-body strong{color:#f5f8fc;font-weight:850}
-.steam-news-body h2,.steam-news-body h3,.steam-news-body h4{color:#f5f8fc;line-height:1.35;margin:24px 0 10px}
+.steam-news-body strong{color:var(--pc-f5f8fc,#f5f8fc);font-weight:850}
+.steam-news-body h2,.steam-news-body h3,.steam-news-body h4{color:var(--pc-f5f8fc,#f5f8fc);line-height:1.35;margin:24px 0 10px}
 .steam-news-body h2{font-size:21px}
 .steam-news-body h3{font-size:17px}
 .steam-news-body h4{font-size:14px}
