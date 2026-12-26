@@ -1,6 +1,34 @@
 /* One crop renderer for the editor preview and the actual dashboard. */
 (()=>{'use strict';
-window.XianBranding={create({prefs,save,el,button,dialog,dialogStart,frameDialog}){
+// The change history holds up to fifty layouts before and after an edit, and nearly all of their text is the same.
+// Each layout is stored as the part that differs from the one before it. Reading gives back exactly what was saved.
+const journal={
+ pack(list){
+  let last='';
+  const part=value=>{
+   const text=JSON.stringify(value),most=Math.min(text.length,last.length);let head=0,tail=0;
+   while(head<most&&text.charCodeAt(head)===last.charCodeAt(head))head++;
+   while(tail<most-head&&text.charCodeAt(text.length-1-tail)===last.charCodeAt(last.length-1-tail))tail++;
+   last=text;return [head,tail,text.slice(head,text.length-tail)];
+  };
+  return JSON.stringify({v:2,edits:list.map(e=>[e.at,e.label,part(e.before),part(e.after)])});
+ },
+ unpack(raw){
+  const saved=JSON.parse(raw||'[]');
+  if(Array.isArray(saved))return saved; // Saved in full, before 1.99.2.
+  if(saved?.v!==2)throw Error('Unknown change history');
+  let last='';
+  const whole=([head,tail,text])=>JSON.parse(last=last.slice(0,head)+text+last.slice(last.length-tail));
+  return saved.edits.map(([at,label,before,after])=>({at,label,before:whole(before),after:whole(after)}));
+ },
+ // Replaces a history that was saved in full, but only when it reads back the same.
+ compact(id){
+  const raw=localStorage.getItem(id);if(!raw?.startsWith('['))return;
+  const list=JSON.parse(raw),next=journal.pack(list);
+  if(next.length<raw.length&&JSON.stringify(journal.unpack(next))===JSON.stringify(list))localStorage.setItem(id,next);
+ }
+};
+window.XianBranding={journal,create({prefs,save,el,button,dialog,dialogStart,frameDialog}){
  const defaults={logo:'assets/xian-app-symbol.png',hero:'assets/xian-character.jpg',character:'assets/armory/hero.webp'};
  const hero=document.querySelector('.hero'),logo=document.querySelector('.brand-mark');
  const urls={};let heroBox={width:1000,height:280};
@@ -59,7 +87,7 @@ window.XianBranding={create({prefs,save,el,button,dialog,dialogStart,frameDialog
   try{
    for(const suffix of ['-v1','-eclipse-v1']){
     retain(JSON.parse(localStorage.getItem('xian-dashboard-editor'+suffix)));
-    for(const entry of JSON.parse(localStorage.getItem('xian-app-edit-history'+suffix)||'[]')){
+    for(const entry of journal.unpack(localStorage.getItem('xian-app-edit-history'+suffix))){
      retain(entry.before);retain(entry.after);
     }
    }
@@ -480,7 +508,7 @@ window.XianBranding={create({prefs,save,el,button,dialog,dialogStart,frameDialog
   // Import photos still available from pre-library edits of this banner.
   if(!owner&&!prefs.bannerLibrary?.[slot]){
    try{
-    const edits=JSON.parse(localStorage.getItem('xian-app-edit-history-v1')||'[]');
+    const edits=journal.unpack(localStorage.getItem('xian-app-edit-history-v1'));
     for(const entry of edits.reverse()){
      for(const state of [entry.after,entry.before]){
       const p=role==='logo'?state:state?.bannerThemes?.[editTheme],key=p?.[role+'ImageKey'];

@@ -5053,7 +5053,7 @@ window.XianArmory = (() => {
       // (the background refresh usually keeps it newer), and then redrawn only if something changed.
       busy=false;refresh.disabled=false;await update(false);
     }
-    return {loadout,askProfile,homeData,advisorData,editBanner,prepareHome:()=>update(false),setCharacter,prefetch,currentProfile:()=>current?.profile,snapshot:()=>current,character:()=>who,refresh:()=>update(true),open:()=>{onVisible();refreshTimer??=setInterval(onVisible,60000)},close:()=>{clearInterval(refreshTimer);refreshTimer=null;closeTip()}};
+    return {loadout,askProfile,homeData,advisorData,editBanner,prepareHome:()=>update(false),setCharacter,prefetch,currentProfile:()=>current?.profile,snapshot:()=>current,main:()=>{const c=read('profile',null);return valid(c,null)?c.profile:null},character:()=>who,refresh:()=>update(true),open:()=>{onVisible();refreshTimer??=setInterval(onVisible,60000)},close:()=>{clearInterval(refreshTimer);refreshTimer=null;closeTip()}};
 
   }
   return {mount,bindPinnedControl,itemTip};
@@ -9461,6 +9461,12 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    else days.body.replaceChildren(el('div','ab-bars',...d.map(x=>{const b=el('button','',el('i'));b.type='button';b.firstChild.style.height=x.points?Math.max(3,100*x.points/top)+'%':'0';b.setAttribute('aria-label',date(x.at)+', '+fmt(x.points)+' Abyss Points');hint(b,date(x.at),[fmt(x.points)+' Abyss Points']);return b})),
     el('div','ab-dates',el('span','',date(d[0].at)),el('b','','Best day '+short(top)),el('span','','Today')));
   }
+  // What leaves this PC is phone-mirror.js: the last 15 days of fights, for a paired phone only.
+  const keptText=view.querySelector('.ab-foot p'),alone=keptText.textContent;
+  function drawKept(){
+   const next=window.XianPhoneMirror?.paired?.()?'Fights, names and points are kept on this PC for 90 days. A private copy of the last 15 days goes to your paired phone.':alone;
+   if(keptText.textContent!==next)keptText.textContent=next;
+  }
   function theme(){
    const c=getComputedStyle(view),pick={};
    for(const [name,from] of [['card','--dg-card'],['line','--dg-line'],['text','--dg-text'],['soft','--dg-soft'],['light','--dg-light'],['raised','--dg-raised'],['accent','--ec-accent']]){const v=c.getPropertyValue(from).trim();if(v&&v.length<80)pick[name]=v}
@@ -9474,7 +9480,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    if(!visible())return;
    const t=now();drawHero(t);drawWeek();drawTimes(t);drawSession(t);
    if(light===true&&t-full<20000){late=true;return}
-   full=t;late=false;drawFights(t);drawTables(t);drawCharts(t);theme();
+   full=t;late=false;drawFights(t);drawTables(t);drawCharts(t);drawKept();theme();
   };
   setInterval(()=>{if(!visible())return;drawTimes(now());if(late&&now()-full>=20000)draw()},1000);
   document.addEventListener('visibilitychange',()=>draw());host.addEventListener('xian-eclipse-refresh',()=>send('read'));
@@ -10231,19 +10237,25 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   return [...count].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0]?.[0]??null;
  }
  const strongest=(list,n=5)=>sorted(list,'power').filter(m=>m.power>0).slice(0,n);
- const growers=(list,n=5)=>sorted(list.filter(m=>m.grown>0),'grown').slice(0,n);
+ // A place in the ranking says little after two weeks, and nothing after a new half began.
+ const decorated=(list,now,start=0,n=5)=>list.filter(m=>m.abyss&&m.abyss.at>=Math.max(start,now-14*DAY))
+  .sort((a,b)=>a.abyss.grade-b.abyss.grade||b.abyss.points-a.abyss.points||columns.name(a,b)).slice(0,n);
  // Three days without playing is normal. After that it is worth a look.
  const absent=(list,now,n=5)=>sorted(list.filter(m=>away(m,now)>=3*DAY),'seen',true).slice(0,n);
  // Only complete rows from the app reach the page.
+ function abyss(a){
+  const whole=v=>Number.isSafeInteger(v)&&v>0?v:null;
+  return a&&whole(a.at)&&a.grade>=1&&a.grade<=19&&Number.isInteger(a.grade)&&a.points>=0?{at:a.at,points:a.points,grade:a.grade,place:whole(a.place),classPlace:whole(a.classPlace)}:null;
+ }
  function read(data){
   const text=(v,max)=>typeof v==='string'&&v.length<=max?v:null,number=v=>Number.isFinite(v)&&v>=0?v:0;
   const members=(Array.isArray(data?.members)?data.members:[]).filter(m=>m&&text(m.name,48)&&Number.isInteger(m.id)&&Number.isInteger(m.server)).map(m=>({
    id:m.id,server:m.server,name:m.name,job:text(m.job,24),level:number(m.level),rank:number(m.rank),active:number(m.active),online:m.online===true,place:text(m.place,80),kind:text(m.kind,16),
-   itemLevel:number(m.itemLevel),power:number(m.power),note:text(m.note,300),grown:Number.isFinite(m.grown)?m.grown:null,since:number(m.since)}));
+   itemLevel:number(m.itemLevel),power:number(m.power),note:text(m.note,300),grown:Number.isFinite(m.grown)?m.grown:null,since:number(m.since),abyss:abyss(m.abyss)}));
   const changes=(Array.isArray(data?.changes)?data.changes:[]).filter(c=>c&&text(c.name,48)&&['joined','left'].includes(c.kind)&&c.at>0).map(c=>({at:c.at,kind:c.kind,name:c.name,job:text(c.job,24),power:number(c.power)}));
-  return {at:number(data?.at),complete:data?.complete!==false,unread:number(data?.unread),game:data?.game===true,members,changes};
+  return {at:number(data?.at),complete:data?.complete!==false,unread:number(data?.unread),ranked:number(data?.ranked),game:data?.game===true,members,changes};
  }
- const api={DAY,rankName,fresh,ago,away,preferences,sorted,filtered,summary,home,strongest,growers,absent,read};
+ const api={DAY,rankName,fresh,ago,away,preferences,sorted,filtered,summary,home,strongest,decorated,absent,read};
  if(typeof module!=='undefined')module.exports=api;else root.XianLegionData=api;
 })(typeof window==='undefined'?globalThis:window);
 
@@ -10263,6 +10275,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   crown:'M11.56 3.27a.5.5 0 0 1 .88 0l2.95 5.6a1 1 0 0 0 1.52.29l4.27-3.66a.5.5 0 0 1 .8.52l-2.83 10.25a1 1 0 0 1-.96.73H5.81a1 1 0 0 1-.96-.73L2.02 6.02a.5.5 0 0 1 .8-.52l4.27 3.66a1 1 0 0 0 1.52-.29zM5 21h14',
   star:'M11.5 3.2a.6.6 0 0 1 1 0l2.4 4.9 5.4.8a.6.6 0 0 1 .3 1l-3.9 3.8.9 5.4a.6.6 0 0 1-.8.6L12 17.2l-4.8 2.5a.6.6 0 0 1-.8-.6l.9-5.4-3.9-3.8a.6.6 0 0 1 .3-1l5.4-.8z',
   bolt:'M13 2 4 14h7l-1 8 9-12h-7z',rise:'M3 17l6-6 4 4 8-8m0 0h-6m6 0v6',moon:'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z',
+  medal:'m15.5 12.9 1.5 8.5a.5.5 0 0 1-.8.5l-3.6-2.7a1 1 0 0 0-1.2 0l-3.6 2.7a.5.5 0 0 1-.8-.5l1.5-8.5M18 8A6 6 0 1 1 6 8a6 6 0 0 1 12 0Z',
   swap:'M7 4 3 8l4 4M3 8h12M17 12l4 4-4 4M21 16H9',clock:'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z'
  };
  const el=(tag,cls,...kids)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.append(...kids.filter(k=>k!=null&&k!==false));return n};
@@ -10288,7 +10301,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  let data=L.read(null),prefs=load(),term='',job='',page=null,left=0;
  function load(){try{return L.preferences(JSON.parse(localStorage.getItem(storageKey)))}catch{return L.preferences()}}
  function save(change){prefs=L.preferences({...prefs,...change});try{localStorage.setItem(storageKey,JSON.stringify(prefs))}catch{/* kept in memory */}page?.list()}
- const own=()=>window.XianArmoryPage?.snapshot?.()?.profile||null;
+ const own=()=>window.XianPhonePages.own();
  const number=m=>BigInt(m.server)<<48n|BigInt(m.id),ownNumber=()=>/[?&]charKey=(\d+)/.exec(own()?.profileImage||'')?.[1];
  const mine=m=>{const o=own(),key=ownNumber();return !!o&&o.characterName===m.name&&(!key||BigInt(key)===number(m))};
  // Everyone in a Legion plays on its server, wherever the character was made. The own profile knows which one.
@@ -10339,17 +10352,23 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    data.unread>data.at?el('span','lg-warn','The game sent a newer list '+moment(data.unread)+' that this version cannot read yet.'):null));
   return n;
  }
- function top(place,glyph,title,list,value,empty,more){
+ function top(place,glyph,title,list,value,empty,more,under=m=>m.job||'Class unknown'){
   const n=el('section','lg-top',heading(glyph,title,more?el('span','',more):null));
   if(!list.length)n.append(el('p','lg-none',empty));
-  else n.append(el('ol','',...list.map((m,i)=>el('li','',button('',m.name+', open player page',()=>visit(m),el('i','lg-place',String(i+1)),face(place,m),el('span','lg-who',el('b','',m.name),el('small','',m.job||'Class unknown')),el('strong','',value(m)))))));
+  else n.append(el('ol','',...list.map((m,i)=>el('li','',button('',m.name+', open player page',()=>visit(m),el('i','lg-place',String(i+1)),face(place,m),el('span','lg-who',el('b','',m.name),el('small','',under(m))),el('strong','',value(m)))))));
+  return n;
+ }
+ const rankOf=m=>window.XianGameState?.rankForGrade(m.abyss.grade);
+ function abyssRank(m){
+  const rank=rankOf(m),art=el('img'),n=el('span','lg-abyss',fmt(m.abyss.points),art),a=m.abyss;art.alt='';if(rank)art.src=rank.image;else art.remove();
+  n.title=[a.classPlace&&'#'+fmt(a.classPlace)+' among '+(m.job||'this class')+'s',a.place&&'#'+fmt(a.place)+' of all classes','read '+moment(a.at)].filter(Boolean).join(' · ');
   return n;
  }
  function highlights(now){
-  const since=Math.min(...data.members.map(m=>m.since).filter(Boolean)),short=now-since<6.5*L.DAY;
+  const start=window.XianAbyssData?.half(now)?.start||0,ranked=data.ranked>=start?data.ranked:0;
   return el('div','lg-tops',
    top('power','crown','Highest Combat Power',L.strongest(data.members),m=>fmt(m.power),'No Combat Power in this list.'),
-   top('grown','rise',Number.isFinite(since)&&short?'Growth since '+day(since):'Growth this week',L.growers(data.members),m=>signed(m.grown),Number.isFinite(since)?'Nobody gained Combat Power yet.':'Shows who gains Combat Power from the second list on.'),
+   top('abyss','medal','Top Abyss Ranks',L.decorated(data.members,now,start),abyssRank,ranked?'Nobody of your Legion is in the ranking you opened. Open the list of a class as well.':'Open the Abyss ranking in the game. Your members in that list then appear here.',ranked?'Rank Points · '+day(ranked):null,m=>rankOf(m)?.name||m.job||'Class unknown'),
    top('away','moon','Away longest',L.absent(data.members,now),m=>L.ago(L.away(m,now)).replace(' ago',''),'Everybody was here in the last three days.'));
  }
  function changes(){
@@ -10377,7 +10396,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  function waiting(){
   const seen=data.unread>0;
   return el('section','pl-empty',icon('users'),el('b','',seen?'This version cannot read the list yet':'Waiting for your Legion'),
-   el('span','',seen?'The game sent a member list '+moment(data.unread)+', but in a layout the app does not know. Nothing was guessed.':!window.XianPrivate?.status().available?'Pair your PC in Settings to see your Legion here.':data.game?'Open Legion in the game, or log in again with XIAN. The members appear here by themselves.':'Start AION 2 and log in with XIAN. The members appear here by themselves.'));
+   el('span','',seen?'The game sent a member list '+moment(data.unread)+', but in a layout the app does not know. Nothing was guessed.':window.XianPrivate?.status().available?'Open XIAN Companion on your PC and log in with XIAN. The members appear here by themselves.':'Pair your PC in Settings to see your Legion here.'));
  }
 
  // ---- Page
@@ -10435,13 +10454,13 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   }
   page={list,update(){looks=look(Date.now());draw()},back:()=>setTimeout(()=>scrollTo({top:left,behavior:'instant'}),0)};
   setInterval(tick,60000);addEventListener('hashchange',()=>setTimeout(tick,0));document.addEventListener('visibilitychange',tick);
-  draw();ask();
+  draw();ask();window.XianPrivate?.onStatus(()=>{if(!data.members.length)draw()});
  }
  function accept(message){
   if(message?.type!=='legion')return;
   data=L.read(message);page?.update();
  }
- window.XianLegionPage={mount,accept,back:()=>page?.back()};
+ window.XianLegionPage={mount,accept,redraw:()=>page?.update(),back:()=>page?.back()};
  bridge?.addEventListener('message',({data:message})=>accept(message));
 })();
 
@@ -10498,7 +10517,7 @@ const diagnostic=card('app-reader-tools','Reader tools','assets/xian-app-activit
 const display=card('app-display-sync','AION 2 display mode','assets/xian-app-activity.svg','Compare 3-second samples on the same route. P95 is the frame duration that 95% of displayed frames stayed within.');
 const renderDisplay=window.XianDisplayPanel(display,bridge);
 bridge?.addEventListener('message',({data})=>{if(data?.type==='atlas-display-mode')renderDisplay(data)});
-window.XianPrivate?.mountPhoneCard(card('app-phone-sync','Phone app','assets/menu/smartphone.svg','Pair your phone to share notes and Daeva Assistant chats. Your Anthropic key stays on each device.'));
+window.XianPrivate?.mountPhoneCard(card('app-phone-sync','Phone app','assets/menu/smartphone.svg','Pair your phone to share notes and Daeva Assistant chats. Your Abyss fights, Legion list, saved runs and bag totals go to it as well, over the same private link. Your Anthropic key stays on each device.'));
 sections.push(sync);main.append(sync);
 function route(){main.style.visibility='';delete document.documentElement.dataset.nativePage;send('dashboard');
 const hash=['#weekly','#season-preparation'].includes(location.hash)?'progress':location.hash.slice(1)||'overview',isBoss=['field-bosses','desktop-bosses'].includes(hash),isEvents=['event-timers','desktop-events'].includes(hash);

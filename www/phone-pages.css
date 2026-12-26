@@ -144,7 +144,9 @@
  .dashboard-editing .hero .hero-abyss-link{display:none}
  /* Legion: sort chips above, then a card of two lines per member */
  .lg-page .lg-hero{padding:18px 14px 0!important;gap:0 14px!important}
- .lg-page .lg-emblem{width:60px!important;height:60px!important}
+ .lg-page .lg-emblem{width:64px!important;height:64px!important}
+ .lg-page .lg-emblem[data-logo]{border-radius:15px!important}
+ .lg-page .lg-emblem img{width:50px!important}
  .lg-page .lg-hero .pl-name{font-size:23px!important}
  .lg-page .lg-hero .pl-number strong{font-size:21px!important}
  .lg-page .lg-classes button{min-height:42px!important;grid-template-columns:auto auto!important;justify-content:center}

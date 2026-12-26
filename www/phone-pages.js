@@ -62,15 +62,24 @@
   window.XianPrivate?.onStatus(()=>{if(!records.length)drawLatest(latest,[])});
   return {open(){showFights()}};
  }
+ // The own profile, also while Character shows an alt. Legion takes its name, logo and portraits from it.
+ let mine=null;
+ const own=()=>mine??=window.XianArmoryPage?.main?.()||null;
+ async function freshOwn(){
+  const old=JSON.stringify(own());
+  try{await window.XianArmoryPage?.prefetch(null)}catch{return}
+  mine=null;if(JSON.stringify(own())!==old)window.XianLegionPage?.redraw();
+ }
+ addEventListener('hashchange',()=>{if(location.hash==='#legion')freshOwn()});
  // Copies from the PC go into the same pages that Windows feeds with its own messages.
  function feed(names){
   const read=name=>names.includes(name)?window.XianPhoneMirror?.read(name):null,abyss=read('abyss'),legion=read('legion'),combat=read('combat');
   if(abyss){window.XianAbyssPage?.accept(abyss.log);window.XianAbyssPage?.accept(abyss.live)}
-  if(legion)window.XianLegionPage?.accept(legion);
+  if(legion){window.XianLegionPage?.accept(legion);window.XianPhonePortrait.keep(legion.members)}
   if(combat){records=combat.records;showFights?.();window.XianEclipsePerformance?.accept({records,revision:++revision})}
  }
  addEventListener('xian-mirror',e=>feed(e.detail));
- addEventListener('DOMContentLoaded',()=>feed(['abyss','legion','combat']));
+ addEventListener('DOMContentLoaded',()=>{feed(['abyss','legion','combat']);if(location.hash==='#legion')freshOwn()});
  // An open dropdown list closes first: Escape and the back button leave the sheet or page below it alone.
  const openList=()=>{try{return document.querySelector('select:open')}catch{return null}};
  function closeList(){
@@ -79,5 +88,5 @@
   return true;
  }
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&openList())e.stopPropagation()},true);
- window.XianPhonePages={watch,detail,back,fights,closeList};
+ window.XianPhonePages={own,watch,detail,back,fights,closeList};
 })();

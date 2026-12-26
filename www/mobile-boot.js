@@ -204,8 +204,8 @@ async function playerResponse(query,signal){
 const imageSrc=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
 Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,enumerable:imageSrc.enumerable,get(){return imageSrc.get.call(this)},set(v){
  const legion=typeof v==='string'&&/^\/?legion-portrait\?home=([1-9]\d{0,6})&server=([1-9]\d{0,6})&id=([1-9]\d{0,14})$/.exec(v);
- if(legion)v=external('https://profileimg.plaync.com/game_profile_images/aion2global/images?gameServerKey='+legion[1]+'&charKey='+(BigInt(legion[2])<<48n|BigInt(legion[3])));
- else if(typeof v==='string'&&/^\/?armory-image\?/.test(v)){const raw=new URLSearchParams(v.slice(v.indexOf('?')+1)).get('url')||'';
+ if(legion){window.XianPhonePortrait(this,external('https://profileimg.plaync.com/game_profile_images/aion2global/images?gameServerKey='+legion[1]+'&charKey='+(BigInt(legion[2])<<48n|BigInt(legion[3]))),legion.slice(1).join('|'));return}
+ if(typeof v==='string'&&/^\/?armory-image\?/.test(v)){const raw=new URLSearchParams(v.slice(v.indexOf('?')+1)).get('url')||'';
   if(/^https:\/\/(?:assets\.playnccdn\.com\/static-aion2-gamedata\/resources\/[\w.-]+\.png|profileimg\.plaync\.com\/game_profile_images\/aion2global\/images\?[\w=&%-]+)$/.test(raw))v=external(raw)}
  imageSrc.set.call(this,v)}});
 window.fetch=(input,init)=>{

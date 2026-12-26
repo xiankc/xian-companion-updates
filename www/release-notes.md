@@ -1,3 +1,29 @@
+XIAN Companion V1.99.2
+
+Phone app · Your Legion list and saved runs reach a paired phone again, also when the storage of the app is full.
+
+Edit layout · The change history takes far less room, and nothing in it is lost. That frees space for your layouts and settings.
+
+XIAN Companion V1.99.1
+
+Legion · Top Abyss Ranks replaces the growth list. Open the Abyss ranking in the game, and the highest ranked members of your Legion appear with their rank and Rank Points. Open the list of a class as well to find more of them.
+
+Growth · Combat Power growth stays a column in the member list.
+
+XIAN Companion V1.99.0
+
+Phone app · Your PC now fills Abyss, Legion, Combat History, dungeon performance and the value of your bag on a paired phone. Load the newest phone update first.
+
+Private · The copy goes over the same private link as your notes, at most once a minute per page. It holds the last 15 days of Abyss fights, your Legion list, saved runs and bag totals per item. Without a paired phone nothing is sent.
+
+XIAN Companion V1.98.2
+
+Home · Shorter names: Cube Keys, Shugo Tokens and Fragments. Point at Shugo Tokens or Fragments to see the full name.
+
+Growth Dungeon · A place or name you gave the card when it was still called Daily Dungeon is back, unless you moved it again since.
+
+What's new · Every button names the page it opens.
+
 XIAN Companion V1.98.1
 
 Edit layout · The new block on Home can now be edited directly. Drag a card or use its arrows, hide or remove it, and move the whole block up or down. All card options still opens the separate cards with width, columns and rows.

@@ -4769,7 +4769,8 @@ html[data-eclipse-color] .ecp-card{
   .lg-who b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lg-who small{font-size:12px;color:var(--dg-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lg-top strong{font-weight:650;white-space:nowrap}
-  .lg-top:nth-child(2) strong{color:var(--pl-up)}
+  .lg-abyss{display:inline-flex;align-items:center;gap:8px}
+  .lg-abyss img{width:26px;height:26px;object-fit:contain}
   .lg-top:nth-child(3) strong{color:var(--dg-soft);font-weight:550}
 
   /* Members */

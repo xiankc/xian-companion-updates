@@ -1,13 +1,29 @@
 (()=>{'use strict';
 // The first Eclipse layout starts with a copy. Reading or switching never writes
-// to the other layout, including its undo log or its photo references.
+// to the other layout, including its photo references. Its undo log is only stored smaller.
 const classicKey='xian-dashboard-editor-v1',eclipseKey='xian-dashboard-editor-eclipse-v1';
 const activeKey=()=>document.documentElement.hasAttribute('data-eclipse-nav')?eclipseKey:classicKey;
+// A card without its own ID is stored under its title. Move what was saved under an old title to the new one.
+// A place chosen since the new title wins. Nothing is written until the next save.
+function renameCard(layout,from,to){
+ if(!JSON.stringify(layout).includes(from))return layout;
+ const filled=v=>v!=null&&(typeof v!=='object'||Object.keys(v).length>0);
+ if(filled(layout.cards?.[to]))for(const map of [layout.cards,layout.deletedWidgets])if(map)delete map[from];
+ const swap=v=>{
+  if(typeof v==='string')return v.split(from).join(to);
+  if(Array.isArray(v)){const list=v.map(swap);return list.filter((x,i)=>typeof x!=='string'||!x.includes(to)||list.indexOf(x)===i)}
+  if(!v||typeof v!=='object')return v;
+  const next={};
+  for(const [k,x] of Object.entries(v)){const name=swap(k);if(name===k?filled(x)||!(k in next):!filled(v[name]))next[name]=swap(x)}
+  return next;
+ };
+ return swap(layout);
+}
 function readLayout(id){
  try{
   const raw=localStorage.getItem(id)??(id===eclipseKey?localStorage.getItem(classicKey):null);
   const object=JSON.parse(raw);
-  if(object&&typeof object==='object'&&!Array.isArray(object))return object;
+  if(object&&typeof object==='object'&&!Array.isArray(object))return renameCard(object,'overview-daily-dungeon-0','overview-growth-dungeon-0');
  }catch{}
  return {};
 }
@@ -1703,8 +1719,11 @@ function library57(){
 prefs.placements??={};prefs.customRows??=[];prefs.pins??=[];prefs.texts??={};prefs.menu??={};
 if(prefs.pins.some(id=>typeof id==='string' && id.startsWith('arm-overview-')))document.getElementById('character')?.dispatchEvent(new Event('xian-prepare-home-pins'));
 const logKey=()=>key===classicKey?'xian-app-edit-history-v1':'xian-app-edit-history-eclipse-v1';
+const journal=window.XianBranding.journal;
+// Both layouts share one limited storage, so an older full history is made smaller for both. Its contents stay the same.
+for(const id of ['xian-app-edit-history-v1','xian-app-edit-history-eclipse-v1'])try{journal.compact(id)}catch{}
 function readHistory(){
- try{const h=JSON.parse(localStorage.getItem(historyKey)||'[]');if(Array.isArray(h))return h.filter(e=>e&&typeof e.before==='object'&&typeof e.after==='object').slice(-50)}catch{}
+ try{return journal.unpack(localStorage.getItem(historyKey)).filter(e=>e&&typeof e.before==='object'&&typeof e.after==='object').slice(-50)}catch{}
  return [];
 }
 let historyKey=logKey(),history=readHistory();
@@ -1718,8 +1737,10 @@ function rememberEdit(label){
  const entry={at:new Date().toISOString(),label:typeof label==='string'?label:'Dashboard preferences',
    before:JSON.parse(previous),after:JSON.parse(after)};
  history.push(entry);undoStack.push(entry);redoStack=[];
- while(history.length>50||JSON.stringify(history).length>1800000)history.shift();
- localStorage.setItem(historyKey,JSON.stringify(history));
+ while(history.length>50)history.shift();
+ let packed=journal.pack(history);
+ while(packed.length>900000){history.shift();packed=journal.pack(history)}
+ localStorage.setItem(historyKey,packed);
 }
 function restorePrefs(value,label,switching=false){for(const k of Object.keys(prefs))delete prefs[k];Object.assign(prefs,structuredClone(value));prefs.cards??={};prefs.rows??={};prefs.grids??={};prefs.placements??={};prefs.customRows??=[];prefs.pins??=[];prefs.texts??={};prefs.menu??={};prefs.extraTexts??=[];prefs.deletedWidgets??={};prefs.deletedRows??={};if(!switching)save(label);applyMenu();applyBrand();branding.reload?.();ticketEditor.reload();scan()}
 function undo(){const e=undoStack.pop();if(!e)return;restoring=true;restorePrefs(e.before);restoring=false;redoStack.push(e)}
@@ -2534,10 +2555,15 @@ function revertEdit(entry){const next=structuredClone(prefs),plain=v=>v&&typeof 
 const changeLogPhone=document.documentElement.hasAttribute('data-mobile-app');
 const changeLogTopics=[
  ...window.XianPhoneChanges,
+ ...changeLogPhone?[]:[['Phone app','Windows',[
+  ['Room for your settings','The history of your layout changes takes far less room, and nothing in it is lost. Your Legion list and saved runs reach a paired phone again, also when the storage of the app is full.','app-sync'],
+  ['Abyss and Legion on your phone','A paired phone now shows your Abyss fights, Legion list, saved runs, dungeon performance and the value of your bag. Your PC sends a private copy, at most once a minute per page, and nothing without a paired phone.','app-sync']
+ ]]],
  ...changeLogPhone?[]:[['Home','Windows',[
   ['Energy at the centre','Home shows your Odyle and Charged Energy together, with your entries as pictures beside it and keys, Abyss Points and currencies below. Edit layout still decides what you see.','overview'],
   ['Growth Dungeon','Daily Dungeon is now called Growth Dungeon, as in the game.','overview'],
   ['Edit the blocks on Home','Open Edit layout to drag, hide or remove Energy, your entries, keys and currencies on the block itself. Photo opens your own picture for an entry, and a click on a name changes it.','overview'],
+  ['Shorter names on Home','Cube Keys, Shugo Tokens and Fragments replace the long names. Point at Shugo Tokens or Fragments to see the name the game uses.','overview'],
   ['Own menu icons','Legion has a shield with a sword, Dungeons a castle, Titles a medal and Equipment a helmet, so every page has its own icon.','legion']
  ]]],
  ...changeLogPhone?[]:[['XIAN Eclipse','Windows',[
@@ -2553,7 +2579,8 @@ const changeLogTopics=[
  ...changeLogPhone?[]:[['Legion','Windows',[
   ['Legion page','See every member with class, rank, item level, Combat Power and when they were last here. The game sends the list, so log in once or open Legion in the game.','legion'],
   ['From member to player','Click a member to open the full profile on the Players page.','legion'],
-  ['Strongest, growing and away','Three short lists show the highest Combat Power, who grew this week and who has been away longest.','legion'],
+  ['Top Abyss Ranks','Open the Abyss ranking in the game and the highest ranked members of your Legion appear here, with their rank and Rank Points. Growth stays a column in the member list.','legion'],
+  ['Strongest and away','Two short lists show the highest Combat Power and who has been away longest.','legion'],
   ['Joined and left','The page remembers who came and who went since your first list.','legion'],
   ['Home server','The banner names the server your Legion plays on. Members who transferred from another server show their portrait and open their profile there.','legion'],
   ['Back to Legion','Every profile you open from the list has a button at the top left that returns you to the same place.','legion']
@@ -2669,7 +2696,7 @@ const xcArticles=changeLogTopics.flatMap(([, ,items])=>items);
 const xcKey=entry=>JSON.stringify(entry);
 const xcPending=new Set();
 function xcLoadRead(){
- const recent=new Set([...window.XianPhoneChanges.flatMap(topic=>topic[2].map(item=>item[0])),'Edit the blocks on Home','Energy at the centre','Growth Dungeon','Own menu icons','Back to Legion','Legion page','From member to player','Strongest, growing and away','Joined and left','Home server','Equipment in groups','Gear at a glance','Divine stats chart','Daevanion on one line','Titles with their bonus','Abyss Points this week','Rank Points this week','Abyss Points by source','Update button','Players page','Search with server','Compare with your character','Saved players','Meter follows your runs','History per kind of run','World and Abyss bosses','Latest fight','Links at the top','Abyss at the top','Abyss rank on Home','Live assists and rank points','Abyss page','Kill feed','Abyss sessions and sieges','Abyss pop-out','Dungeon and raid drops','Runs per dungeon','Inventory value','Odyle and Kinah colours','Equipped stones','Personal skill targets','Stigma specialties','Arcana priorities','Build Advisor','Combat performance','Try Eclipse','Character dashboard','Training history','Dummy timer','Arcana skill totals','Hidden Cube spots','Ranger comparison','Heroic materials','Gather Limit','Live Kinah and Breeze Merchant','Daily Kinah and Buy Odyle Energy','Weekly purchases','Equipment and appearance','News read status','Abyss and Season Points','Pet filters','Ticket photos','Upgrade priority','Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
+ const recent=new Set([...window.XianPhoneChanges.flatMap(topic=>topic[2].map(item=>item[0])),'Room for your settings','Top Abyss Ranks','Abyss and Legion on your phone','Shorter names on Home','Edit the blocks on Home','Energy at the centre','Growth Dungeon','Own menu icons','Back to Legion','Legion page','From member to player','Strongest and away','Joined and left','Home server','Equipment in groups','Gear at a glance','Divine stats chart','Daevanion on one line','Titles with their bonus','Abyss Points this week','Rank Points this week','Abyss Points by source','Update button','Players page','Search with server','Compare with your character','Saved players','Meter follows your runs','History per kind of run','World and Abyss bosses','Latest fight','Links at the top','Abyss at the top','Abyss rank on Home','Live assists and rank points','Abyss page','Kill feed','Abyss sessions and sieges','Abyss pop-out','Dungeon and raid drops','Runs per dungeon','Inventory value','Odyle and Kinah colours','Equipped stones','Personal skill targets','Stigma specialties','Arcana priorities','Build Advisor','Combat performance','Try Eclipse','Character dashboard','Training history','Dummy timer','Arcana skill totals','Hidden Cube spots','Ranger comparison','Heroic materials','Gather Limit','Live Kinah and Breeze Merchant','Daily Kinah and Buy Odyle Energy','Weekly purchases','Equipment and appearance','News read status','Abyss and Season Points','Pet filters','Ticket photos','Upgrade priority','Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
  try{
   const read=JSON.parse(localStorage.getItem(xcReadKey));
   if(Array.isArray(read)){
@@ -2839,7 +2866,7 @@ function changeLogList(){
   for(const entry of items){
    const [title,copy,page,tab,part]=entry;
    const item=el('div',undefined,'xc-item');
-   const label=part==='substats'?'Sub Stats':part==='owned'?'All Owned Effects':part==='swaps'?'Ranger upgrades':part==='equipment'?'Equipment':tab||({news:'News',overview:'Home',checklist:'Checklist',guides:'Ranger guide',pets:'Pets','combat-meter':'Combat History',settings:'Settings',players:'Players',legion:'Legion',abyss:'Abyss',progress:'Calculator',map:'Map',market:'Market',character:'Character',notes:'Notes'})[page];
+   const label=part==='substats'?'Sub Stats':part==='owned'?'All Owned Effects':part==='swaps'?'Ranger upgrades':part==='equipment'?'Equipment':tab||({news:'News',overview:'Home',checklist:'Checklist',guides:'Ranger guide',pets:'Pets','combat-meter':'Combat History',settings:'Settings',market:'Market',character:'Character',notes:'Notes',abyss:'Abyss',legion:'Legion',players:'Players',map:'Map',progress:'Calculator'})[page];
    item.append(el('strong',title));
    if(xcNew(entry)){
     const badge=button('NEW',()=>{

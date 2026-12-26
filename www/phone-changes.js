@@ -1,5 +1,11 @@
 // What's new in the phone app. [topic, group, [[title, text, page, Character tab]]]
 window.XianPhoneChanges=[
+ ['Legion and Home','Android',[
+  ['Faces of your Legion','Members now show their portrait. Somebody without one keeps the class icon.','legion'],
+  ['Legion name and logo','The top of the page shows the name and logo of your Legion.','legion'],
+  ['Top Abyss Ranks','See who ranks highest. Open the Abyss ranking in the game on your PC to fill it.','legion'],
+  ['Shorter names on Home','Cube Keys, Shugo Tokens and Fragments replace the long names.','overview']
+ ]],
  ['Look and menu','Android',[
   ['XIAN Eclipse on your phone','Choose Eclipse under Appearance in Settings and pick one of its colours. Xian Dark stays the standard look.','settings'],
   ['Parts of Character in the bottom menu','Edit menu can now put Dungeons, Inventory, Skills and other parts of Character in the bottom menu.','overview'],

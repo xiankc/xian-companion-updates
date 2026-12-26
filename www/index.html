@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<script src="mobile-config.js"></script><script src="mobile-boot.js"></script><script src="player-lookup.js"></script><script src="phone-changes.js"></script><script src="phone-pages.js"></script><link rel="stylesheet" href="mobile.css">
+<script src="mobile-config.js"></script><script src="mobile-boot.js"></script><script src="player-lookup.js"></script><script src="phone-changes.js"></script><script src="phone-portraits.js"></script><script src="phone-pages.js"></script><link rel="stylesheet" href="mobile.css">
 <meta charset="utf-8">
 
 <meta name="theme-color" content="#0b1220">
@@ -1214,7 +1214,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:3px solid #b4e
       <div class="grid overview-grid" data-layout-key="energy-cards" data-layout-item="energy-cards">
         <article class="card stat-card energy-stat" data-layout-item="charged-energy"><div class="stat-label"><img class="stat-item-icon" src="assets/xian-app-energy.webp" alt=""> Charged Energy<button class="overview-edit-toggle" type="button" aria-label="Edit Charged Energy" aria-expanded="false" aria-controls="chargedEnergyEdit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div><div class="stat-value teal" id="overviewCharged">600 / 2,000</div><div class="meter"><span id="chargedMeter"></span></div><div class="stat-foot" id="chargedPercent">30% of capacity</div><div class="overview-edit-area" id="chargedEnergyEdit" hidden><input class="energy-range" id="overviewChargedSlider" type="range" min="0" max="2000" step="5" value="600" aria-label="Adjust Charged Energy"></div></article>
         <article class="card stat-card energy-stat" data-layout-item="basic-energy"><div class="stat-label"><img class="stat-item-icon" src="assets/xian-app-energy.webp" alt=""> Odyle Energy<button class="overview-edit-toggle" type="button" aria-label="Edit Basic Energy" aria-expanded="false" aria-controls="basicEnergyEdit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div><div class="stat-value" id="overviewBasic">120 / 840</div><div class="meter basic-meter" id="basicMeterWrap"><span id="basicMeter"></span></div><div class="stat-foot" id="basicPercent">14% of Basic Energy capacity</div><div class="live-energy-line"><span>Next +15 in</span><b id="basicTickCountdown">02:00:00</b></div><div class="overview-edit-area" id="basicEnergyEdit" hidden><input class="energy-range" id="overviewBasicSlider" type="range" min="0" max="840" step="5" value="120" aria-label="Adjust Basic Energy"><div class="live-energy-status" id="basicEnergyStatus">+15 every 3 hours · EU server time</div></div></article>
-        <article class="card stat-card" data-layout-item="home-cube-keys"><div class="stat-label"><img class="stat-item-icon" src="assets/icons/hidden-cube.png" alt=""> Hidden Cube Keys</div><div class="stat-value" id="home-cube-count">—</div><div class="stat-foot" id="home-cube-detail">Regular cube · 1 key · Large cube · 5 keys</div></article>
+        <article class="card stat-card" data-layout-item="home-cube-keys"><div class="stat-label"><img class="stat-item-icon" src="assets/icons/hidden-cube.png" alt=""> Cube Keys</div><div class="stat-value" id="home-cube-count">—</div><div class="stat-foot" id="home-cube-detail">Regular cube · 1 key · Large cube · 5 keys</div></article>
         <article class="card stat-card" data-layout-item="home-shugo-keys"><div class="stat-label"><img class="stat-item-icon" src="assets/checklist/shugo.png" alt=""> Shugo Keys</div><div class="stat-value" id="home-shugo-count">—</div><div class="stat-foot" id="home-shugo-detail">Festival reward keys</div></article>
         <article class="card stat-card" data-layout-item="arcana-progress"><div class="stat-label"><img class="stat-item-icon arcana-stat-icon" data-asset="arcana-card" src="assets/icons/arcana-card.svg" alt=""> Arcana Cards owned<button class="overview-edit-toggle" type="button" aria-label="Edit Arcana card count" aria-expanded="false" aria-controls="arcanaCardsEdit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div><div class="stat-value gold" id="arcanaHomeValue">0 / 1,000</div><div class="meter"><span id="arcanaHomeMeter"></span></div><div class="overview-edit-area" id="arcanaCardsEdit" hidden><div class="quick-arcana"><input id="arcanaQuick" type="number" min="0" value="0" aria-label="Arcana cards owned quick counter"></div></div><div class="stat-foot">Transcendence target</div></article>
       </div>
@@ -6088,7 +6088,7 @@ window.XianContent=(()=>{
  }
  const pack={
   abyss({log,live},now){
-   const from=now-15*DAY,events=[...list(log?.events)].filter(e=>e?.at>0&&kinds.includes(e.kind)).sort((a,b)=>a.at-b.at);
+   const from=now-15*DAY,events=[...list(log?.events)].filter(e=>e?.at>=from&&kinds.includes(e.kind)).sort((a,b)=>a.at-b.at);
    if(!log)return null;
    return trim(events.length,n=>{
     const names=dictionary();let last=0;
@@ -6102,14 +6102,17 @@ window.XianContent=(()=>{
   },
   legion(data){
    const all=list(data?.members);if(!all.length)return null;
-   const fit=note=>({v:1,at:whole(data.at),complete:data.complete!==false,unread:whole(data.unread),
+   const fit=note=>({v:1,at:whole(data.at),complete:data.complete!==false,unread:whole(data.unread),ranked:whole(data.ranked),
     members:all.slice(0,400).map(m=>[whole(m.id),whole(m.server),text(m.name,48),text(m.job,24),whole(m.level),whole(m.rank),whole(m.active),m.online?1:0,text(m.place,80),text(m.kind,16),
-     whole(m.itemLevel),whole(m.power),text(m.note,note),Number.isFinite(m.grown)?m.grown:null,whole(m.since)]),
+     whole(m.itemLevel),whole(m.power),text(m.note,note),Number.isFinite(m.grown)?m.grown:null,whole(m.since),
+     m.abyss?[m.abyss.at,m.abyss.points,m.abyss.grade,m.abyss.place,m.abyss.classPlace].map(whole):0]),
     changes:list(data.changes).slice(-40).map(c=>[whole(c.at),text(c.kind,8),text(c.name,48),text(c.job,24),whole(c.power)])});
    return [300,80,0].map(fit).find(v=>size(v)<=LIMIT)||null;
   },
   combat(data){
-   const records=list(data?.records);if(!records.length)return null;
+   // An empty list counts too: a run removed on the PC may not stay behind on the phone.
+   if(!Array.isArray(data?.records))return null;
+   const records=data.records;
    return trim(Math.min(records.length,250),n=>{
     const names=dictionary();
     return {v:1,records:records.slice(0,n).map(r=>[text(r.id,40),Date.parse(r.started)||0,text(r.target,80),r.dummy?1:0,whole(r.seconds),text(r.character,40),whole(r.serverId),text(r.endReason,40),text(r.buildName,40),text(r.kind,16),text(r.place,80),
@@ -6138,8 +6141,8 @@ window.XianContent=(()=>{
   },
   legion(v){
    if(v?.v!==1)return null;
-   return {type:'legion',at:v.at,complete:v.complete,unread:v.unread,game:false,
-    members:list(v.members).map(([id,server,name,job,level,rank,active,online,place,kind,itemLevel,power,note,grown,since])=>({id,server,name,job:empty(job),level,rank,active,online:!!online,place:empty(place),kind:empty(kind),itemLevel,power,note:empty(note),grown,since})),
+   return {type:'legion',at:v.at,complete:v.complete,unread:v.unread,ranked:v.ranked||0,game:false,
+    members:list(v.members).map(([id,server,name,job,level,rank,active,online,place,kind,itemLevel,power,note,grown,since,a])=>({id,server,name,job:empty(job),level,rank,active,online:!!online,place:empty(place),kind:empty(kind),itemLevel,power,note:empty(note),abyss:Array.isArray(a)?{at:a[0],points:a[1],grade:a[2],place:empty(a[3]),classPlace:empty(a[4])}:null,grown,since})),
     changes:list(v.changes).map(([at,kind,name,job,power])=>({at,kind,name,job:empty(job),power}))};
   },
   combat(v){
@@ -6159,9 +6162,12 @@ window.XianContent=(()=>{
 
  // ---- Windows. At most one new copy a minute per page, and none without a paired phone.
  const paired=()=>{try{return JSON.parse(localStorage.getItem('xian.private.devices.v1')||'[]').length>0}catch{return false}};
+ root.XianPhoneMirror.paired=paired;
  const latest={},sent={},timers={};
  function publish(name){
-  timers[name]=0;if(!paired())return;
+  timers[name]=0;
+  // A phone that is paired later still gets the reading that is already here.
+  if(!paired()){timers[name]=setTimeout(publish,300000,name);return}
   try{const value=pack[name](latest[name],Date.now());if(value){content.publishMirror(name,value);sent[name]=Date.now()}}catch{/* the next reading tries again */}
  }
  function changed(name,value,wait=60000){
@@ -6184,8 +6190,8 @@ window.XianContent=(()=>{
   else if(type==='combat-history-changed'){clearTimeout(asked);asked=setTimeout(ask,5000)}
   else if((type==='checklist'||type==='hidden-cubes')&&data.main&&Array.isArray(data.storage?.Bag))changed('bag',data.storage);
  });
- // The Abyss and fight pages only ask for their data while they are open.
- setTimeout(()=>{if(!paired())return;ask();bridge.postMessage({action:'pvp',command:'read'})},15000);
+ // These pages only ask for their data while they are open.
+ setTimeout(()=>{if(!paired())return;ask();for(const action of ['pvp','legion'])bridge.postMessage({action,command:'read'})},15000);
 })(typeof window==='undefined'?globalThis:window);
 
 // Shares the dashboard state so existing notes, drafts and backups remain usable.
@@ -8672,7 +8678,8 @@ window.XianChecklist = { mount() {
  const entryRows=[[4,'Nightmare','nightmare'],[101,'Growth Dungeon · Unknown Fissure','fissure'],[80000001,'Ascension Trial · 3/week per server','ascension'],[8,'Dimensional Invasion','invasion'],[3,'Lower Abyss · 1h/week + carryover','abyss']];
  // These are spendable balances. Weekly AP, rank points and entry tickets are separate readings.
  const quna=930200001;
- const currencies=[[930100011,'Centuryroot Token','centuryroot'],[930100017,'Nightmare Coins','phantasmal','Phantasmal Fragment'],[quna,'Quna','quna'],[930100029,'Season Points','seasonPoints']];
+ // The last name is the short one for Home, as on Windows.
+ const currencies=[[930100011,'Centuryroot Token','centuryroot','Centuryroot Token','Shugo Tokens'],[930100017,'Nightmare Coins','phantasmal','Phantasmal Fragment','Fragments'],[quna,'Quna','quna'],[930100029,'Season Points','seasonPoints']];
  // Keep the dashboard slot (including custom placement) and the separate Arcana tracker.
  const apCard=document.querySelector('#overview [data-layout-item="arcana-progress"]');
  const apAmount=node('div','—','stat-value gold'),apFill=node('span'),apTrack=node('div',null,'meter');
@@ -8735,15 +8742,15 @@ window.XianChecklist = { mount() {
  const checkFigures=new Map();
  walletStrip.dataset.layoutItem='home-wallet';walletStrip.dataset.layoutManual='true';walletStrip.dataset.editorRowTitle='Currencies';
  walletStrip.setAttribute('role','group');walletStrip.setAttribute('aria-label','XIAN currencies');
- for(const [id,name,img,fullName=name] of currencies){
-  const link=node('a',null,'wallet-link app-home-action'),label=node('span',name),value=node('strong','—');
+ for(const [id,name,img,fullName=name,short=name] of currencies){
+  const link=node('a',null,'wallet-link app-home-action'),label=node('span',short),value=node('strong','—');
   link.href='#checklist';link.dataset.currency=id;
   link.title=fullName+' · Open XIAN checklist';
-  if(fullName!==name){label.setAttribute('role','img');label.setAttribute('aria-label',fullName);label.title=fullName}
+  if(fullName!==short){label.setAttribute('role','img');label.setAttribute('aria-label',fullName);label.title=fullName}
   label.className='stat-label';value.className='stat-value';label.prepend(icon(img));link.classList.add('stat-card','card');
   link.append(label,value);walletStrip.append(link);figures.set(id,value);
   const check=node('article',null,'stat-card card');const checkId=id===930100029?930100003:id;check.dataset.currency=checkId;
-  const num=node('strong','—','stat-value');check.append(label.cloneNode(true),num);if(checkId!==id)check.firstChild.replaceChildren(icon('points'),'Abyss Points');checkFigures.set(checkId,num);checkWallet.append(check);
+  const num=node('strong','—','stat-value');check.append(label.cloneNode(true),num);if(short!==name){check.firstChild.lastChild.textContent=name;if(fullName===name)for(const a of ['role','aria-label','title'])check.firstChild.removeAttribute(a)}if(checkId!==id)check.firstChild.replaceChildren(icon('points'),'Abyss Points');checkFigures.set(checkId,num);checkWallet.append(check);
   link.onclick=e=>{if(document.documentElement.classList.contains('dashboard-editing'))e.preventDefault()};
  }
  const energyGrid=$('overview')?.querySelector('.overview-grid');
