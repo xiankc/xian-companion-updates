@@ -571,7 +571,7 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
  const back=el('div','mobile-sheet-backdrop mobile-home-editor'),sheet=el('section','mobile-home-sheet mobile-layout-editor');
  sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Edit '+title);
  const head=el('div','mobile-home-sheet-head');
- const hint=groups[0]?.orderOnly?'Move Character tabs with the arrows. The first tab appears on the left.':groups.length?'Use the switches to show or hide blocks and the arrows to move them. Set two neighbours to Half to place them side by side.':'This view has no separate blocks to arrange.';
+ const art=groups.some(g=>g.items.some(x=>x.art)),hint=art?'Only for this phone. Tap a picture to change its place, size or photo. Use the arrows for the order, the switches to show or hide, and Half to put two cards side by side.':groups[0]?.orderOnly?'Move Character tabs with the arrows. The first tab appears on the left.':groups.length?'Use the switches to show or hide blocks and the arrows to move them. Set two neighbours to Half to place them side by side.':'This view has no separate blocks to arrange.';
  head.append(el('div','mobile-sheet-grip'),el('h2','','Edit '+title),el('p','mobile-home-hint',hint));
  if(home){
   const bannerBtn=el('button','mobile-banner-entry');bannerBtn.type='button';bannerBtn.innerHTML='<span class="mobile-banner-entry-icon" aria-hidden="true"></span><span><b>Home banner</b><small>Photo, position, look and animation</small></span><i aria-hidden="true">›</i>';
@@ -598,7 +598,7 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
     const row=el('div','mobile-home-row'),name=el('span','',item.label);
     const changed=action=>{save(group,action,item);resetBtn.disabled=false;draw(item)};
     const wide=!item.half,size=el('button','mobile-size');size.type='button';
-    size.innerHTML=sizeIcon(wide)+'<b>'+(wide?'Full':'Half')+'</b>';
+    size.innerHTML=sizeIcon(wide)+(art?'':'<b>'+(wide?'Full':'Half')+'</b>');
     size.setAttribute('aria-label',item.label+': '+(wide?'full width, tap for half':'half width, tap for full'));
     size.setAttribute('aria-pressed',String(item.half));
     if(item.key==='home-wallet'){size.disabled=true;size.setAttribute('aria-label','Currencies use the full row')}
@@ -615,6 +615,14 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
      if(icon)row.append(icon);
      up.setAttribute('aria-label','Move '+item.label+' tab up');down.setAttribute('aria-label','Move '+item.label+' tab down');
     }else{row.append(sw);row.classList.toggle('is-off',item.hidden)}
+    if(item.art){
+     const pic=el(item.picture?'button':'span','mobile-picture');pic.append(item.art());
+     if(item.picture){
+      pic.type='button';pic.disabled=item.hidden;pic.setAttribute('aria-label','Picture of '+item.label);pic.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>');
+      pic.onclick=()=>{window.XianScenes.open(item.node);$('#tk-editor')?.addEventListener('close',()=>{if(window.XianScenes.changed())resetBtn.disabled=false;draw(item)},{once:true})};
+     }
+     row.append(pic);
+    }
     row.classList.toggle('is-selected',item===selected);row.append(name);if(!group.orderOnly)row.append(size);row.append(up,down);list.append(row);
    });
   }
@@ -623,7 +631,7 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
  };
  const close=()=>{back.remove();sheet.remove();document.removeEventListener('keydown',esc);removeEventListener('hashchange',close)};
  const esc=e=>{if(e.key==='Escape'&&!$('.mobile-confirm'))close()};
- resetBtn.onclick=()=>confirmBox('Reset '+title+' layout?','Restore the original order, widths and visibility for '+title+'?','Reset',()=>{
+ resetBtn.onclick=()=>confirmBox('Reset '+title+' layout?','Restore the original order, widths'+(art?', visibility and pictures':' and visibility')+' for '+title+'?','Reset',()=>{
   reset();close();if(home)openHomeEditor();else window.XianMobile.editPage();
  });
  done.onclick=back.onclick=close;document.addEventListener('keydown',esc);addEventListener('hashchange',close);

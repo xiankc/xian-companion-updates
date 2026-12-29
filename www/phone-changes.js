@@ -1,5 +1,15 @@
 // What's new in the phone app. [topic, group, [[title, text, page, Character tab]]]
 window.XianPhoneChanges=[
+ ['Your own Checklist','Android',[
+  ['Place your own pictures','Checklist settings has Order, size and pictures. Tap a picture to move it, make it larger, change its opacity or choose your own photo. It only changes this phone.','checklist'],
+  ['Photos from your PC','A photo that you choose on a Checklist card in Windows also appears here, until you give that card its own.','checklist'],
+  ['Amounts on Home','Shugo Tokens, Fragments, Quna and Season Points no longer stay on a dash with the Energy block on.','overview'],
+  ['Energy as one total','Basic and Charged Energy stand together on the card. Tap it to see both apart.','checklist'],
+  ['Abyss orders and arenas','Lower and Outer Reshanta, Arena and Arena of Tactics each have a card with a picture.','checklist'],
+  ['Shorter ticket cards','Hide rewards makes Ascension Trial and Growth Dungeon smaller. Keys and tickets turn black and white at 0, with a switch for each.','checklist'],
+  ['Abyss ranking of all classes','Switch between Rangers and all classes, with the Legion of every player.','abyss'],
+  ['Your PC needs an update too','Your arena matches, the photos of your PC and the longer ranking appear after the next Windows version of XIAN Companion.','settings']
+ ]],
  ['Checklist with pictures','Android',[
   ['New Checklist','Today, tickets and this week as picture cards. Tap Daily Kinah, Gathering, Energy or Nightmare for the details.','checklist'],
   ['Tickets of your server','Growth Dungeon and Ascension Trial show the tickets you share between characters, with what they give.','checklist'],

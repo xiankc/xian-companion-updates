@@ -272,7 +272,7 @@ for(const parent of parents){
  for(const c of allCards)if(!grouped.has(c))clearPile(c);
  const vertical=stackGrid(parent);
  const stack=vertical&&visual.some(c=>prefs.cards[c.dataset.editKey]?.split>1);
- const layout=stack?window.XianDashboardLayout.splitRows(width,visual.map(c=>({...prefs.cards[c.dataset.editKey],id:c.dataset.editKey})),prefs.grids[gridKey(parent)]?.responsive!==false):window.XianDashboardLayout.fit(width,minWidth,visual.map(c=>({span:prefs.cards[c.dataset.editKey]?.span||1,slot:unreadFirst?undefined:prefs.cards[c.dataset.editKey]?.slot})),requested,prefs.grids[gridKey(parent)]?.responsive!==false,unreadFirst);
+ const layout=stack?window.XianDashboardLayout.splitRows(width,visual.map(c=>({...prefs.cards[c.dataset.editKey],id:c.dataset.editKey})),prefs.grids[gridKey(parent)]?.responsive!==false):window.XianDashboardLayout.fit(width,minWidth,visual.map(c=>({span:prefs.cards[c.dataset.editKey]?.span||window.XianPhoneScenes.span(c)||1,slot:unreadFirst?undefined:prefs.cards[c.dataset.editKey]?.slot})),requested,prefs.grids[gridKey(parent)]?.responsive!==false,unreadFirst);
  const signature=width+'|'+JSON.stringify(layout)+'|'+visual.map(c=>c.dataset.editKey+':'+!!prefs.cards[c.dataset.editKey]?.hidden).join(',');if(parent.dataset.editorLayout!==signature){layoutChanged=true;parent.dataset.editorLayout=signature}parent.dataset.editorColumns=String(stack?1:layout.columns);parent.dataset.editorGrid='true';
  const gap=parent.classList.contains('ech-row')?'var(--eh-space,16px)':'16px';
  for(const [property,value]of Object.entries({display:'grid','grid-template-columns':'repeat('+layout.columns+',minmax(0,1fr))','grid-template-areas':'none','align-items':'stretch',gap:stack?'16px 0':gap}))parent.style.setProperty(property,value,'important');
@@ -417,11 +417,15 @@ const ticketEditor=(()=>{
  const originals=new Map(), rendered=new WeakMap(), sizes=new WeakMap();
  const defaults={titleSize:13,titleWeight:600,valueSize:12,valueWeight:700,icon:16};
  const photoDefaults={x:50,y:50,zoom:100,opacity:80,brightness:100,saturation:100};
- const stock=c=>({...photoDefaults,opacity:c.dataset.progress==='arcana'?60:72});
+ // Picture cards on the Checklist have a place and blend of their own. Only the original artwork follows Home.
+ const isScene=c=>!!c.dataset.scene,scenePart=c=>c.querySelector('.ck-pic');
+ // An emblem is the small picture of the first cards. It has a glow behind it, a photo has a shade under the text.
+ const emblem=c=>c.querySelector('.ck-picture'),sceneDefaults={...photoDefaults,opacity:100,shade:100,glow:100};
+ const stock=c=>isScene(c)?{...sceneDefaults,x:+scenePart(c).dataset.x,y:+scenePart(c).dataset.y}:{...photoDefaults,opacity:c.dataset.progress==='arcana'?60:72};
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
  const fileKey=k=>typeof k==='string' && /^ticket-v-(?:private-)?[a-z0-9]+-[a-z0-9]+$/.test(k);
- const picture=c=>prefs.ticketPictures?.[c.dataset.progress]||{};
- const title=c=>c.querySelector(':scope>span small').textContent.trim();
+ const picture=c=>isScene(c)?window.XianPhoneScenes.picture(prefs.checklistPictures?.[c.dataset.scene],c.dataset.scene):prefs.ticketPictures?.[c.dataset.progress]||{};
+ const title=c=>isScene(c)?c.dataset.editorCardTitle:c.querySelector(':scope>span small').textContent.trim();
  const data=src=>new Promise((resolve,reject)=>{
   const img=new Image();
   img.onload=()=>resolve({url:src,w:img.naturalWidth,h:img.naturalHeight});
@@ -451,6 +455,41 @@ const ticketEditor=(()=>{
   if(typeof v.mono==='boolean')c.dataset.tkMono=v.mono?'on':'off';else delete c.dataset.tkMono;
   return {dx:width-w,dy:height-h};
  }
+ // The same crop as above, written in percentages so the card can change size without a new measurement.
+ function paintScene(c,pic,v,own){
+  const n=scenePart(c),zoom=v.zoom/100,art=n.parentElement,small=emblem(c),filter=v.brightness===100&&v.saturation===100?'':'brightness('+v.brightness/100+') saturate('+v.saturation/100+')';
+  if(small){
+   art.toggleAttribute('data-own',own);
+   if(!own){
+    n.removeAttribute('style');art.style.setProperty('--ck-glow-part',v.glow/100);art.style.setProperty('--ck-glow-x',v.x+'%');
+    Object.assign(small.style,{left:v.x+'%',translate:'0 '+(v.y-50)*2+'px',scale:String(zoom),opacity:String(v.opacity/100),filter});
+    return {dx:-art.clientWidth,dy:-200};
+   }
+  }
+  art.style.setProperty('--ck-shade',v.shade/100);
+  Object.assign(n.style,{inset:'auto',width:v.zoom+'%',height:v.zoom+'%',left:(1-zoom)*v.x+'%',top:(1-zoom)*v.y+'%',
+   backgroundImage:'url("'+pic.url+'")',backgroundPosition:v.x+'% '+v.y+'%',opacity:String(v.opacity/100),filter});
+  if(!pic.w)return null;
+  const w=n.parentElement.clientWidth,h=n.parentElement.clientHeight,scale=Math.max(w/pic.w,h/pic.h)*zoom;
+  return {dx:pic.w*scale-w,dy:pic.h*scale-h};
+ }
+ const photoOf=key=>window.XianPhoneScenes.photo(key)||assets.read(key);
+ const scenes=new WeakMap();
+ async function drawScene(c){
+  const v={...stock(c),...picture(c)},key=fileKey(v.selected)?v.selected:null,turn={key};
+  const before=scenes.get(c);turn.pic=before?.key===key?before.pic:null;scenes.set(c,turn);
+  if(key&&!turn.pic){
+   // Until the photo is read the card keeps what it showed.
+   try{turn.pic=await fromBlob(await photoOf(key))}catch{/* An unavailable photo falls back to the original artwork. */}
+   if(scenes.get(c)!==turn){release(turn.pic);return}
+  }
+  const src=scenePart(c).dataset.src;
+  if(turn.pic||src)paintScene(c,turn.pic||{url:src},v,!!turn.pic);
+  // A copy on Home may still show the old photo for a moment.
+  if(before?.pic&&before.pic!==turn.pic)setTimeout(()=>release(before.pic),4000);
+ }
+ window.XianScenes={paint(c){drawScene(c);return true},open,redraw(){drawScenes()},reset(){delete prefs.checklistPictures;save('Reset the pictures on the Checklist');drawScenes();assets.prune().catch(()=>{})},changed:()=>Object.keys(prefs.checklistPictures||{}).length>0};
+ const drawScenes=()=>{for(const c of main.querySelectorAll('[data-scene]'))drawScene(c)};
  const resize=new ResizeObserver(entries=>{
   for(const {target:c} of entries){
    if(!c.clientWidth)continue;
@@ -460,13 +499,13 @@ const ticketEditor=(()=>{
  });
  const sharedKeys=new Map();
  let revision=0;
- // Use the private image store for the four selected backgrounds, including pre-update choices.
+ // Use the private image store for the selected photos of Home and the Checklist, including pre-update choices.
  async function sharePictures(rev){
   const content=window.XianContent;
   if(!content||window.XianPrivate?.status().role!=='pc'||!cards.length)return;
-  const photos=content.tickets();
-  for(const c of cards){
-   const id=c.dataset.progress,v=picture(c);
+  const photos=content.tickets(),chosen=new Map([...cards.map(c=>[c.dataset.progress,picture(c)]),...Object.entries(prefs.checklistPictures||{}).map(([id,v])=>['checklist-'+id,v||{}])]);
+  for(const id of Object.keys(photos))if(!chosen.has(id))delete photos[id];
+  for(const [id,v] of chosen){
    if(!fileKey(v.selected)){delete photos[id];sharedKeys.delete(id);continue}
    const previous=sharedKeys.get(id);
    if(previous?.key===v.selected&&photos[id]?.image===previous.image){
@@ -487,6 +526,7 @@ const ticketEditor=(()=>{
  }
  async function reload(){
   const rev=++revision;
+  drawScenes();
   sharePictures(rev).catch(()=>{});
   await Promise.all(cards.map(async c=>{
    setType(c,prefs.ticketStyle);
@@ -508,38 +548,42 @@ const ticketEditor=(()=>{
  }
  reload();
  function attach(c,tools){
-  if(!originals.has(c)||tools.querySelector('[data-tool=picture]'))return;
+  if(!originals.has(c)&&!isScene(c)||tools.querySelector('[data-tool=picture]'))return;
   const b=button('',e=>{e.preventDefault();open(c)},tools);
   b.className='editor-icon';b.dataset.tool='picture';b.title='Edit '+title(c)+' image';
   b.setAttribute('aria-label',b.title);
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>';
  }
  function open(c){
-  const id=c.dataset.progress, saved=picture(c);
+  const scene=isScene(c),small=scene&&!!emblem(c),store=scene?'checklistPictures':'ticketPictures';
+  const id=scene?c.dataset.scene:c.dataset.progress, saved=picture(c);
   const v={...stock(c),...saved}, style={...defaults,...prefs.ticketStyle};
-  const modal=el('dialog',undefined,'tk-editor');modal.id='tk-editor';
+  const modal=el('dialog',undefined,'tk-editor');window.XianPhoneScenes.sheet(modal,()=>close.click());modal.id='tk-editor';
   modal.dataset.editorUi='true';modal.setAttribute('aria-labelledby','tk-title');
   const head=el('header'),h=el('h2','Edit '+title(c)+' image');h.id='tk-title';head.append(h);
   const close=button('',()=>modal.close(),head);
   close.setAttribute('aria-label','Close');
   close.innerHTML='<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>';
-  const frame=el('div',undefined,'tk-frame'),copy=el('div',undefined,'tk-card tk-preview');
-  const text=c.querySelector(':scope>span').cloneNode(true),ring=c.querySelector(':scope>i').cloneNode(true);
-  copy.append(text,ring);
+  const frame=el('div',undefined,'tk-frame'),copy=scene?c.cloneNode(true):el('div',undefined,'tk-card tk-preview');
+  const text=scene?null:c.querySelector(':scope>span').cloneNode(true),ring=scene?null:c.querySelector(':scope>i').cloneNode(true);
+  if(scene){copy.removeAttribute('style');for(const k of ['editKey','scene','rowKey','pinLook'])delete copy.dataset[k];copy.classList.remove('card','editor-edit-card');copy.classList.add('tk-scene');for(const k of ['role','tabindex','aria-expanded','aria-controls'])copy.removeAttribute(k);copy.querySelector('.ck-n').style.setProperty('font-size',getComputedStyle(c.querySelector('.ck-n')).fontSize,'important')}
+  else copy.append(text,ring);
   copy.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
   copy.querySelectorAll('[data-app-text-key]').forEach(n=>n.removeAttribute('data-app-text-key'));
   copy.querySelectorAll('[data-editor-ui]').forEach(n=>n.remove());
-  const poster=window.XianHomeEnergy?.frame?.(c)||null;
+  const poster=!scene&&window.XianHomeEnergy?.frame?.(c)||null;
   const previewWidth=poster?.width||sizes.get(c)||c.offsetWidth||270;
+  if(scene){copy.style.height=c.offsetHeight+'px';if(c.closest('[data-short-tickets]'))frame.dataset.shortTickets='';frame.classList.add('cl-board')}
   if(poster){copy.classList.add('tk-poster');copy.style.height=poster.height+'px'}
   const stage=el('div',undefined,'tk-stage');
   copy.style.width=previewWidth+'px';stage.append(copy);
   function fit(){
    const scale=Math.min(poster?1.25:1,stage.clientWidth/previewWidth);
+   if(scene)stage.style.width='100%';
    copy.style.transform='scale('+scale+')';stage.style.height=copy.offsetHeight*scale+'px';
   }
   // Update only the counters while the editor is open. Keep the crop draft intact.
-  const sourceValue=c.querySelector(':scope>span b'),sourceRing=c.querySelector(':scope>i');
+  const sourceValue=c.querySelector(scene?'.ck-n':':scope>span b'),sourceRing=c.querySelector(':scope>i');
   function counters(){
    const value=text.querySelector('b');
    if(!poster){value.replaceChildren(...Array.from(sourceValue.childNodes,n=>n.cloneNode(true)));return}
@@ -552,9 +596,9 @@ const ticketEditor=(()=>{
    ring.textContent=sourceRing.textContent;
    ring.style.setProperty('--progress',sourceRing.style.getPropertyValue('--progress'));
   });
-  changes.observe(sourceValue,{subtree:true,childList:true,characterData:true});
-  changes.observe(sourceRing,{childList:true,characterData:true,attributes:true,attributeFilter:['style']});
-  const hint=el('p','Drag to position the picture. Zoom in for more room.','tk-hint');
+  if(!scene)changes.observe(sourceValue,{subtree:true,childList:true,characterData:true});
+  if(!scene)changes.observe(sourceRing,{childList:true,characterData:true,attributes:true,attributeFilter:['style']});
+  const hint=el('p','Drag the picture to its place. Zoom in for more room. Only this phone changes.','tk-hint');
   frame.append(stage,hint);
   const scroller=el('div',undefined,'tk-scroll'),footer=el('footer');
   const status=el('div','','tk-status');status.setAttribute('role','status');
@@ -562,6 +606,7 @@ const ticketEditor=(()=>{
   let current=null,pan=null,overflow,working=false,applying=false;
   const thumbs=[],syncs=[];
   function render(){
+   if(scene){if(current)overflow=paintScene(copy,current,v,!!v.selected);for(const fn of syncs)fn();return}
    setType(copy,style);
    overflow=paint(copy,current,v);
    if(poster)for(const [k,n] of Object.entries(window.XianHomeEnergy.look({opacity:v.opacity/100,brightness:v.brightness/100,saturation:v.saturation/100},!v.selected)))copy.style.setProperty('--tk-'+k,n);
@@ -578,12 +623,15 @@ const ticketEditor=(()=>{
    return section;
   };
   function range(parent,label,obj,key,min,max,step,suffix){
-   const line=el('label',undefined,'tk-range'),input=el('input'),out=el('output');
+   const line=el('label',undefined,'tk-range'),input=el('input'),out=el('output');line.input=input;
    input.type='range';input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label',label);
    input.oninput=()=>{obj[key]=input.valueAsNumber;render()};
    line.append(el('span',label),input,out);parent.append(line);
-   syncs.push(()=>{input.value=obj[key];input.style.setProperty('--fill',100*(obj[key]-min)/(max-min)+'%');out.value=obj[key]+suffix});
+   syncs.push(()=>{const low=Number(input.min);input.value=obj[key];input.style.setProperty('--fill',100*(obj[key]-low)/(max-low)+'%');out.value=obj[key]+suffix});
+   return line;
   }
+  // The first three cards start with the picture that Home shows.
+  const originalName=scene&&['nightmare','ascension','growth'].includes(id)?'As on Home':'Original';
   const pic=group('Picture',true),row=el('div',undefined,'tk-file'),library=el('div',undefined,'tk-library');
   const file=el('input');file.type='file';file.accept=window.XianUploads.accept();file.hidden=true;
   const choose=button('Choose image…',()=>file.click(),row);
@@ -593,11 +641,13 @@ const ticketEditor=(()=>{
    if(favorites[v.selected])delete favorites[v.selected];else rememberCrop();
    reflectStar();
   },row);
-  function rememberCrop(){favorites[v.selected]=Object.fromEntries(Object.keys(photoDefaults).map(k=>[k,v[k]]))}
+  function rememberCrop(){favorites[v.selected]=Object.fromEntries(Object.keys(scene?sceneDefaults:photoDefaults).map(k=>[k,v[k]]))}
   function reflectStar(){favorite.textContent=favorites[v.selected]?'★':'☆';favorite.disabled=!v.selected;favorite.title='Keep this photo with its settings'}
   const count=el('small');row.append(libraryPick,count,file);pic.append(row,library);
   function select(entry){
    if(v.selected&&favorites[v.selected])rememberCrop();
+   // An emblem and a photo each have a size and place of their own.
+   if(small&&!v.selected!==!entry.key)Object.assign(v,entry.key?sceneDefaults:stock(c));
    current=entry.pic;v.selected=entry.key;
    if(favorites[v.selected])Object.assign(v,favorites[v.selected]);reflectStar();
    for(const t of thumbs)t.pick.setAttribute('aria-pressed',String(t===entry));
@@ -613,8 +663,9 @@ const ticketEditor=(()=>{
    entry.pick=button('',()=>select(entry),item);
    const name=key?'Choose saved image '+thumbs.length:'Use original image';
    entry.pick.setAttribute('aria-label',name);entry.pick.title=name;
-   const img=el('img');img.src=pic.url;img.alt='';entry.pick.append(img);
-   if(!key)entry.pick.append(el('span','Original'));
+   const img=el('img');img.src=pic.url;img.alt='';if(small&&!key)img.style.objectFit='contain';entry.pick.append(img);
+   if(!key)entry.pick.append(el('span',originalName));
+   else if(window.XianPhoneScenes.isPc(key))entry.pick.append(el('span','Your PC'));
    else{
     const remove=button('',()=>{
      if(favorites[entry.key]&&!confirm('Remove this favourite and its settings?'))return;
@@ -628,7 +679,10 @@ const ticketEditor=(()=>{
    library.append(item);thumbs.push(entry);
    return entry;
   }
-  if(poster){
+  // The switches for the Checklist are the ones in Checklist settings.
+  const look=scene&&['cube','shugo','nightmare','ascension','growth'].includes(id)?window.XianChecklist?.look:null;
+  if(look)v.mono=look.mono(id);else if(scene)delete v.mono;
+  if(poster||look){
    // Nothing chosen yet: the artwork of the app turns grey at 0 tickets, an own photo keeps its colour.
    const line=el('label',undefined,'tk-mono'),box=el('input'),words=el('span');
    box.type='checkbox';box.className='app-switch';box.setAttribute('role','switch');
@@ -636,18 +690,25 @@ const ticketEditor=(()=>{
    box.onchange=()=>{v.mono=box.checked;render()};
    syncs.push(()=>{
     box.checked=v.mono??!v.selected;
-    copy.toggleAttribute('data-mono',box.checked&&window.XianHomeEnergy.spent(window.XianHomeEnergy.reading(sourceValue.textContent)));
+    if(look)for(const n of [copy,copy.querySelector('.ck-art')])n.toggleAttribute('data-mono',box.checked&&sourceValue.querySelector('b')?.textContent==='0'&&!sourceValue.querySelector('em'));
+    else copy.toggleAttribute('data-mono',box.checked&&window.XianHomeEnergy.spent(window.XianHomeEnergy.reading(sourceValue.textContent)));
    });
    line.append(words,box);pic.append(line);
   }
-  range(pic,'Zoom',v,'zoom',100,300,1,'%');
+  if(small)syncs.push(()=>{zoom.input.min=v.selected?100:50});
+  const zoom=range(pic,small?'Size':'Zoom',v,'zoom',100,300,1,'%');
   range(pic,'Horizontal',v,'x',0,100,1,'%');
   range(pic,'Vertical',v,'y',0,100,1,'%');
-  const blend=group('Blend with the banner');
+  const blend=group(scene?'Opacity and blend':'Blend with the banner');
   range(blend,'Photo opacity',v,'opacity',0,100,1,'%');
+  if(scene){
+   // Tickets without their rewards have the text beside the picture, so there is no shade to change.
+   const shade=range(blend,'Shade over photo',v,'shade',0,100,1,'%'),glow=small?range(blend,'Glow',v,'glow',0,100,1,'%'):null;
+   syncs.push(()=>{shade.hidden=small&&!v.selected||'shortTickets' in frame.dataset;if(glow)glow.hidden=!!v.selected});
+  }
   range(blend,'Brightness',v,'brightness',30,150,1,'%');
   range(blend,'Saturation',v,'saturation',0,160,1,'%');
-  const type=group('Text & icons');
+  const type=scene?el('details'):group('Text & icons');if(scene)type.append(el('summary'));
   type.querySelector('summary').append(el('small','All four cards'));
   range(type,'Title size',style,'titleSize',11,18,1,' px');
   range(type,'Title weight',style,'titleWeight',400,900,100,'');
@@ -662,23 +723,23 @@ const ticketEditor=(()=>{
   };
   copy.onpointerdown=e=>{
    if(!current||!overflow||e.button!==0)return;
-   const scale=copy.getBoundingClientRect().width/previewWidth;
+   const scale=copy.getBoundingClientRect().width/previewWidth;e.preventDefault();
    pan={x:e.clientX,y:e.clientY,px:v.x,py:v.y,dx:overflow.dx*scale,dy:overflow.dy*scale};
    copy.setPointerCapture(e.pointerId);
   };
   copy.onpointermove=e=>{
    if(!pan)return;
-   if(pan.dx>0)v.x=clamp(Math.round(pan.px-(e.clientX-pan.x)*100/pan.dx),0,100);
-   if(pan.dy>0)v.y=clamp(Math.round(pan.py-(e.clientY-pan.y)*100/pan.dy),0,100);
+   if(Math.abs(pan.dx)>.5)v.x=clamp(Math.round(pan.px-(e.clientX-pan.x)*100/pan.dx),0,100);
+   if(Math.abs(pan.dy)>.5)v.y=clamp(Math.round(pan.py-(e.clientY-pan.y)*100/pan.dy),0,100);
    render();
   };
   copy.onlostpointercapture=copy.onpointerup=copy.onpointercancel=()=>pan=null;
-  button('Reset picture',()=>{Object.assign(v,stock(c));delete v.mono;select(thumbs[0])},footer).className='tk-quiet';
+  button('Reset picture',()=>{Object.assign(v,stock(c));if(look)v.mono=true;else delete v.mono;const pc=window.XianPhoneScenes.shared(id);select(thumbs.find(t=>pc&&t.key===pc.selected)||thumbs[0]);if(pc){Object.assign(v,pc);render()}},footer).className='tk-quiet';
   button('Cancel',()=>modal.close(),footer);
   const apply=button('Apply',async()=>{
    if(working)return;
    status.textContent='';applying=true;busy(true);
-   const beforePictures=prefs.ticketPictures,beforeStyle=prefs.ticketStyle;
+   const beforePictures=prefs[store],beforeStyle=prefs.ticketStyle;
    try{
     const keys=[],kept={};if(v.selected&&favorites[v.selected])rememberCrop();
     let selected=v.selected;
@@ -687,13 +748,16 @@ const ticketEditor=(()=>{
      if(entry.key===v.selected)selected=key;if(favorites[entry.key])kept[key]=favorites[entry.key];
      keys.push(key);
     }
-    prefs.ticketPictures={...beforePictures,[id]:{...v,selected,keys,favorites:kept}};
-    prefs.ticketStyle={...style};
-    if(!save('Edit '+title(c)+' picture and shared ticket style'))throw new Error();
-    await reload();
+    const next={...v,selected,keys,favorites:kept};if(scene)delete next.mono;
+    prefs[store]={...beforePictures,[id]:next};
+    if(scene&&window.XianPhoneScenes.same(id,{...v,keys:thumbs.slice(1).map(t=>t.key)},stock(c)))delete prefs[store][id];
+    if(!scene)prefs.ticketStyle={...style};
+    if(!save('Edit '+title(c)+(scene?' picture on the Checklist':' picture and shared ticket style')))throw new Error();
+    if(look&&look.mono(id)!==v.mono)look.setMono(id,v.mono);
+    if(scene){await drawScene(c);sharePictures(revision).catch(()=>{})}else await reload();
     modal.close();assets.prune().catch(()=>{});
    }catch{
-    prefs.ticketPictures=beforePictures;prefs.ticketStyle=beforeStyle;
+    prefs[store]=beforePictures;prefs.ticketStyle=beforeStyle;
     status.textContent='Could not save your changes. Free some storage and try again.';
    }finally{applying=false;busy(false)}
   },footer);
@@ -718,20 +782,20 @@ const ticketEditor=(()=>{
     const blob=await new Promise(r=>canvas.toBlob(r,'image/webp',.94));
     const image=await fromBlob(blob);
     if(!modal.open){release(image);return}
-    if(v.selected&&favorites[v.selected])rememberCrop();v.selected=null;Object.assign(v,photoDefaults);
+    if(v.selected&&favorites[v.selected])rememberCrop();v.selected=null;Object.assign(v,scene?sceneDefaults:photoDefaults);
     select(add(image,crypto.randomUUID(),blob));
    }catch{status.textContent='Choose a valid PNG, JPEG, WebP or AVIF up to 20 MB.'}
    finally{busy(false)}
   };
   head.tabIndex=-1;busy(true);modal.showModal();head.focus({preventScroll:true});
   (async()=>{
-   const original=await originals.get(c);
+   const original=await(scene?data(scenePart(c).dataset.src).catch(()=>null):originals.get(c));
    if(!modal.open)return;
    if(!original){status.textContent='Original artwork unavailable. Close and reopen the editor.';footer.querySelectorAll('button').forEach(b=>b.disabled=false);return}
    add(original,null);
    for(const k of (saved.keys||[]).filter(fileKey).slice(0,5)){
     try{
-     const image=await fromBlob(await assets.read(k));
+     const image=await fromBlob(await photoOf(k));
      if(!modal.open){release(image);return}
      add(image,k);
     }catch{status.textContent='A saved photo could not be loaded.'}
@@ -2609,9 +2673,18 @@ const changeLogPhone=document.documentElement.hasAttribute('data-mobile-app');
 const changeLogTopics=[
  ...window.XianPhoneChanges,
  ...changeLogPhone?[]:[['Checklist','Windows',[
+  ['A clear settings window','Checklist settings shows every card with its own picture. Show or hide cards per part of the page, pick your characters, and set what your tickets and pictures do.','checklist'],
+  ['Opacity of every picture','In Edit layout, Energy, Daily Kinah, Gathering, Cube Keys and Shugo Keys now have a photo button too. Change size, place, opacity and glow or choose your own photo. On photo cards, Shade over photo sets how dark the layer under the text is.','checklist'],
+  ['Dimensional Invasion per server','One entry a day, up to 7. At 0 the card gets a green edge and a check mark. After a daily reset the app counts one entry on until the game is read again.','checklist'],
+  ['No gaps in a row','When you hide a card, the other cards share the whole row.','checklist'],
+  ['Abyss orders by place','Lower Reshanta and Outer Reshanta each have a card with a picture and one total. Capital Commands stay apart. Outer Reshanta was not counted before.','checklist'],
+  ['Arena wins and entries','Arena shows 1v1 or 5v5, whichever is further, and Arena of Tactics has its own card. Both show what a win and a match give. The counters are read again since the game update of 16 December and fill in at your next login or match.','checklist'],
+  ['Tickets without rewards','Hide rewards makes the cards of Ascension Trial and Growth Dungeon smaller. Show rewards brings them back.','checklist'],
+  ['Photos on the Checklist','In Edit layout, click the photo button on a picture card to choose your own photo and set its place, zoom and blend. Home keeps its own settings.','checklist'],
+  ['Colour at 0','Cube Keys, Shugo Keys, Nightmare, Ascension Trial and Growth Dungeon turn black and white when nothing is left. Checklist settings has a switch for each.','checklist'],
   ['Checklist with pictures','Today comes first: Daily Kinah, Gathering, Energy, Cube Keys, Shugo Keys and Nightmare. Every card shows whether it counts for your character or your server. A task starts at 0 after the reset, and what is done stays green.','checklist'],
   ['Your drops while farming','Click Daily Kinah to see the Refining Stones and golden gear that dropped that day, what they are worth on the Bakarma market after the fee, and your best day. It counts from this update on.','checklist'],
-  ['Saved energy items','Click Energy to see the energy items in your bag and storage, and how much energy you have when you use them all.','checklist'],
+  ['Saved energy items','The card shows your Basic and Charged Energy together. Click it to see both apart, the energy items in your bag and storage, and how much energy you have when you use them all.','checklist'],
   ['What your tickets give','Ascension Trial and Growth Dungeon show the rewards of one ticket and of all your tickets. Pick the Growth Dungeon you usually run on the card or in Checklist settings.','checklist'],
   ['Gathering per day','Click Gathering for the materials of today and the past week on all your characters, with a button to Farm sessions.','checklist'],
   ['Fragments from Nightmare','After your next clear, Nightmare shows how many Phantasmal Fragments your own rank gives per ticket.','checklist']
@@ -2683,8 +2756,11 @@ const changeLogTopics=[
   ['Abyss rank on Home','Click your Abyss rank in the Home banner to open the Abyss page.','overview']
  ]]],
  ...changeLogPhone?[]:[['Abyss','Windows',[
-  ['Your place at a glance','Your place among Rangers and among all classes stands in bold, with a mark for the top 200 or the points you still need. Open both lists of the Abyss ranking in the game to fill it.','abyss'],
-  ['Top 10 Rangers','See the ten highest Rangers with their rank, kills, deaths, assists and Rank Points, and yourself below them.','abyss'],
+  ['Abyss ranking of all classes','Switch between Rangers and all classes. View more opens ten more places at a time, up to 100. You always stand below them. Open both lists of the Abyss ranking in the game once to fill it.','abyss'],
+  ['Legion in the ranking','Every player in the ranking now shows their Legion.','abyss'],
+  ['Points to the next rank','Point at a rank icon in the ranking to see its name, a bar and the points that are still needed.','abyss'],
+  ['Only fights between players','Deaths by monsters no longer count anywhere and never end a kill streak.','abyss'],
+  ['Your place at a glance','Your place among Rangers and among all classes stands beside a small trophy, with a mark for the top 200 or the points you still need.','abyss'],
   ['Open your opponents','Click an opponent or a Ranger to see the full profile. Back to Abyss returns you to the same place.','abyss'],
   ['Abyss Points this week','Every Abyss Point you earn counts live: monsters, players, quests, supply requests, boxes and sieges. Spending never lowers the number.','abyss'],
   ['Rank Points this week','See what you gained or lost since the weekly reset. It follows your fights live.','abyss'],
@@ -2699,7 +2775,7 @@ const changeLogTopics=[
   ['Dungeon and raid drops','See the Heroic and Unique drops of every dungeon with their icons and chances. Abyssal Forge: Ludra and the announced Chalice of Muspel are listed under Raids.','character','Dungeons'],
   ['Runs per dungeon','Combat performance on Dungeons only shows your runs of the selected dungeon. Pick a run or a single boss to compare your damage.','character','Dungeons'],
   ['Inventory value','See what your bag and storages are worth on the Bakarma market. Untick items you want to keep and the totals follow.','character','Inventory'],
-  ['Farm days and your best day','Farm sessions shows the past week per day, and your best day stays for good, also when it is older. Click a day to see its materials and Kinah. All days use today\'s Bakarma prices.','progress'],
+  ['Farm days and your best day','Farm sessions shows the past week per day, and your best day stays for good, also when it is older. Click a day below the table to see its materials and Kinah. In the View list your best day is gold. All days use today\'s Bakarma prices.','progress'],
   ['Odyle and Kinah colours','Pure Odyle is blue and Fine Odyle is green. Kinah amounts have their own colour and coin.','progress']
  ]]],
  ['Bow planner','Calculator',[
@@ -2772,7 +2848,7 @@ const xcArticles=changeLogTopics.flatMap(([, ,items])=>items);
 const xcKey=entry=>JSON.stringify(entry);
 const xcPending=new Set();
 function xcLoadRead(){
- const recent=new Set([...window.XianPhoneChanges.flatMap(topic=>topic[2].map(item=>item[0])),'Checklist with pictures','Your drops while farming','Saved energy items','What your tickets give','Gathering per day','Fragments from Nightmare','Damage per skill','Ten encounters at a time','New Settings window','Straight to the right editor','Pop-outs in one place','Arrange Abyss and Legion','One card at a time','Colour or black and white','Your place at a glance','Top 10 Rangers','Open your opponents','Lighter when left open','Farm days and your best day','Room for your settings','Top Abyss Ranks','Abyss and Legion on your phone','Shorter names on Home','Edit the blocks on Home','Energy at the centre','Growth Dungeon','Own menu icons','Back to Legion','Legion page','From member to player','Strongest and away','Joined and left','Home server','Equipment in groups','Gear at a glance','Divine stats chart','Daevanion on one line','Titles with their bonus','Abyss Points this week','Rank Points this week','Abyss Points by source','Update button','Players page','Search with server','Compare with your character','Saved players','Meter follows your runs','History per kind of run','World and Abyss bosses','Latest fight','Links at the top','Abyss at the top','Abyss rank on Home','Live assists and rank points','Abyss page','Kill feed','Abyss sessions and sieges','Abyss pop-out','Dungeon and raid drops','Runs per dungeon','Inventory value','Odyle and Kinah colours','Equipped stones','Personal skill targets','Stigma specialties','Arcana priorities','Build Advisor','Combat performance','Try Eclipse','Character dashboard','Training history','Dummy timer','Arcana skill totals','Hidden Cube spots','Ranger comparison','Heroic materials','Gather Limit','Live Kinah and Breeze Merchant','Daily Kinah and Buy Odyle Energy','Weekly purchases','Equipment and appearance','News read status','Abyss and Season Points','Pet filters','Ticket photos','Upgrade priority','Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
+ const recent=new Set([...window.XianPhoneChanges.flatMap(topic=>topic[2].map(item=>item[0])),'Abyss ranking of all classes','Legion in the ranking','Points to the next rank','Only fights between players','A clear settings window','Opacity of every picture','Dimensional Invasion per server','No gaps in a row','Abyss orders by place','Arena wins and entries','Tickets without rewards','Photos on the Checklist','Colour at 0','Checklist with pictures','Your drops while farming','Saved energy items','What your tickets give','Gathering per day','Fragments from Nightmare','Damage per skill','Ten encounters at a time','New Settings window','Straight to the right editor','Pop-outs in one place','Arrange Abyss and Legion','One card at a time','Colour or black and white','Your place at a glance','Open your opponents','Lighter when left open','Farm days and your best day','Room for your settings','Top Abyss Ranks','Abyss and Legion on your phone','Shorter names on Home','Edit the blocks on Home','Energy at the centre','Growth Dungeon','Own menu icons','Back to Legion','Legion page','From member to player','Strongest and away','Joined and left','Home server','Equipment in groups','Gear at a glance','Divine stats chart','Daevanion on one line','Titles with their bonus','Abyss Points this week','Rank Points this week','Abyss Points by source','Update button','Players page','Search with server','Compare with your character','Saved players','Meter follows your runs','History per kind of run','World and Abyss bosses','Latest fight','Links at the top','Abyss at the top','Abyss rank on Home','Live assists and rank points','Abyss page','Kill feed','Abyss sessions and sieges','Abyss pop-out','Dungeon and raid drops','Runs per dungeon','Inventory value','Odyle and Kinah colours','Equipped stones','Personal skill targets','Stigma specialties','Arcana priorities','Build Advisor','Combat performance','Try Eclipse','Character dashboard','Training history','Dummy timer','Arcana skill totals','Hidden Cube spots','Ranger comparison','Heroic materials','Gather Limit','Live Kinah and Breeze Merchant','Daily Kinah and Buy Odyle Energy','Weekly purchases','Equipment and appearance','News read status','Abyss and Season Points','Pet filters','Ticket photos','Upgrade priority','Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
  try{
   const read=JSON.parse(localStorage.getItem(xcReadKey));
   if(Array.isArray(read)){

@@ -102,6 +102,7 @@ function linkTicketPictures(){
  }
  function update(){
   const pictures=state.paired?content.tickets():{};
+  window.XianPhoneScenes?.update(pictures,content);
   for(const [card,entry] of cards){
    const next=pictures[card.dataset.progress];
    if(next&&entry.photo?.image===next.image&&entry.img){

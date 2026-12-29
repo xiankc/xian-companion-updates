@@ -77,7 +77,7 @@ window.XianBranding={journal,create({prefs,save,el,button,dialog,dialogStart,fra
   function retain(state){
    if(!state)return;
    for(const gallery of Object.values(state.bannerLibrary||{}))for(const item of gallery)keep.add(item.key);
-   for(const ticket of Object.values(state.ticketPictures||{}))for(const id of ticket.keys||[])keep.add(id);
+   for(const store of [state.ticketPictures,state.checklistPictures])for(const card of Object.values(store||{}))for(const id of card.keys||[])keep.add(id);
    keep.add(state.logoImageKey);keep.add(state.heroImageKey);keep.add(state.characterImageKey);
    for(const banner of Object.values(state.bannerThemes||{})){
     keep.add(banner.heroImageKey);keep.add(banner.characterImageKey);

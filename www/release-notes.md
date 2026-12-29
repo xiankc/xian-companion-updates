@@ -1,3 +1,37 @@
+XIAN Companion V1.105.0
+
+Abyss ranking · Switch between Rangers and all classes, with the Legion of every player. View more opens ten more places at a time, up to 100, and Show less closes the list again. Open both lists of the Abyss ranking in the game once to fill it.
+
+Rank icons · Point at a rank icon to see its name, a bar and the points to the next rank.
+
+Your place · Your places among Rangers and all classes are smaller, each with a trophy. The time of the last reading moved from the banner to the bottom of the page.
+
+Deaths by monsters · They no longer count anywhere. They are gone from Your fights and Session and never end a kill streak.
+
+XIAN Companion V1.104.0
+
+Checklist settings · A new window with the pictures of the cards. Show or hide every card, choose your characters, and set your rewards and black and white pictures.
+
+Pictures · Energy, Daily Kinah, Gathering and both keys are brighter. In Edit layout their photo button changes size, place, opacity and glow, or puts your own photo there. On photo cards you can make the dark layer over the picture lighter.
+
+Dimensional Invasion · Counts per server, up to 7. When every entry is used it turns green with a check mark, like Duty Missions.
+
+Columns · Hide a card and the others share the whole row.
+
+XIAN Companion V1.103.0
+
+Checklist · This week has pictures. All orders of Lower Reshanta are one card with one total, and Outer Reshanta is counted for the first time. Arena and Arena of Tactics show wins, entries and what each match gives. Buying and morphing Odyle Energy show your character and the server in one card.
+
+Arena counters · Read again after the game update of 16 December, now with wins and 5v5. They fill in at your next login or match.
+
+Energy · One total on the card. Open it for Basic and Charged Energy and the items you saved.
+
+Tickets · Hide the rewards for a smaller card. In Edit layout every picture card has a photo button with its own place, zoom and blend, apart from Home.
+
+Black and white · Cube Keys, Shugo Keys, Nightmare, Ascension Trial and Growth Dungeon lose their colour at 0. Switch it off per card in Checklist settings.
+
+Farm sessions · The days stand below the table and your best day is gold in the View list.
+
 XIAN Companion V1.102.0
 
 Checklist · A new page with pictures. Today comes first, every card says Server or Character, and a task starts at 0 after the reset. Click Daily Kinah for your drops and their worth, Energy for the energy items you saved, and Gathering for your materials. Ascension Trial and Growth Dungeon show what all your tickets give.

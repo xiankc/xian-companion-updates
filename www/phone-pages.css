@@ -31,17 +31,19 @@
  #checklist .rr-segments{position:relative!important;display:flex!important;padding:0!important}
  #checklist .rr-segments svg{position:absolute!important;left:12px!important;top:50%!important;translate:0 -50%!important;width:15px!important;height:15px!important;pointer-events:none!important;fill:none!important;stroke:var(--ec-muted,#aaa)!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
  #checklist .rr-segments select{height:36px!important;border:0!important;background-color:transparent!important;padding:0 34px 0 35px!important;font-size:13.5px!important}
- .cl-board .ck-section{gap:12px!important;margin-bottom:24px!important}
+ .cl-board .ck-section{margin-bottom:24px!important}
  .cl-board .ck-post{min-height:196px!important;padding:11px 12px 13px!important}
  .cl-board .ck-picture{top:38px!important}
  .cl-board .ck-post .ck-n i{font-size:12.5px!important}
- .cl-board .ck-energy .ck-n{font-size:14.5px!important}
- .cl-board .ck-mini{grid-template-columns:24px minmax(0,1fr) minmax(40px,84px) auto!important;padding:10px 14px!important}
+ .cl-board .ck-mini{padding:10px 14px!important}
+ .cl-board .ck-mini:has(>.ck-bar){grid-template-columns:24px minmax(0,1fr) minmax(40px,84px) auto!important}
  .cl-board .ck-tile{padding:12px 13px 14px!important}
+ .cl-board .ck-fold{height:36px!important;padding:0 11px 0 14px!important;font-size:13px!important}
  .cl-board .ck-ticket{min-height:0!important}
- .cl-board .ck-ticket .ck-left{min-height:104px!important;padding:14px 16px 10px!important}
+ .cl-board:not([data-short-tickets]) .ck-ticket .ck-left{min-height:104px!important;padding:14px 16px 10px!important}
+ .cl-board[data-short-tickets] .ck-ticket{min-height:112px!important}
  .cl-board .ck-ticket .ck-gives{padding:2px 16px 15px!important}
- .cl-board .ck-ticket .ck-art{bottom:auto!important;height:150px!important}
+ .cl-board:not([data-short-tickets]) .ck-ticket .ck-art{bottom:auto!important;height:150px!important}
  .cl-board .ck-gives select{height:38px!important;max-width:190px!important;font-size:13px!important}
  .cl-board .ck-purse{padding:15px 16px!important}
  .ck-item .sv-tile{width:84%!important;height:84%!important;background-image:url("storage-sheet.webp")!important;background-repeat:no-repeat!important;background-size:var(--sv-sheet) auto!important}
@@ -55,6 +57,69 @@
  .cl-board.ck-tray .ck-day small{white-space:normal!important;text-align:center!important;line-height:1.25!important}
  .cl-board.ck-tray .ck-link{height:40px!important;padding:0 11px 0 14px!important;font-size:13px!important}
  @media(max-width:350px){.cl-board .ck-coins{grid-template-columns:minmax(0,1fr)!important}}
+ /* This week. phone-scenes.js decides which cards take the whole row. */
+ .cl-board .ck-place{min-height:178px!important;padding:11px 12px 13px!important}
+ .cl-board .ck-place .stat-label{font-size:14px!important}
+ .cl-board .ck-goal{grid-template-columns:86px minmax(0,1fr) auto!important;margin-top:6px!important}
+ .cl-board .ck-tile .ck-top{min-height:32px!important}
+ .cl-board .ck-double .ck-top{gap:12px!important}
+ .cl-board .ck-both{gap:10px!important}
+ .cl-board .ck-both .ck-tag{padding:0 6px!important}
+ .cl-board .ck-both .ck-tag .ck-i{display:none!important}
+
+ /* Windows that open from below, with a grip like the other sheets */
+ .phone-dialog{inset:auto 0 0!important;width:100%!important;max-width:none!important;max-height:calc(100dvh - var(--mobile-status,0px) - 28px)!important;margin:0!important;padding-bottom:env(safe-area-inset-bottom)!important;border-width:1px 0 0!important;border-radius:18px 18px 0 0!important;font-family:inherit!important}
+ .phone-dialog[open]{animation:mobile-tip-up .22s cubic-bezier(.2,.8,.2,1)}
+ .phone-dialog>.mobile-sheet-grip{flex:none!important;margin:9px auto 0!important}
+ .phone-dialog>header{outline:0!important}
+ @media(prefers-reduced-motion:reduce){.phone-dialog[open]{animation:none}}
+
+ /* Checklist settings: the parts stand in one row above the list */
+ #checklist-settings{height:min(780px,calc(100dvh - var(--mobile-status,0px) - 28px))!important}
+ #checklist-settings .cks-head{padding:6px 12px 10px 16px!important;border:0!important}
+ #checklist-settings .cks-main{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
+ #checklist-settings .cks-rail{flex-direction:row!important;gap:0!important;margin:0 14px!important;padding:4px!important;border:1px solid var(--cks-line)!important;border-radius:12px!important}
+ #checklist-settings .cks-rail::before{inset:4px auto 4px 4px!important;width:calc((100% - 8px)/3)!important;height:auto!important;translate:calc(var(--cks-at,0)*100%) 0!important}
+ #checklist-settings .cks-tab{flex:1 1 0!important;width:auto!important;height:38px!important;padding:0 4px!important;gap:7px!important;justify-content:center!important;font-size:13px!important}
+ #checklist-settings .cks-tab svg{width:16px!important;height:16px!important}
+ #checklist-settings .cks-tab span{position:static!important;width:auto!important;height:auto!important;clip-path:none!important}
+ #checklist-settings .cks-body{padding:14px 14px 20px!important;scrollbar-gutter:auto!important}
+ #checklist-settings .cks-title{margin-bottom:12px!important}
+ #checklist-settings .cks-title :is(.cks-icon,h3){display:none!important}
+ #checklist-settings .cks-all{height:36px!important}
+ #checklist-settings .cks-foot .cks-done{height:40px!important}
+ #checklist-settings .phone-arrange{appearance:none;position:relative;display:flex!important;align-items:center;width:100%!important;min-height:62px!important;margin:0!important;padding:10px 40px 10px 14px!important;border:1px solid color-mix(in srgb,var(--cks-accent) 45%,var(--cks-line))!important;border-radius:11px!important;background:color-mix(in srgb,var(--cks-accent) 12%,var(--cks-card))!important;color:var(--cks-text)!important;text-align:left!important}
+ #checklist-settings .phone-arrange::after{content:"";position:absolute;right:18px;top:50%;width:7px;height:7px;border:solid var(--cks-light);border-width:1.8px 1.8px 0 0;translate:0 -50%;rotate:45deg}
+
+ /* The picture of a card: preview on top, large controls below */
+ #tk-editor{height:auto!important}
+ #tk-editor :is(h2,button,summary,label,output,small,p,span,b){font-family:inherit!important}
+ #tk-editor header{padding:6px 14px 10px 18px!important}
+ #tk-editor header button{width:40px!important;height:40px!important}
+ #tk-editor .tk-frame{margin:0 14px 8px!important;padding:14px 10px 12px!important}
+ #tk-editor .tk-hint{padding:0 4px!important;text-align:center!important;line-height:1.4!important}
+ #tk-editor .tk-scroll{padding:0 18px!important}
+ #tk-editor .tk-file{display:grid!important;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)!important;gap:8px!important}
+ #tk-editor .tk-file button{height:42px!important;padding:0 8px!important;white-space:nowrap!important}
+ #tk-editor .tk-file small{grid-column:1/-1!important}
+ #tk-editor .tk-library{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #tk-editor .tk-thumb>button:first-child{height:64px!important}
+ #tk-editor .tk-range{grid-template-columns:92px minmax(0,1fr) 46px!important;min-height:42px!important}
+ #tk-editor .tk-range input{height:36px!important}
+ #tk-editor .tk-range input::-webkit-slider-thumb{width:20px!important;height:20px!important;margin-top:-8px!important}
+ #tk-editor footer{padding:12px 14px!important}
+ #tk-editor footer button{height:42px!important}
+ #tk-editor .tk-apply{border-color:transparent!important;background:var(--ec-accent,var(--mobile-accent,#4299e1))!important;color:var(--ec-on-accent,#fff)!important}
+
+ /* The picture in front of a card in Edit Checklist */
+ .mobile-layout-editor .mobile-picture{appearance:none;position:relative!important;display:block!important;flex:none!important;box-sizing:border-box!important;width:42px!important;height:42px!important;margin:0!important;padding:0!important;overflow:visible!important;border:1px solid transparent!important;border-radius:10px!important;background:none!important}
+ .mobile-layout-editor button.mobile-picture{border-color:var(--ec-line,#3b3b3b)!important;background:var(--ec-card,#1b1b1b)!important}
+ .mobile-layout-editor button.mobile-picture:active{border-color:var(--ec-accent,#4299e1)!important}
+ .mobile-layout-editor .mobile-picture:disabled{opacity:.45}
+ .mobile-layout-editor .mobile-picture .phone-thumb{display:grid!important;place-items:center!important;width:100%!important;height:100%!important;border-radius:9px!important;background-size:cover!important}
+ .mobile-layout-editor .mobile-picture img{width:30px!important;height:30px!important;object-fit:contain!important}
+ .mobile-layout-editor .mobile-picture svg{position:absolute!important;right:-5px!important;bottom:-5px!important;box-sizing:border-box!important;width:19px!important;height:19px!important;padding:3.5px!important;border-radius:50%!important;fill:none!important;stroke:var(--ec-light,#99d4ff)!important;stroke-width:2.4!important;stroke-linecap:round!important;stroke-linejoin:round!important;background:var(--ec-raised,#2a2a2a)!important}
+ .mobile-layout-editor .mobile-home-row:has(.mobile-picture) .mobile-size{width:42px!important;padding:0!important}
  /* Dungeons and raids: two fields per line, numbers in one straight column */
  .dg-plan{margin-top:4px!important;gap:12px!important}
  .dg-plan .dg-controls{grid-template-columns:repeat(2,minmax(0,1fr)) auto!important;gap:10px!important}

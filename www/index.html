@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<script src="mobile-config.js"></script><script src="mobile-boot.js"></script><script src="player-lookup.js"></script><script src="phone-changes.js"></script><script src="phone-portraits.js"></script><script src="phone-pages.js"></script><link rel="stylesheet" href="mobile.css">
+<script src="mobile-config.js"></script><script src="mobile-boot.js"></script><script src="player-lookup.js"></script><script src="phone-changes.js"></script><script src="phone-portraits.js"></script><script src="phone-scenes.js"></script><script src="phone-pages.js"></script><link rel="stylesheet" href="mobile.css">
 <meta charset="utf-8">
 
 <meta name="theme-color" content="#0b1220">
@@ -5595,16 +5595,17 @@ window.XianContent=(()=>{
  }
 
  const ticketsId='xian_tickets_v1';
- // Only active Home card artwork crosses devices. Never include editing history or file names.
+ // Only active artwork of the Home and Checklist cards crosses devices. Never include editing history or file names.
  function ticketPhotos(value){
-  const out={};
-  for(const id of ['quickNightmare','quickAscension','quickDaily','arcana']){
+  const out={},scenes=Object.keys(value||{}).filter(id=>/^checklist-[a-z][a-z-]{1,30}$/.test(id)).slice(0,24);
+  for(const id of ['quickNightmare','quickAscension','quickDaily','arcana',...scenes]){
    const p=value?.[id];
    if(typeof p?.image!=='string'||!/^[a-f0-9]{64}$/.test(p.image))continue;
    const photo=out[id]={image:p.image};
    for(const [key,min,max,base] of [['x',0,100,50],['y',0,100,50],['zoom',100,300,100],['opacity',0,100,80],['brightness',30,150,100],['saturation',0,160,100]]){
     photo[key]=Number.isFinite(p[key])?Math.max(min,Math.min(max,p[key])):base;
    }
+   if(scenes.includes(id))photo.shade=Number.isFinite(p.shade)?Math.max(0,Math.min(100,p.shade)):100;
   }
   return out;
  }
@@ -5837,7 +5838,7 @@ window.XianContent=(()=>{
  }
  // These are cumulative weekly counters. Use the same rule for PC snapshots,
  // public checklist readings and individual alt observations.
- const weeklyCaps={buyOdyle:4,buyOdyleServer:16,morphOdyle:4,morphOdyleServer:16,commands:12,
+ const weeklyCaps={buyOdyle:4,buyOdyleServer:16,morphOdyle:4,morphOdyleServer:16,commands:12,outerCommands:12,
   abyssCommands:5,abyssCommandsVeteran:5,abyssCommandsElite:5,abyssCommandsSpecial:5};
  const isTrackedWeekly=key=>typeof key==='string'&&Object.hasOwn(weeklyCaps,key);
  function preferWeekly(key,old,v,now=Date.now()){
@@ -6083,11 +6084,13 @@ window.XianContent=(()=>{
    travel only this way and only while a phone is paired. Nothing here goes to the public snapshot. */
 ;(root=>{
  'use strict';
+ // Counters of the week that have no other way to the phone.
+ const counters=['arenaTeamWin','arenaTeamJoin','arenaTacticsWin'];
  const LIMIT=58000,DAY=86400000,kinds=['kill','death','assist','monster'],places=[20,22,23];
  const list=v=>Array.isArray(v)?v:[],whole=n=>Number.isSafeInteger(n)?n:0,text=(v,max)=>typeof v==='string'?v.slice(0,max):'';
  // One line of the ranking, with only what the page shows.
- const line=p=>[whole(p.id),whole(p.server),text(p.name,48),whole(p.place),whole(p.points),whole(p.grade),p.kills==null?null:whole(p.kills),whole(p.deaths),whole(p.assists)];
- const unline=([id,server,name,place,points,grade,kills,deaths,assists])=>({id,server,name,place,points,grade,kills,deaths,assists});
+ const line=p=>[whole(p.id),whole(p.server),text(p.name,48),whole(p.place),whole(p.points),whole(p.grade),p.kills==null?null:whole(p.kills),whole(p.deaths),whole(p.assists),text(p.legion,48),whole(p.job)];
+ const unline=([id,server,name,place,points,grade,kills,deaths,assists,legion,job])=>({id,server,name,place,points,grade,kills,deaths,assists,legion:legion||null,job:job||0});
  // Items with their amounts as one flat row.
  const goods=items=>Object.entries(items||{}).filter(([id,n])=>whole(Number(id))>0&&whole(n)>0).flatMap(([id,n])=>[Number(id),n]);
  const ungoods=row=>{const out={};for(let i=0;i<list(row).length;i+=2)out[row[i]]=row[i+1];return out};
@@ -6113,7 +6116,7 @@ window.XianContent=(()=>{
     return {v:1,names:names.rows,events:rows,
      readings:list(log.readings).slice(-200).map(r=>[r.at,r.last,r.rank,r.grade,r.points,r.kills,r.deaths,r.assists].map(whole)),
      sessions:list(log.sessions).slice(-24).map(s=>[text(s.zone,16),whole(s.start),whole(s.end),whole(s.points),s.rank==null?null:whole(s.rank)]),
-     ranks:Object.entries(log.ranks||{}).slice(0,4).map(([key,r])=>[whole(Number(key)),whole(r?.at),whole(r?.count),r?.cut==null?null:whole(r.cut),r?.own?line(r.own):0,list(r?.top).slice(0,10).map(line)]),
+     ranks:Object.entries(log.ranks||{}).slice(0,4).map(([key,r])=>[whole(Number(key)),whole(r?.at),whole(r?.count),r?.cut==null?null:whole(r.cut),r?.own?line(r.own):0,list(r?.top).slice(0,100).map(line)]),
      gains:list(log.gains).filter(g=>g?.at>=from).slice(-600).map(g=>[whole(g.at),whole(g.points),whole(g.rank),whole(g.away),g.from||0]),
      live:live?{active:live.active||null,week:live.week||null,score:live.score||null,start:live.start||null,game:live.game===true}:null};
    });
@@ -6145,13 +6148,14 @@ window.XianContent=(()=>{
     return {v:1,fights:all.slice(0,n).map(f=>[text(f.id,40),list(f.members).filter(m=>list(m?.skills).length).slice(0,12).map(m=>[names.add(text(m.name,40)),list(m.skills).slice(0,60).map(s=>s.slice(0,6).map(whole))])]),names:names.rows};
    });
   },
-  // What the owner's characters gathered and picked up per day, and what their tickets gave. Amounts only.
-  loot({farm,log}){
+  // What the owner's characters gathered and picked up per day, what their tickets gave and the arena counters of the main. Amounts only.
+  loot({farm,log,week}){
    if(!Array.isArray(farm)&&!log)return null;
    return trim(Math.min(list(log?.runs).length,80),n=>({v:1,
     farm:list(farm).slice(-120).map(d=>[text(d.date,10),text(d.character,40),whole(d.timeMs),whole(d.gathers),whole(d.automaticGathers),d.record?1:0,goods(d.items)]),
     days:log?list(log.days).slice(-120).map(d=>[text(d.date,10),text(d.character,40),d.record?1:0,goods(d.drops)]):null,
-    runs:n?list(log?.runs).slice(-n).map(r=>[whole(r.at),text(r.character,40),text(r.kind,20),whole(r.count),goods(r.items)]):[]}));
+    runs:n?list(log?.runs).slice(-n).map(r=>[whole(r.at),text(r.character,40),text(r.kind,20),whole(r.count),goods(r.items)]):[],
+    week:Array.isArray(week)?week.filter(t=>counters.includes(t?.key)).map(t=>[counters.indexOf(t.key),whole(t.count),whole(t.at),whole(t.reset)]):null}));
   },
   // Totals per item. No slots, serial numbers or character IDs.
   bag(stock){
@@ -6188,7 +6192,8 @@ window.XianContent=(()=>{
   },
   skills:v=>v?.v===1?{type:'combat-skills-copy',fights:new Map(list(v.fights).map(([id,members])=>[id,{type:'combat-skills',id,members:list(members).map(([i,skills])=>({name:v.names[i],skills}))}]))}:null,
   loot:v=>v?.v===1?{farm:list(v.farm).map(([date,character,timeMs,gathers,automaticGathers,record,items])=>({date,character,timeMs,gathers,automaticGathers,record:!!record,items:ungoods(items)})),
-   log:v.days?{type:'loot-log',days:v.days.map(([date,character,record,drops])=>({date,character,record:!!record,drops:ungoods(drops)})),runs:list(v.runs).map(([at,character,kind,count,items])=>({at,character,kind,count,items:ungoods(items)}))}:null}:null,
+   log:v.days?{type:'loot-log',days:v.days.map(([date,character,record,drops])=>({date,character,record:!!record,drops:ungoods(drops)})),runs:list(v.runs).map(([at,character,kind,count,items])=>({at,character,kind,count,items:ungoods(items)}))}:null,
+   week:Array.isArray(v.week)?v.week.filter(([i])=>counters[i]).map(([i,count,at,reset])=>({key:counters[i],count,at,reset})):null}:null,
   bag:v=>v?.v===1?{BagAt:v.at,Bag:list(v.rows).map(([Item,Amount,blocked])=>({Container:1,Item,Amount,Blocked:!!blocked}))}:null
  };
  if(typeof module==='object'&&module.exports){module.exports={pack,unpack,size,LIMIT};return}
@@ -6223,8 +6228,16 @@ window.XianContent=(()=>{
   for(const id of fights.keys())if(!wanted.includes(id))fights.delete(id);
   const all=wanted.map(id=>fights.get(id)).filter(Boolean);if(all.length)changed('skills',all);
  }
+ const week=new Map();let known='';
+ function counted(tasks){
+  for(const t of tasks)if(counters.includes(t?.key))week.set(t.key,{key:t.key,count:t.count,at:t.at,reset:t.reset});
+  // The page asks every few seconds. Only a new number is worth a new copy.
+  const next=JSON.stringify([...week.values()].map(t=>[t.key,t.count,t.reset]));
+  if(next!==known){known=next;changed('loot',{...latest.loot,week:[...week.values()]})}
+ }
  bridge.addEventListener('message',({data})=>{
   const type=data?.type;
+  if(type==='checklist'&&Array.isArray(data.dailyTasks))counted(data.dailyTasks);else if(type==='checklist-task')counted([data]);
   if(type==='pvp-log'&&Array.isArray(data.events))changed('abyss',{...latest.abyss,log:data});
   else if(type==='pvp-live'){
    // The live message carries the newest points. The full log follows only when a fight or session changed.
@@ -6863,7 +6876,7 @@ window.XianFarmCatalog = (() => {
  compare.append(el('summary','Compare rounds'),picker('Compare with',compared),compareBody);
  const history=el('details',null,'farm-history'),historyTitle=el('summary','Round history');
  history.append(historyTitle,picker('Saved rounds',historyList));
- card.append(header,panel,bar,week,stats,table,note,history,compare);
+ card.append(header,panel,bar,stats,table,note,history,compare,week);
  let optionKey='';
  const fmt=n=>Math.floor(n).toLocaleString('en-US');
  const stamp=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -7033,7 +7046,9 @@ window.XianFarmCatalog = (() => {
   const quotes=new Map((state.bakarmaQuotes?.items||[]).map(q=>[q.name.toLowerCase(),q.price]));
   const selected=selection==='current'?active:selectedHistory;
   const data=valueStock(selected?roundTotals(selected,now):selection==='today'?getToday(owner,now):selectedDay?dayTotals(selectedDay):{ms:0,gathers:0,items:{}},quotes,fee);
-  weekStrip(owner,now,quotes,fee);
+  // The best day stands out in the list as well.
+  const best=weekStrip(owner,now,quotes,fee),top=best&&(best.date===serverDayKey(new Date(now))?'today':'day:'+best.date);
+  for(const o of view.options)o.toggleAttribute('data-best',o.value===top);
   const daily=selection==='today'&&(model.automatic||data.untimed)||!!selectedDay&&data.untimed;
   metrics[1].caption.textContent=daily?'Materials':'Active time';
   metrics[3].value.parentElement.toggleAttribute('data-clock',daily&&!selectedDay);
@@ -8358,6 +8373,7 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
   person:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 4-6 7.5-6s6.7 2 7.5 6"/>',
   globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.7 4 5.7 4 9s-1 6.3-4 9c-3-2.7-4-5.7-4-9s1-6.3 4-9"/>',
   check:'<path d="m6 12.5 4 4 8-9"/>',right:'<path d="m9 6 6 6-6 6"/>',
+  morph:'<path d="M19.5 10A8 8 0 0 0 5 8.500V4.500M5 8.500h4M4.500 14A8 8 0 0 0 19 15.500v4m0-4h-4"/>',
   chest:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 11h7m4 0h7M7 5v15M17 5v15"/><rect x="10" y="10" width="4" height="4" rx="1"/>'
  };
  const svg=(name,cls)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('class','ck-i'+(cls?' '+cls:''));s.innerHTML=paths[name];return s};
@@ -8402,22 +8418,44 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
   if(main){n.dataset.rowGrid='';n.dataset.editorRowTitle=parent.dataset.editorRowTitle}
   parent.append(n);return n;
  }
+ // Cards that are switched off leave no gap: the others share the whole row.
+ function share(n,count,least){
+  n.dataset.allSteps??=n.dataset.columnSteps;
+  const steps=JSON.stringify(JSON.parse(n.dataset.allSteps).map(([from,columns])=>[from,Math.min(columns,Math.max(least,count))]));
+  if(n.dataset.columnSteps===steps)return false;
+  n.dataset.columnSteps=steps;return true;
+ }
  const today=section('today','Today'),posts=grid(today.n,'today',6,[[860,6],[430,3],[0,2]],true);
  const detail=el('div',null,'ck-detail');detail.id='checklist-detail';detail.hidden=true;detail.setAttribute('role','region');
  const tray=el('div',null,'cl-board ck-tray');tray.hidden=true;tray.append(detail);today.n.append(tray);
  const daily=grid(today.n,'daily',2,[[640,2],[0,1]]);
- const rewards=section('rewards','Tickets & rewards'),tickets=grid(rewards.n,'tickets',2,[[840,2],[0,1]],true),entries=grid(rewards.n,'entries',2,[[640,2],[0,1]]);
- const week=section('week','This week'),tiles=grid(week.n,'week',4,[[900,4],[640,3],[0,2]],true),allDone=el('p',null,'ck-empty');allDone.hidden=true;week.n.append(allDone);
+ const rewards=section('rewards','Tickets & rewards'),givesSwitch=button(null,()=>rosterOf().setRewards(!rosterOf().rewards()),'ck-link ck-fold'),tickets=grid(rewards.n,'tickets',2,[[840,2],[0,1]],true),entries=grid(rewards.n,'entries',2,[[640,2],[0,1]]);
+ givesSwitch.append(el('span'),svg('right'));rewards.n.querySelector('.ck-head').append(givesSwitch);
+ const week=section('week','This week'),places=grid(week.n,'week-places',4,[[900,4],[0,2]],true),tiles=grid(week.n,'week',5,[[1000,5],[640,3],[0,2]]),allDone=el('p',null,'ck-empty');allDone.hidden=true;week.n.append(allDone);
  const purse=section('balances','Balances',false),purses=grid(purse.n,'balances',1,[[0,1]],true);
 
  // ---- Today
  const postCards=new Map();
+ // The picture is an element of its own, so its place and blend never touch the shade under the text.
+ // An emblem is a small picture in front of a glow. An own photo takes the place of both.
+ const scenes=new Map(),painted=new WeakSet();
+ function scenery(n,art,id,x=50,y=30,emblem=null){
+  const pic=el('i',null,'ck-pic');art.prepend(pic);
+  n.dataset.scene=id;pic.dataset.x=x;pic.dataset.y=y;scenes.set(id,pic);
+  if(emblem){emblem.className='ck-picture';art.classList.add('ck-emblem');art.append(emblem);pic.dataset.src=emblem.getAttribute('src')}
+  else art.classList.add('ck-photo');
+  return pic;
+ }
+ function picturePath(n,src){
+  const pic=n.querySelector('.ck-pic');if(!src||pic.dataset.src===src)return;
+  pic.dataset.src=src;if(!window.XianScenes?.paint(n))pic.style.backgroundImage='url("'+src+'")';
+ }
  function post(id,title,look,{server=false,details=true}={}){
   const n=card(id,title,'ck-post'),art=el('div',null,'ck-art'),top=el('div',null,'ck-top'),body=el('div',null,'ck-body'),name=el('div',null,'ck-name');
-  if(look.photo)art.classList.add('ck-photo');else{art.style.setProperty('--ck-glow',look.glow);const img=icon(look.icon);img.className='ck-picture';art.append(img)}
+  if(look.photo)scenery(n,art,id);else{art.style.setProperty('--ck-glow',look.glow);scenery(n,art,id,50,50,icon(look.icon))}
   top.append(tag(server));name.append(label(look.text||id,title));body.append(name);n.append(art,top,body);
   const x={n,art,top,body,id,title,value:null,bar:null,ok:tick()};
-  if(id!=='energy'){x.value=value(look.text||id);x.bar=bar();body.append(x.value,x.bar)}
+  x.value=value(look.text||id);x.bar=bar();body.append(x.value,x.bar);
   if(details){
    name.append(svg('right','ck-chevron'));n.tabIndex=0;n.setAttribute('role','button');n.setAttribute('aria-controls',detail.id);n.setAttribute('aria-expanded','false');
    const toggle=()=>{open=id;picked=null;redraw();closeTray=window.XianPhoneSheet(tray,label(look.text||id,title).textContent,()=>{open=null;redraw()})};
@@ -8428,13 +8466,10 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
  }
  post('kinah','Daily Kinah',{icon:'kina',glow:'#b98a2e'});
  post('gathering','Gathering',{icon:'gathers',glow:'#2f9a56'},{server:true});
- const energy=post('energy','Energy',{icon:'crystal',glow:'#7a55d6',text:'basic'});
+ post('energy','Energy',{icon:'crystal',glow:'#7a55d6',text:'basic'});
  post('cube','Cube Keys',{icon:'hiddenCube',glow:'#a8463c'},{details:false});
  post('shugo','Shugo Keys',{icon:'shugo',glow:'#a5823a'},{details:false});
  post('nightmare','Nightmare',{photo:true});
- for(const [key,name] of [['basic','Basic'],['charged','Charged']]){
-  const line=el('div',null,'ck-energy'),v=value(key),b=bar();line.append(el('span',name),v,b);energy.body.append(line);energy[key]={line,value:v,bar:b};
- }
 
  // ---- Rows and tiles
  function mini(id,title,image,server,cls='ck-mini'){
@@ -8451,7 +8486,7 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
  // ---- Tickets with their rewards
  function ticketCard(id,title,look){
   const n=card(id,title,'ck-ticket'),art=el('div',null,'ck-art ck-photo'),left=el('div',null,'ck-left'),right=el('div',null,'ck-gives'),v=value(id);
-  left.append(tag(true),label(id,title),v);n.append(art,left,right);return {n,art,left,right,value:v,look};
+  scenery(n,art,id);left.append(tag(true),label(id,title),v);n.append(art,left,right);return {n,art,left,right,value:v,look};
  }
  const ascension=ticketCard('ascension','Ascension Trial'),growth=ticketCard('growth','Growth Dungeon');
  const givesHead=el('div',null,'ck-gives-head'),choice=el('select'),givesText=el('small'),givesRows=el('div',null,'ck-rewards'),givesNote=el('p');
@@ -8484,7 +8519,8 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
  function gathered(day){
   const quotes=new Map((state.bakarmaQuotes?.items||[]).map(q=>[q.name.toLowerCase(),q.price])),byName=new Map();
   for(const [id,count] of Object.entries(day?.items||{})){
-   const m=catalog?.materials[id],name=m?.[0]??catalog?.items[id]??info(Number(id)).name,x=byName.get(name)||{id:Number(id),name,count:0,sold:0,bound:0};
+   const m=catalog?.materials[id],name=m?.[0]??catalog?.items[id]??info(Number(id)).name;if(name==='Seed of Detection')continue;
+   const x=byName.get(name)||{id:Number(id),name,count:0,sold:0,bound:0};
    x.count+=count;if(m?.[1])x.bound+=count;else{x.sold+=count;x.id=Number(id)}byName.set(name,x);
   }
   const rows=[...byName.values()].map(x=>{const price=quotes.get(x.name.toLowerCase());return {...x,value:x.sold?price>0?Math.floor(price*x.sold*(1-fee()/100)):null:0}});
@@ -8494,7 +8530,7 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
 
  // ---- Details under the cards
  const dayName=(key,style)=>new Date(key+'T12:00:00').toLocaleDateString('en-GB',style||{day:'numeric',month:'short'});
- const kpi=(name,text,cls='',title='')=>{const n=el('span',null,'ck-kpi'+(cls?' '+cls:''));if(title)n.title=title;n.append(el('small',name),el('b',text));return n};
+ const kpi=(name,text,cls='',title='',image='')=>{const n=el('span',null,'ck-kpi'+(cls?' '+cls:'')),b=el('b');if(title)n.title=title;if(image)b.append(icon(image));b.append(text);n.append(el('small',name),b);return n};
  function goods(list,none){
   if(!list.length)return el('p',none,'ck-none');
   const n=el('div',null,'ck-goods');
@@ -8507,11 +8543,13 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
  }
  function week7(strip,selected,text){
   const n=el('div',null,'ck-days');n.setAttribute('role','group');n.setAttribute('aria-label','Past week and best day');
-  for(const b of strip.bars){
-   const x=button(null,()=>{picked=b.date;redraw()},'ck-day'),track=el('span'),i=el('i');i.style.height=Math.round(b.part*100)+'%';track.append(i);
-   x.append(track,el('b',b.day?text(b.value):'–'),el('small',b.today?'Today':dayName(b.date,strip.bars[0]===b&&strip.bars.length>7?undefined:{weekday:'short',day:'numeric'})));
-   if(b.best)x.dataset.best='';x.dataset.day=b.date;x.disabled=!b.day&&!b.today;x.setAttribute('aria-pressed',String(b.date===selected));
-   x.title=b.best?'Best day':'';n.append(x);
+  // The best day always comes first, also when it is one of the past seven.
+  const best=strip.bars.find(b=>b.best);
+  for(const b of [...(best?[best]:[]),...strip.bars.slice(-7)]){
+   const top=b===best&&!n.children.length,x=button(null,()=>{picked=b.date;redraw()},'ck-day'),track=el('span'),i=el('i');i.style.height=Math.round(b.part*100)+'%';track.append(i);
+   x.append(track,el('b',b.day?text(b.value):'–'),el('small',top?'Best · '+dayName(b.date):b.today?'Today':dayName(b.date,{weekday:'short',day:'numeric'})));
+   if(top)x.dataset.best='';x.dataset.day=top?'best':b.date;x.disabled=!b.day&&!b.today;x.setAttribute('aria-pressed',String(b.date===selected));
+   n.append(x);
   }
   return n;
  }
@@ -8527,8 +8565,7 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
    // The PC keeps the best day for as long as it stays the best.
    if(strip.best&&asks?.size&&!strip.best.record){const key=view.name+strip.best.date;if(key!==marked){marked=key;bridge?.postMessage({action:'loot',command:'record',date:strip.best.date,character:view.name})}}
    const worth=!d.rows.length?'0':!asks?'…':W.short(d.worth)+(d.missing?'*':'');
-   return [heading('Drops while farming Daily Kinah',dayText(date,now),kpi('Worth',worth,'',d.missing?'* Items without a price on the Bakarma market are not counted.':'After the '+fee()+'% market fee'),kpi('Golden drops',fmt(d.golden),d.golden?'ck-gold':''),
-     kpi(strip.best?'Best day · '+dayName(strip.best.date):'Best day',strip.best?W.short(score(strip.best)):'—')),
+   return [heading('Drops while farming Daily Kinah',dayText(date,now),kpi('Worth',worth,'',d.missing?'* Items without a price on the Bakarma market are not counted.':'After the '+fee()+'% market fee','kina'),kpi('Golden drops',fmt(d.golden),d.golden?'ck-gold':'')),
     goods(d.rows.map(r=>({...r,text:r.value==null?asks?'No price':'…':W.short(r.value),title:r.name+(r.value==null?'':' · '+fmt(r.value)+' Kinah')})),!window.XianPhoneMirror?.read('loot')?.log?'Your drops come from XIAN Companion on your PC.':date===now?'No drops yet today. Green and blue Refining Stones and golden gear appear here as soon as they drop.':'No drops recorded on this day.'),
     week7(strip,date,W.short)];
   },
@@ -8537,8 +8574,7 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
    const priced=[...worth.values()].some(x=>x.priced&&x.worth>0),score=d=>priced?worth.get(d).worth:d.gathers;
    const strip=W.strip(days,now,score),date=picked||now,day=days.find(d=>d.date===date),d=gathered(day),show=n=>priced?W.short(n):fmt(n);
    const list=d.rows.slice(0,8).map(r=>({id:r.id,name:r.name,count:r.count,text:r.value===null?'No price':r.sold?W.short(r.value):'Bound',title:r.name+(r.bound?' · '+fmt(r.bound)+' bound':'')}));
-   return [heading('Gathered on all characters',dayText(date,now),kpi('Worth',d.priced?W.short(d.worth)+(d.missing?'*':''):d.rows.length?'…':'0','',d.missing?'* Items without a price are not counted.':'After the '+fee()+'% market fee'),kpi('Gathers',fmt(day?.gathers||0)),
-     kpi(strip.best?'Best day · '+dayName(strip.best.date):'Best day',strip.best?show(score(strip.best)):'—'),link('Farm sessions',farmPage)),
+   return [heading('Gathered on all characters',dayText(date,now),kpi('Worth',d.priced?W.short(d.worth)+(d.missing?'*':''):d.rows.length?'…':'0','',d.missing?'* Items without a price are not counted.':'After the '+fee()+'% market fee','kina'),kpi('Gathers',fmt(day?.gathers||0)),link('Farm sessions',farmPage)),
     goods(list,!window.XianPhoneMirror?.read('loot')?'Your farm days come from XIAN Companion on your PC.':date===now?'Nothing gathered yet today.':'Nothing recorded on this day.'),week7(strip,date,show)];
   },
   energy(){
@@ -8547,9 +8583,15 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
    for(const [where,box] of [['Bag',packs?.bag],['Storage',packs?.storage]])if(box)for(const [n,id,each] of [[box.big,503700031,40],[box.small,503700032,10]])
     if(n>0)list.push({id,name:(each===40?'Odyle Energy':'Small Odyle Energy')+' · '+where,count:n,text:'+'+fmt(n*each),title:fmt(n)+' × '+each+' energy'});
    const extra=(packs?.bag?.sum||0)+(packs?.storage?.sum||0),next=el('b',null,'ck-next');
-   const parts=[kpi('Energy now',known?fmt(live):'—'),kpi('In items','+'+fmt(extra)),kpi('With every item used',known?fmt(live+extra):'—','ck-total')];
+   const parts=[kpi('In items','+'+fmt(extra)),kpi('With every item used',known?fmt(live+extra):'—','ck-total','','crystal')];
    if(!view.alt&&num(basic)){const n=el('span',null,'ck-kpi');n.append(el('small','Next +15'),next);parts.unshift(n)}
-   return [heading('Energy items you saved',packs?.bag?'Bag'+(packs.storage?' and storage':'')+' of '+view.name:'Waiting for the bag of '+view.name,...parts),
+   const meters=el('div',null,'ck-meters');
+   for(const [name,n,max] of [['Basic',basic,840],['Charged',charged,2000]]){
+    const line=el('div'),b=bar(),v=el('span',null,'ck-n');fill(b,num(n)?n/max:0);figure(v,num(n)?fmt(n):'—','/ '+fmt(max));
+    if(num(n)&&n>=max){line.dataset.full='';line.title=name==='Basic'?'Full. No new Basic Energy until you use some.':'Full'}
+    line.append(el('b',name),b,v);meters.append(line);
+   }
+   return [heading('Energy of '+view.name,packs?.bag?'With the items in your bag'+(packs.storage?' and storage':''):'Waiting for the bag of '+view.name,...parts),meters,
     goods(list,packs?.bag||packs?.storage?'No energy items saved right now.':'Log in on '+view.name+' once to read the energy items.')];
   },
   nightmare(){
@@ -8599,8 +8641,7 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
  const photos={nightmare:'quickNightmare',ascension:'quickAscension',growth:'quickDaily'};
  function photo(n,id){
   const home=document.querySelector('#overview .quick-track-card[data-progress='+photos[id]+']');if(!home)return;
-  const src=home.style.getPropertyValue('--tk-photo')||(home.querySelector(':scope>img')?'url("'+home.querySelector(':scope>img').src+'")':'');
-  if(src&&n.style.backgroundImage!==src)n.style.backgroundImage=src;
+  picturePath(n,/^url\("?(.*?)"?\)$/.exec(window.XianPhoneTicket?.(home,'photo')||home.style.getPropertyValue('--tk-photo'))?.[1]||home.querySelector(':scope>img')?.src);
  }
  function give(node,plan,total,about){
   const each=n=>(about?'≈ ':'')+(n>=100000?W.short(n):fmt(Math.round(n)));
@@ -8620,6 +8661,46 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
   parent.append(...parent.querySelectorAll(':scope>.editor-empty-slot'));
   return true;
  }
+ // Black and white as soon as nothing is left. Every card has its own switch in Settings.
+ const grey=(n,id,t)=>{const on=!!t&&t.count===0&&!(t.extra>0)&&rosterOf().mono(id);n.toggleAttribute('data-mono',on);n.querySelector('.ck-art').toggleAttribute('data-mono',on)};
+
+ // ---- This week: places with a picture and small tiles
+ const line=(name,x)=>{const n=el('div',null,'ck-goal'),v=value(x.id),b=bar(),gives=el('span',null,'ck-goal-gives');
+  for(const [image,text,title] of x.gives||[]){const g=el('span');g.title=title;g.append(icon(image),text);gives.append(g)}
+  n.append(el('span',name),gives,v,b);return {n,value:v,bar:b}};
+ function placeCard(t){
+  const n=card(t.id,t.name,'ck-place'),art=el('div',null,'ck-art'),top=el('div',null,'ck-top'),body=el('div',null,'ck-body');
+  const x={n,art,top,ok:tick(),lines:[]};scenery(n,art,t.id,...(t.at||[]));
+  top.append(tag(t.server));body.append(label(t.id,t.name),el('small',t.sub));
+  if(t.lines)for(const l of t.lines){const g=line(l.name,l);x.lines.push(g);body.append(g.n)}
+  else{x.value=value(t.id);x.bar=bar();body.append(x.value,x.bar)}
+  n.append(art,top,body);picturePath(n,'assets/checklist/'+t.id+'.webp');return x;
+ }
+ function drawPlace(x,t){
+  if(!t.lines){state4(x,t);return}
+  t.lines.forEach((l,i)=>{const g=x.lines[i],done=l.count>=l.target;figure(g.value,l.waiting?'—':fmt(Math.min(l.count,l.target)),'/ '+fmt(l.target));fill(g.bar,l.count/l.target);g.bar.classList.toggle('ck-done',done);g.n.title=l.note||''});
+  x.n.dataset.status=t.done?'done':'progress';x.n.title=t.note||'';
+  if(t.done){if(x.ok.parentElement!==x.top)x.top.append(x.ok)}else x.ok.remove();
+ }
+ // Entries are used up instead of filled, so nothing left is the finished state.
+ function drawUsed(x,t){
+  const done=!!t&&t.count===0&&!(t.extra>0);x.n.dataset.status=done?'done':t?'progress':'unknown';
+  x.n.title=t?.estimated?'Counted on from the last reading: one entry at every daily reset.':'';
+  if(done){if(x.ok.parentElement!==x.value)x.value.append(x.ok)}else x.ok.remove();
+ }
+ // Odyle Energy has a limit for the character and one for the server. One tile shows both.
+ function pairCard(t){
+  const n=card(t.id,t.name,'ck-tile ck-double'),top=el('div',null,'ck-top'),duo=el('span',null,'ck-duo'),both=el('div',null,'ck-both'),x={n,top,ok:tick(),sides:new Map()};
+  const badge=el('span');badge.append(t.id==='buyOdyle'?icon('kina'):svg('morph'));duo.append(icon('crystal'),badge);top.append(duo,label(t.id,t.name));
+  for(const s of t.sides){const side=el('div'),v=value(s.id),b=bar();side.append(tag(s.server),v,b);both.append(side);x.sides.set(s.id,{n:side,value:v,bar:b})}
+  n.append(top,both);return x;
+ }
+ function drawPair(x,t,hidden){
+  for(const s of t.sides){
+   const g=x.sides.get(s.id);g.n.hidden=hidden(s.id);figure(g.value,(s.minimum?'≥ ':'')+fmt(s.count),'/ '+fmt(s.target));fill(g.bar,s.count/s.target);g.bar.classList.toggle('ck-done',s.done);g.n.title=s.note||'';
+  }
+  x.n.dataset.status=t.done?'done':'progress';if(t.done){if(x.ok.parentElement!==x.top)x.top.append(x.ok)}else x.ok.remove();
+ }
  let purseCard=null,purseIn=null;
  function render(next){
   view=next;const edit=next.editing,hidden=id=>!edit&&rosterOf().hidden(id),hide=!edit&&next.mode==='hide',group=!edit&&next.mode==='group';
@@ -8627,42 +8708,49 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
   // Today
   const kinah=postCards.get('kinah'),gather=postCards.get('gathering');
   state4(kinah,next.tasks.battleKina);state4(gather,next.tasks.gathers);
-  const e=next.energy;
-  for(const [key,n,max] of [['basic',e?.count,840],['charged',e?.extra,2000]]){
-   const x=energy[key];figure(x.value,num(n)?fmt(n):'—','/ '+fmt(max));fill(x.bar,num(n)?n/max:0);x.line.hidden=hidden(key);
-   x.line.toggleAttribute('data-full',num(n)&&n>=max);x.line.title=num(n)&&n>=max?key==='basic'?'Full. No new Basic Energy until you use some.':'Full':'';
-  }
+  // One total like the other cards. Basic and Charged each have their own line in the details.
+  const e=next.energy,energy=postCards.get('energy'),parts=[['basic','Basic',e?.count,840],['charged','Charged',e?.extra,2000]].filter(([key])=>!hidden(key));
+  const known=parts.length&&parts.every(p=>num(p[2])),sum=parts.reduce((n,p)=>n+(p[2]||0),0),room=parts.reduce((n,p)=>n+p[3],0),full=num(e?.count)&&e.count>=840&&!hidden('basic');
+  figure(energy.value,known?fmt(sum):'—','/ '+fmt(room));fill(energy.bar,known?sum/room:0);energy.n.toggleAttribute('data-full',full);
+  energy.n.title=known?parts.map(p=>p[1]+' '+fmt(p[2])+' / '+fmt(p[3])).join(' · ')+(full?'\nBasic Energy is full. No new energy until you use some.':''):'';
   count(postCards.get('cube'),next.cube);postCards.get('cube').n.title=next.cubeNote||'';
-  count(postCards.get('shugo'),next.tickets[1],21);count(postCards.get('nightmare'),next.tickets[4],14);photo(postCards.get('nightmare').art,'nightmare');
+  count(postCards.get('shugo'),next.tickets[1],21);count(postCards.get('nightmare'),next.tickets[4],14);photo(postCards.get('nightmare').n,'nightmare');
+  grey(postCards.get('cube').n,'cube',next.cube);grey(postCards.get('shugo').n,'shugo',next.tickets[1]);grey(postCards.get('nightmare').n,'nightmare',next.tickets[4]);
   moved=place(posts,[['kinah','battleKina'],['gathering','gathers'],['energy'],['cube','cube'],['shugo','ticket-1'],['nightmare','ticket-4']]
    .filter(([id,key])=>id==='energy'?!(hidden('basic')&&hidden('charged')):!hidden(key)).map(([id])=>postCards.get(id).n))||moved;
-  function cards(list,make){
-   const seen=list.filter(t=>!hidden(t.id));
-   for(const t of seen){if(!rows.has(t.id))rows.set(t.id,make(t));state4(rows.get(t.id),t);rows.get(t.id).art.dataset.grade=t.grade||''}
+  moved=share(posts,posts.querySelectorAll(':scope>.ck-card').length,3)||moved;
+  if(window.XianScenes)for(const {n} of postCards.values())if(n.isConnected&&!painted.has(n)){painted.add(n);window.XianScenes.paint(n)}
+  function cards(list,make,draw=state4){
+   const seen=list.filter(t=>!(t.keys||[t.id]).every(hidden));
+   for(const t of seen){if(!rows.has(t.id))rows.set(t.id,make(t));draw(rows.get(t.id),t);const art=rows.get(t.id).art;if(art&&!t.keys)art.dataset.grade=t.grade||''}
    const left=seen.filter(t=>!(hide&&t.done));
    return {seen,nodes:(group?[...left.filter(t=>!t.done),...left.filter(t=>t.done)]:left).map(t=>rows.get(t.id).n)};
   }
-  const day=cards(next.daily,t=>mini(t.id,t.name,t.image,t.server));moved=place(daily,day.nodes)||moved;
+  const day=cards(next.daily,t=>mini(t.id,t.name,t.image,t.server));moved=place(daily,day.nodes)||moved;moved=share(daily,day.seen.length,1)||moved;
   const all=[next.tasks.battleKina,next.tasks.gathers].filter(t=>!hidden(t.id)).concat(day.seen);today.progress.set(all.filter(t=>t.done).length,all.length);
   // Tickets
+  const gives=rosterOf().rewards();host.toggleAttribute('data-short-tickets',!gives);givesSwitch.setAttribute('aria-expanded',String(gives));put(givesSwitch.firstChild,gives?'Hide rewards':'Show rewards');
   const left=t=>t?t.count+(t.extra||0):null;
   const a=next.tickets[80000001],aLeft=left(a),aPlan=W.ascensionPlan(loot.runs,aLeft);
-  count(ascension,a,3);photo(ascension.art,'ascension');
+  count(ascension,a,3);photo(ascension.n,'ascension');grey(ascension.n,'ascension',a);
   keep(ascension.right,['v',aLeft,aPlan.rows,aPlan.seen?.at],()=>{
    const head=el('div',null,'ck-gives-head'),list=el('div',null,'ck-rewards');head.append(el('small',givesTitle(aLeft)));give(list,aPlan,aLeft,false);
    return [head,list,el('p',aPlan.seen?'From your clear on '+dayAt(aPlan.seen.at):'At the full score of 7,000')];
   });
   if(ascension.right.querySelector('.ck-rewards'))give(ascension.right.querySelector('.ck-rewards'),aPlan,aLeft,false);
   const g=next.tickets[101],gLeft=left(g),usual=W.usualGrowth(loot.runs,rosterOf().growth()),gPlan=W.growthPlan(usual,loot.runs,gLeft);
-  count(growth,g,14);photo(growth.art,'growth');put(givesText,givesTitle(gLeft));if(choice.value!==usual)choice.value=usual;
+  count(growth,g,14);photo(growth.n,'growth');grey(growth.n,'growth',g);put(givesText,givesTitle(gLeft));if(choice.value!==usual)choice.value=usual;
   give(givesRows,gPlan,gLeft,gPlan.about);put(givesNote,gPlan.place+(gPlan.seen?' · from your last '+(gPlan.seen.tickets>1?gPlan.seen.tickets+' tickets':'ticket'):''));
   moved=place(tickets,[[ascension,'ticket-80000001'],[growth,'ticket-101']].filter(([,id])=>!hidden(id)).map(([x])=>x.n))||moved;
-  for(const [id,title,image,format] of [['ticket-8','Dimensional Invasion','invasion'],['ticket-3','Lower Abyss','abyss',duration]])count(lineCard(id,title,image,false),next.tickets[id.slice(7)],0,format);
-  moved=place(entries,['ticket-8','ticket-3'].filter(id=>!hidden(id)).map(id=>lines.get(id).n))||moved;
+  const invasion=lineCard('ticket-8','Dimensional Invasion','invasion',true);count(invasion,next.tickets[8],7);drawUsed(invasion,next.tickets[8]);
+  count(lineCard('ticket-3','Lower Abyss','abyss',false),next.tickets[3],0,duration);
+  const extra=['ticket-8','ticket-3'].filter(id=>!hidden(id));moved=place(entries,extra.map(id=>lines.get(id).n))||moved;moved=share(entries,extra.length,1)||moved;
   rewards.n.hidden=!edit&&!tickets.querySelector('.ck-card')&&!entries.querySelector('.ck-card');
   // This week
-  const w=cards(next.weekly,t=>mini(t.id,t.name,t.image,t.server,'ck-tile'));moved=place(tiles,w.nodes)||moved;week.progress.set(w.seen.filter(t=>t.done).length,w.seen.length);
-  allDone.hidden=w.nodes.length>0;put(allDone,w.seen.length?'Everything for this week is done.':'No visible weekly tasks.');
+  const p=cards(next.places,placeCard,drawPlace),w=cards(next.weekly,t=>t.sides?pairCard(t):mini(t.id,t.name,t.image,t.server,'ck-tile'),(x,t)=>t.sides?drawPair(x,t,hidden):state4(x,t)),both=p.seen.concat(w.seen);
+  moved=place(places,p.nodes)||moved;moved=place(tiles,w.nodes)||moved;
+  moved=share(places,p.seen.length,2)||moved;moved=share(tiles,w.seen.length,2)||moved;week.progress.set(both.filter(t=>t.done).length,both.length);
+  allDone.hidden=p.nodes.length+w.nodes.length>0;put(allDone,both.length?'Everything for this week is done.':'No visible weekly tasks.');
   // Balances
   if(!purseCard){purseCard=card('balances','Balances','ck-purse');purseIn=el('div',null,'ck-coins');purseCard.append(purseIn)}
   const money=next.balances.filter(b=>!hidden(b.id));
@@ -8673,10 +8761,113 @@ window.XianChecklistBoard=({roster:rosterOf,icon,duration,bridge,redraw})=>{
  }
  bridge?.postMessage({action:'loot',command:'read'});
  window.addEventListener('xian-market-prices',()=>{if(open==='gathering')redraw()});
- return {host,render,tick:tickEnergy,receive(m){
+ // The picture that a card shows now, for the list in Settings.
+ const art=id=>{const pic=scenes.get(id);if(!pic||pic.closest('.ck-emblem:not([data-own])'))return null;return {image:pic.style.backgroundImage,at:pic.style.backgroundPosition||pic.dataset.x+'% '+pic.dataset.y+'%'}};
+ return {host,render,art,tick:tickEnergy,receive(m){
   if(m?.type==='farm-session'&&Array.isArray(m.days)){farm=m.days;return true}
   if(m?.type==='loot-log'&&Array.isArray(m.days)&&Array.isArray(m.runs)){loot={days:m.days,runs:m.runs};return true}
   return false;
+ }};
+};
+
+// Checklist settings on Windows: which cards and characters you see and how the tickets look.
+// checklist-roster.js keeps every choice. This file only draws the window and passes a change on.
+window.XianChecklistSettings=function({page,rows,icon,art,apOptions,hiddenRows,hiddenNames,state,change,setGrowth,setRewards,setMono}){
+ const R=window.XianRoster,{el,button}=R;
+ const paths={
+  cards:'M3 4h8v7H3z M13 4h8v7h-8z M3 13h8v7H3z M13 13h8v7h-8z',people:'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7Z M2.500 20c.6-3.800 3-5.500 6.500-5.500s5.900 1.700 6.500 5.500 M16 4.500a3.500 3.500 0 0 1 0 6.300 M18 14.800c2 .7 3.200 2.400 3.500 5.200',
+  tickets:'M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z M14 6v2 M14 11v2 M14 16v2',reading:'M4 8V5a1 1 0 0 1 1-1h3 M16 4h3a1 1 0 0 1 1 1v3 M20 16v3a1 1 0 0 1-1 1h-3 M8 20H5a1 1 0 0 1-1-1v-3 M7 12h10',
+  settings:'M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6m8 4v6',morph:'M19.500 10A8 8 0 0 0 5 8.500V4.500M5 8.500h4M4.500 14A8 8 0 0 0 19 15.500v4m0-4h-4'
+ };
+ // The same names, order and pictures as the cards on the page.
+ const sections=[['Today',['battleKina','gathers','basic','charged','cube','ticket-1','ticket-4','dutyMissions','supplyRequests']],['Tickets & rewards',['ticket-80000001','ticket-101','ticket-8','ticket-3']],
+  ['This week',['lower-reshanta','outer-reshanta','arena','battlefield','abyssGain','supplyRequestsWeekly','buyOdyle','buyOdyleServer','morphOdyle','morphOdyleServer','commands']],['Balances',[]]];
+ const names={battleKina:'Daily Kinah',gathers:'Gathering',cube:'Cube Keys','ticket-1':'Shugo Keys',abyssGain:'Abyss Points gained','currency-930100011':'Shugo Tokens','currency-930100017':'Fragments'};
+ const images={battleKina:'kina',basic:'crystal',charged:'crystal',cube:'hiddenCube'},photos={battleKina:'kinah',gathers:'gathering',basic:'energy',charged:'energy','ticket-1':'shugo','ticket-4':'nightmare','ticket-80000001':'ascension','ticket-101':'growth'};
+ const places=['lower-reshanta','outer-reshanta','arena','battlefield'];
+ function cards(){
+  const list=new Map();
+  for(const r of rows){
+   const id=r.part?.set||r.id;if(list.has(id)){list.get(id).keys.push(r.id);continue}
+   const [name,...more]=(r.part?.setLabel||r.label).replace(' per server','').split(' · '),money=r.group==='Character';
+   list.set(id,{id,keys:[r.id],name:names[id]||name,note:money?r.account?'Account':'Character':[r.shared?'Server':'Character',...more].join(' · '),image:images[id]||r.image,money});
+  }
+  const used=new Set(sections.flatMap(s=>s[1])),rest=[...list.values()].filter(c=>!used.has(c.id));
+  // A new counter without a place of its own still gets a switch.
+  return sections.map(([title,ids])=>({title,cards:ids.map(id=>list.get(id)).filter(Boolean).concat(rest.filter(c=>title===(c.money?'Balances':'This week')))}));
+ }
+ function thumb(card){
+  const n=el('span',null,'cks-art'),scene=photos[card.id]||card.id,own=art?.(scene);
+  if(own?.image||places.includes(card.id)){n.classList.add('cks-photo');n.style.backgroundImage=own?.image||'url("assets/checklist/'+card.id+'.webp")';n.style.backgroundPosition=own?.at||'center'}
+  else n.append(icon(card.image));
+  if(/^buyOdyle/.test(card.id)||/^morphOdyle/.test(card.id)){
+   const badge=el('i');n.replaceChildren(icon('crystal'),badge);badge.append(/^buy/.test(card.id)?icon('kina'):R.glyph(paths.morph));
+  }
+  return n;
+ }
+ const toggle=(label,on,run)=>{const n=el('input',null,'app-switch');n.type='checkbox';n.setAttribute('role','switch');n.setAttribute('aria-label',label);n.checked=on;n.onchange=()=>run(n.checked);return n};
+ function tile(picture,name,note,label,on,run){
+  const n=el('label',null,'cks-tile'),copy=el('span',null,'cks-copy'),line=el('small',note),box=toggle(label,on,value=>{n.toggleAttribute('data-off',!value);run(value,line)});
+  copy.append(el('b',name),line);n.append(picture,copy,box);n.toggleAttribute('data-off',!on);n.box=box;return n;
+ }
+ const grid=list=>{const n=el('div',null,'cks-grid');n.append(...list);return n};
+ function row(title,note,control){const n=el('label',null,'cks-row'),copy=el('span',null,'cks-copy');copy.append(el('b',title),el('small',note));n.append(copy,control);return n}
+ const heading=(title,...more)=>{const n=el('header',null,'cks-heading');n.append(el('h4',title),...more);return n};
+
+ const parts={
+  cards(){
+   return [window.XianPhoneScenes.settingsRow(()=>win.close())].concat(cards().flatMap(({title,cards:list})=>{
+    const count=el('small'),all=button(null,()=>{const show=list.some(c=>!on(c));change(hiddenRows,list.flatMap(c=>c.keys),show);tiles.forEach(t=>{t.box.checked=show;t.toggleAttribute('data-off',!show)});tally()},'cks-all');
+    const on=c=>!c.keys.every(k=>hiddenRows.has(k));
+    const tiles=list.map(c=>tile(thumb(c),c.name,c.note,c.name+' · '+c.note,on(c),value=>{change(hiddenRows,c.keys,value);tally()}));
+    function tally(){const n=list.filter(on).length;count.textContent=n+' of '+list.length;all.textContent=n<list.length?'Show all':'Hide all';all.setAttribute('aria-label',all.textContent+' in '+title)}
+    tally();return [heading(title,count,all),grid(tiles)];
+   }));
+  },
+  people(){
+   return [grid(R.displayNames().map(name=>{
+    const m=R.member(name),face=el('span',null,'cks-art');face.append(R.badge(name));
+    return tile(face,name,name===R.main?'Main character':[m?.level?'Lv. '+m.level:'',m?.job].filter(Boolean).join(' · ')||'Alt',name,!hiddenNames.has(name),value=>change(hiddenNames,[name],value));
+   }))];
+  },
+  tickets(){
+   const s=state(),usual=el('select');usual.add(new Option('Follow my last run',''));
+   for(const [key,g] of Object.entries(window.XianChecklistRewards.growth)){const o=new Option(g.name,key);o.title=g.place;usual.add(o)}
+   usual.value=s.growth||'';usual.setAttribute('aria-label','Growth Dungeon that you usually run');usual.onchange=()=>setGrowth(usual.value||null);
+   const list=[['cube','cube','Cube Keys'],['shugo','ticket-1','Shugo Keys'],['nightmare','ticket-4','Nightmare'],['ascension','ticket-80000001','Ascension Trial'],['growth','ticket-101','Growth Dungeon']];
+   const image={cube:'hiddenCube','ticket-1':'shugo'},words=on=>on?'Black and white':'Keeps its colour';
+   return [row('Show rewards','What your tickets give, next to Ascension Trial and Growth Dungeon.',toggle('Show rewards',s.rewards,setRewards)),row('Growth Dungeon','The dungeon that you usually run.',usual),
+    heading('Black and white at 0'),el('p','The picture gets its colour back with your next key or ticket.','cks-note'),
+    grid(list.map(([id,row,name])=>tile(thumb({id:row,image:image[row]}),name,words(s.mono(id)),name+' black and white at 0',s.mono(id),(value,note)=>{setMono(id,value);note.textContent=words(value)})))];
+  },
+  reading(){return apOptions?.childNodes.length?[apOptions]:[]}
+ };
+ const about={cards:['Cards','What you see on the Checklist and in Overview.'],people:['Characters','Who has a tab and a column in Overview.'],tickets:['Tickets','Rewards and pictures of your keys and tickets.'],reading:['Reading','Counters that need some help from the screen.']};
+
+ const win=el('dialog');win.id='checklist-settings';win.dataset.editorUi='true';win.setAttribute('aria-labelledby','cks-title');page.append(win);
+ const badge=key=>{const n=el('span',null,'cks-icon');n.append(R.glyph(paths[key]));return n};
+ const head=el('header',null,'cks-head'),title=el('h2','Checklist settings'),shut=button(null,()=>win.close(),'cks-close'),rail=el('nav',null,'cks-rail'),body=el('div',null,'cks-body'),main=el('div',null,'cks-main'),foot=el('footer',null,'cks-foot'),done=button('Done',()=>win.close(),'cks-done');
+ window.XianPhoneScenes.sheet(win,()=>win.close(),head);title.id='cks-title';head.tabIndex=-1;shut.setAttribute('aria-label','Close settings');shut.append(R.glyph('M6 6l12 12M18 6 6 18'));head.append(badge('settings'),title,shut);
+ rail.setAttribute('role','tablist');rail.setAttribute('aria-label','Parts of Checklist settings');rail.setAttribute('aria-orientation','vertical');body.setAttribute('role','tabpanel');body.id='cks-panel';
+ main.append(rail,body);foot.append(el('span','Changes are saved right away.'),done);win.append(head,main,foot);
+ let current='cards';
+ const tabs=Object.entries(about).map(([key,[name]])=>{const b=button(null,()=>show(key),'cks-tab');b.append(R.glyph(paths[key]),el('span',name));b.dataset.part=key;b.title=name;b.id='cks-tab-'+key;b.setAttribute('role','tab');b.setAttribute('aria-controls',body.id);rail.append(b);return b});
+ rail.onkeydown=e=>{
+  const step={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!step)return;
+  const seen=tabs.filter(b=>!b.hidden),next=seen[(seen.indexOf(document.activeElement)+step+seen.length)%seen.length];e.preventDefault();show(next.dataset.part);next.focus();
+ };
+ function show(key){
+  current=key;const top=el('header',null,'cks-title'),words=el('div');words.append(el('h3',about[key][0]),el('p',about[key][1]));top.append(badge(key),words);
+  body.replaceChildren(top,...parts[key]());body.scrollTop=0;body.setAttribute('aria-labelledby','cks-tab-'+key);
+  for(const b of tabs){const on=b.dataset.part===key;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1}
+  rail.style.setProperty('--cks-at',String(tabs.filter(b=>!b.hidden).findIndex(b=>b.dataset.part===key)));
+ }
+ // A press outside closes it, but not when a drag inside ends there.
+ const outside=e=>{const r=win.getBoundingClientRect();return e.target===win&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};let down=false;
+ win.onpointerdown=e=>{down=outside(e)};win.onclick=e=>{if(down&&outside(e))win.close();down=false};
+ return {open(){
+  tabs.find(b=>b.dataset.part==='reading').hidden=!apOptions?.childNodes.length;if(current==='reading'&&!apOptions?.childNodes.length)current='cards';
+  show(current);win.showModal();head.focus({preventScroll:true});
  }};
 };
 
@@ -8694,7 +8885,7 @@ window.XianRoster.farmMinimum=function(days,names,reset,now){
  return count>0&&count<=1000?{key:'gathers',count,minimum:true,reset,at:now}:null;
 };
 // Mounted inside the Checklist so the main view and the comparison use the same readings and reset boundaries.
-window.XianRoster.checklist = function({apOptions,page,head,board,box,rows,icon,refresh,requestSnapshot,duration}) {
+window.XianRoster.checklist = function({apOptions,page,head,board,box,rows,icon,art,refresh,requestSnapshot,duration}) {
  const R=window.XianRoster,{el,button}=R,main=R.main;
  function preferShared(id,best,v,reset){
   if(!v||reset!=null&&v.reset!==reset)return false;
@@ -8761,30 +8952,22 @@ window.XianRoster.checklist = function({apOptions,page,head,board,box,rows,icon,
  const settings=button(null,()=>openSettings(),'rr-settings');settings.prepend(R.glyph('M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6m8 4v6'));
  settings.setAttribute('aria-label','Checklist settings');
  controls.append(segments,head.querySelector('.cl-clocks'),settings);head.append(controls);
- const dialog=el('dialog',null,'rr-dialog'),dialogHead=el('header'),dialogTitle=el('h2','Checklist settings'),close=button('×',()=>dialog.close(),'rr-close'),settingsBody=el('div',null,'rr-options');
- dialogTitle.id='rr-settings-title';dialog.setAttribute('aria-labelledby',dialogTitle.id);close.setAttribute('aria-label','Close settings');dialogHead.append(dialogTitle,close);dialog.append(dialogHead,settingsBody);page.append(dialog);
- dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};
  function update(){
   box.checked=mode==='hide';localStorage.setItem('xian-checklist-hide-done',box.checked?'1':'0');
-  R.save('checklist-settings',{completed:mode,characters:[...hiddenNames],rows:[...hiddenRows],growth:prefs.growth});signature='';refresh();
+  R.save('checklist-settings',{completed:mode,characters:[...hiddenNames],rows:[...hiddenRows],growth:prefs.growth,rewards:prefs.rewards,colour:prefs.colour});signature='';refresh();
  }
  function setGrowth(key){prefs.growth=key;update()}
+ function setRewards(on){prefs.rewards=!!on;update()}
+ // Cards that keep their colour at 0. Without a choice they turn black and white, like Home.
+ const mono=id=>!(prefs.colour||[]).includes(id);
+ function setMono(id,on){prefs.colour=(prefs.colour||[]).filter(k=>k!==id).concat(on?[]:[id]);update()}
+ // A settings window is only built when it is asked for.
+ let settingsWindow=null;
  function openSettings(){
-  settingsBody.replaceChildren();const people=el('section'),options=el('section');settingsBody.append(people,options);people.append(el('h3','Characters'));options.append(el('h3','Rows'));
-  function toggle(parent,label,key,hidden,art){
-   const line=el('label',null,'rr-option'),input=el('input');input.type='checkbox';input.setAttribute('role','switch');input.checked=!hidden.has(key);input.setAttribute('aria-label',label);
-   input.onchange=()=>{if(input.checked)hidden.delete(key);else hidden.add(key);update()};
-   line.append(art,el('span',label),input);parent.append(line);
-  }
-  for(const name of R.displayNames())toggle(people,name===main?main+' in Overview':name,name,hiddenNames,R.badge(name));
-  for(const group of new Set(rows.map(r=>r.group))){options.append(el('h4',group));for(const r of rows.filter(r=>r.group===group))toggle(options,r.label,r.id,hiddenRows,icon(r.image))}
-  const dungeon=el('label',null,'rr-option rr-growth'),usual=el('select');
-  usual.add(new Option('Follow my last run',''));
-  for(const [key,g] of Object.entries(window.XianChecklistRewards.growth)){const o=new Option(g.name,key);o.title=g.place;usual.add(o)}
-  usual.value=prefs.growth||'';usual.onchange=()=>setGrowth(usual.value||null);
-  dungeon.append(icon('fissure'),el('span','I usually run'),usual);people.append(el('h3','Growth Dungeon'),dungeon,el('small','The Checklist shows what your tickets give in this dungeon.'));
-  if(apOptions)people.append(apOptions);
-  dialog.showModal();
+  settingsWindow??=window.XianChecklistSettings({page,rows,icon,art,apOptions,hiddenRows,hiddenNames,setGrowth,setRewards,setMono,
+   state:()=>({growth:prefs.growth,rewards:prefs.rewards!==false,mono}),
+   change(set,keys,shown){for(const k of keys)if(shown)set.delete(k);else set.add(k);update()}});
+  settingsWindow.open();
  }
  const done=(v,r)=>Number.isFinite(v?.count)&&(v.cap??r.cap)>0&&v.count>=(v.cap??r.cap);
  function apply(values,dReset,wReset,mainAt){
@@ -8826,20 +9009,28 @@ window.XianRoster.checklist = function({apOptions,page,head,board,box,rows,icon,
    return v;
   }
   function current(v,r){return !v || r.period && v.reset!==(r.period==='daily'?dReset:wReset)?null:v}
+  // Counters that belong together: the orders of one place add up, of the two arena modes the furthest one counts.
+  function joined(r,read){
+   const seen=r.parts.map(read).filter(Boolean);if(!seen.length)return null;
+   const counts=seen.map(v=>v.count);
+   return {count:r.part.most?Math.max(...counts):counts.reduce((a,n)=>a+n,0),at:Math.max(...seen.map(v=>v.at||0)),reset:seen[0].reset};
+  }
   function shared(r){
+   if(r.parts)return joined(r,shared);
    let best=null;
    for(const name of R.names()){
     const v=current(reading(name,r),r);
     if(preferShared(r.id,best,v))best=v;
    }
-   return best;
+   return r.settle?r.settle(best):best;
   }
   function cell(v,r){
    const td=el('td');if(!v){
     // A task starts at 0 after every reset. A balance or ticket without a reading stays unknown.
-    td.append(document.createTextNode(r.period?'0':'—'));
+    // Without the arena counters of the PC nothing is known about them.
+    const zero=r.period&&!(r.part?.most&&!window.XianPhoneMirror?.read('loot')?.week);td.append(document.createTextNode(zero?'0':'—'));
     if(r.cap>0)td.append(el('small',' / '+R.format(r.cap)));
-    td.setAttribute('aria-label',r.label+(r.period?' · 0, nothing read since the reset':' · No data yet'));
+    td.setAttribute('aria-label',r.label+(zero?' · 0, nothing read since the reset':' · No data yet'));
     return td;
    }
    const format=r.id==='ticket-3'?duration:R.format;
@@ -8859,13 +9050,20 @@ window.XianRoster.checklist = function({apOptions,page,head,board,box,rows,icon,
   }
   let shown=0;
   function table(groupName,sharedOnly=false){
-   const entries=rows.filter(r=>!hiddenRows.has(r.id)&&!!r.shared===sharedOnly&&(sharedOnly||r.group===groupName));if(!entries.length)return;
+   const visible=rows.filter(r=>!hiddenRows.has(r.id)&&!!r.shared===sharedOnly&&(sharedOnly||r.group===groupName)),entries=[];
+   for(const r of visible){
+    if(!r.part){entries.push(r);continue}
+    if(entries.some(x=>x.id===r.part.row))continue;
+    const parts=visible.filter(x=>x.part?.row===r.part.row);
+    entries.push({...r,id:r.part.row,label:r.part.rowLabel,parts,cap:r.part.most?r.cap:parts.reduce((n,x)=>n+x.cap,0)});
+   }
+   if(!entries.length)return;
    const body=el('tbody'),complete=[];let group='';
    function heading(label,className='rr-category'){
     const tr=body.insertRow(),th=el('th',label);th.colSpan=1+cols.length;th.scope='rowgroup';tr.className=className;tr.append(th);
    }
    for(const r of entries){
-    const observations=r.account?[values[r.id]]:sharedOnly?[shared(r)]:cols.map(n=>current(reading(n,r),r));const finished=!!r.period&&observations.every(v=>done(v,r));
+    const observations=r.account?[values[r.id]]:sharedOnly?[shared(r)]:cols.map(n=>r.parts?joined(r,p=>current(reading(n,p),p)):current(reading(n,r),r));const finished=!!r.period&&observations.every(v=>done(v,r));
     if(finished&&mode==='hide')continue;const tr=el('tr'),th=el('th'),label=el('span');label.append(icon(r.image),document.createTextNode(r.label));th.scope='row';if(r.fullName){label.title=r.fullName;label.setAttribute('aria-label',r.fullName);label.setAttribute('role','img')}th.append(label);
     if(!r.account&&r.id.startsWith('currency-')){const known=observations.filter(v=>Number.isFinite(v?.count));if(known.length){const sum=el('small','Total '+R.format(known.reduce((a,v)=>a+v.count,0))+(known.length<cols.length?' · '+known.length+'/'+cols.length+' read':''),'rr-total');sum.title='Total of visible characters with a confirmed balance';th.append(sum)}}
     const cells=observations.map(v=>cell(v,r));
@@ -8914,14 +9112,14 @@ window.XianRoster.checklist = function({apOptions,page,head,board,box,rows,icon,
  function selectedAlt(){
   return view===main||view==='Overview'||hiddenNames.has(view)||!R.names().includes(view)?null:view;
  }
- return {apply,selectedAlt,observeFarm,sharedTasks,openMain,check,tick,received,hidden:id=>hiddenRows.has(id),group:()=>mode==='group',mode:()=>mode,growth:()=>prefs.growth||null,setGrowth,signature:()=>[rosterRevision,mode,prefs.growth,view,...hiddenRows,...hiddenNames].join('|')};
+ return {apply,selectedAlt,observeFarm,sharedTasks,openMain,check,tick,received,hidden:id=>hiddenRows.has(id),group:()=>mode==='group',mode:()=>mode,growth:()=>prefs.growth||null,setGrowth,rewards:()=>prefs.rewards!==false,setRewards,mono,setMono,signature:()=>[rosterRevision,mode,prefs.growth,prefs.rewards,prefs.colour,view,...hiddenRows,...hiddenNames].join('|')};
 };
 
 // Embedded inside the dashboard so the checklist uses the planner's own EU reset clock.
 window.XianChecklist = { mount() {
  const page=$('checklist'),progress=$('progress'),bridge=window.chrome?.webview;
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
- const paths={centuryroot:'icons/wallet-centuryroot.png',phantasmal:'icons/wallet-phantasmal.webp',quna:'icons/wallet-quna.png',points:'icons/wallet-abyss.png',seasonPoints:'icons/wallet-season2.png',duty:'checklist/duty-missions.png',supply:'checklist/supply-request.png',gathers:'icons/odyle.png',kina:'checklist/kina.png',bound:'checklist/kina-bound.png',shop:'icons/event-merchant.svg',energy:'xian-app-energy.webp',fissure:'checklist/fissure.png',cube:'atlas/cube-red.png',shugo:'checklist/shugo.png',abyss:'checklist/abyss.png',arena:'checklist/arena.svg',nightmare:'checklist/nightmare.png',ascension:'checklist/ascension.png',invasion:'checklist/invasion.svg',location:'checklist/location.svg',command:'checklist/command.png',crystal:'xian-app-energy.webp',hiddenCube:'icons/hidden-cube.png'};
+ const paths={centuryroot:'icons/wallet-centuryroot.png',phantasmal:'icons/wallet-phantasmal.webp',quna:'icons/wallet-quna.png',points:'icons/wallet-abyss.png',seasonPoints:'icons/wallet-season2.png',duty:'checklist/duty-missions.png',supply:'checklist/supply-request.png',gathers:'icons/odyle.png',kina:'checklist/kina.png',bound:'checklist/kina-bound.png',shop:'icons/event-merchant.svg',energy:'xian-app-energy.webp',fissure:'checklist/fissure.png',cube:'atlas/cube-red.png',shugo:'checklist/shugo.png',abyss:'checklist/abyss.png',arena:'checklist/arena.svg',nightmare:'checklist/nightmare.png',ascension:'checklist/ascension.png',invasion:'checklist/invasion.svg',location:'checklist/location.svg',medal:'checklist/silver-medal.png',command:'checklist/command.png',crystal:'xian-app-energy.webp',hiddenCube:'icons/hidden-cube.png'};
  function icon(key){const img=node('img',null,'cl-icon');img.src='assets/'+paths[key];img.alt='';return img}
  const daily=[
   ['dutyMissions','Duty Missions',5,'Bakarma','duty'],['gathers','Gather Limit',1000,'Bakarma','gathers'],
@@ -8930,14 +9128,34 @@ window.XianChecklist = { mount() {
  const weekly=[
   ['abyssGain','Abyss Points',null,'XIAN','abyss'],['supplyRequestsWeekly','Weekly Supply Requests',10,'XIAN','supply'],['buyOdyle','Buy Odyle Energy',4,'XIAN','shop'],
   ['buyOdyleServer','Buy Odyle Energy',16,'Bakarma','shop'],['morphOdyle','Morph Odyle Energy',4,'XIAN','energy'],
-  ['morphOdyleServer','Morph Odyle Energy',16,'Bakarma','energy'],['arenaSoloJoin','Solo arena entries',10,'XIAN','arena'],
-  ['arenaSoloWin','Solo arena wins',30,'XIAN','arena'],['arenaTacticsJoin','Battlefield · Arena of Tactics entries',3,'XIAN','arena'],
-  ['commands','Commands',12,'Bakarma','command'],['abyssCommands','Abyss Commands',5,'Bakarma','command'],
-  ['abyssCommandsVeteran','Abyss Commands · Veteran',5,'Bakarma','command'],['abyssCommandsElite','Abyss Commands · Elite',5,'Bakarma','command'],
-  ['abyssCommandsSpecial','Abyss Commands · Special',5,'Bakarma','command']
+  ['morphOdyleServer','Morph Odyle Energy',16,'Bakarma','energy'],['arenaSoloWin','Arena 1v1 wins',30,'XIAN','arena'],
+  ['arenaTeamWin','Arena 5v5 wins',30,'XIAN','arena'],['arenaSoloJoin','Arena 1v1 entries',10,'XIAN','arena'],['arenaTeamJoin','Arena 5v5 entries',10,'XIAN','arena'],
+  ['arenaTacticsWin','Arena of Tactics wins',3,'XIAN','arena'],['arenaTacticsJoin','Arena of Tactics entries',3,'XIAN','arena'],
+  ['commands','Capital Commands',12,'Bakarma','command'],['abyssCommands','Lower Reshanta Commands · Common',5,'Bakarma','command'],
+  ['abyssCommandsVeteran','Lower Reshanta Commands · Rare',5,'Bakarma','command'],['abyssCommandsElite','Lower Reshanta Commands · Epic',5,'Bakarma','command'],
+  ['abyssCommandsSpecial','Lower Reshanta Commands · Unique',5,'Bakarma','command'],['outerCommands','Outer Reshanta Commands',12,'Bakarma','command']
  ];
+ // What the week shows with a picture. A new part of the Abyss only needs a line here and its counters above.
+ // Rewards are the amounts on the arena windows of the game, read on 28 December 2026.
+ const lower=['abyssCommands','abyssCommandsVeteran','abyssCommandsElite','abyssCommandsSpecial'];
+ const places=[
+  {id:'lower-reshanta',name:'Lower Reshanta',sub:'Commands',server:true,at:[50,45],keys:lower},
+  {id:'outer-reshanta',name:'Outer Reshanta',sub:'Commands',server:true,at:[50,40],keys:['outerCommands']},
+  {id:'arena',name:'Arena',sub:'1v1 or 5v5',at:[35,20],lines:[
+   {id:'arena-win',name:'Victory',keys:['arenaSoloWin','arenaTeamWin'],target:30,gives:[['points','500','Abyss Points for every win']]},
+   {id:'arena-join',name:'Participation',keys:['arenaSoloJoin','arenaTeamJoin'],target:10,gives:[['points','300','Abyss Points for every match']]}]},
+  {id:'battlefield',name:'Arena of Tactics',sub:'Battlefield · 10v10',at:[50,0],lines:[
+   {id:'tactics-win',name:'Victory',keys:['arenaTacticsWin'],target:3,gives:[['points','9,000','Abyss Points for every win'],['medal','2','Silver Medals of Merit for every win']]},
+   {id:'tactics-join',name:'Participation',keys:['arenaTacticsJoin'],target:3,gives:[['points','3,000','Abyss Points for every match'],['medal','1','Silver Medal of Merit for every match']]}]}
+ ];
+ for(const p of places)p.keys??=p.lines.flatMap(l=>l.keys);
+ const pairs={buyOdyle:'buyOdyleServer',morphOdyle:'morphOdyleServer'};
+ // One row in the overview of all characters and one switch in Settings for counters that belong together.
+ const together={};
+ for(const p of places)for(const l of p.lines||[{id:p.id,keys:p.keys,target:null}])for(const key of l.keys)
+  together[key]={set:p.id,setLabel:p.name+' · '+p.sub,row:l.id,rowLabel:p.lines?p.name+' · '+(l.name==='Victory'?'wins':'entries'):p.name+' '+p.sub,most:!!p.lines,keys:l.keys};
  // The Server and Character labels tell the two limits apart, so the cards need no longer name.
- const shortNames={abyssGain:'Abyss Points gained',arenaTacticsJoin:'Arena of Tactics entries'};
+ const shortNames={abyssGain:'Abyss Points gained'};
  const prep=node('section',null,'cl-prep');prep.id='season-preparation';
  const prepHead=node('div',null,'cl-prep-head'),phase=node('strong'),date=node('span');
  prepHead.append(node('h2','Season 2 preparation'),phase,date);prep.append(prepHead,page.querySelector('.check-grid'));progress.append(prep);
@@ -9170,10 +9388,17 @@ window.XianChecklist = { mount() {
  // Growth Dungeon and Ascension Trial tickets are shared on Bakarma, so the newest reading of any character counts.
  function serverTicket(id){
   const R=window.XianRoster;
-  return [ticket(id),...R.names().map(n=>R.member(n)?.values?.['ticket-'+id])].filter(Boolean).sort((a,b)=>b.at-a.at)[0];
+  const newest=[ticket(id),...R.names().map(n=>R.member(n)?.values?.['ticket-'+id])].filter(Boolean).sort((a,b)=>b.at-a.at)[0];
+  return id===8?dailyEntry(newest):newest;
  }
- const serverTickets=[101,80000001];
- const entryRows=[[4,'Nightmare','nightmare'],[101,'Growth Dungeon · 14/week per server','fissure'],[80000001,'Ascension Trial · 3/week per server','ascension'],[8,'Dimensional Invasion','invasion'],[3,'Lower Abyss · 1h/week + carryover','abyss']];
+ // Dimensional Invasion gives one entry at every daily reset and keeps up to seven. The next reading replaces this count.
+ function dailyEntry(t,now=Date.now()){
+  if(!t||!num(t.count)||!num(t.at)||t.count>=7)return t;
+  const resets=Math.round((nextDailyReset(now)-nextDailyReset(t.at))/86400000);
+  return resets>0?{...t,count:Math.min(7,t.count+resets),estimated:true}:t;
+ }
+ const serverTickets=[101,80000001,8];
+ const entryRows=[[4,'Nightmare','nightmare'],[101,'Growth Dungeon · 14/week per server','fissure'],[80000001,'Ascension Trial · 3/week per server','ascension'],[8,'Dimensional Invasion · 1/day per server','invasion'],[3,'Lower Abyss · 1h/week + carryover','abyss']];
  // These are spendable balances. Weekly AP, rank points and entry tickets are separate readings.
  const quna=930200001;
  // The last name is the short one for Home, as on Windows.
@@ -9285,9 +9510,10 @@ window.XianChecklist = { mount() {
  const rows=[
   ...walletRows.map(([id,label,image,fullName])=>({id:'currency-'+id,label,image,fullName,group:'Character',account:id===quna})),{id:'location',label:'Location',image:'location',group:'Character'},
   ...[['basic','Basic Energy','energy'],['charged','Charged Energy','energy'],['cube','Hidden Cube Keys','cube'],['ticket-1','Shugo Keys','shugo']].map(([id,label,image])=>({id,label,image,cap:id==='basic'?840:id==='charged'?2000:null,group:'Resources'})),
-  ...entryRows.map(([id,label,image])=>({id:'ticket-'+id,label,image,shared:serverTickets.includes(id),group:'Entries & keys'})),
-  ...[...daily,...weekly].map(([id,label,cap,scope,image])=>({id,label,cap,image,shared:scope==='Bakarma',group:periods.get(id)==='daily'?'Daily':'Weekly',period:periods.get(id)}))];
- const roster=window.XianRoster.checklist({page,head,board:board.host,box,rows,icon,refresh,requestSnapshot,duration});
+  ...entryRows.map(([id,label,image])=>({id:'ticket-'+id,label,image,shared:serverTickets.includes(id),group:'Entries & keys',...(id===8?{settle:dailyEntry}:{})})),
+  ...[...daily,...weekly].map(([id,label,cap,scope,image])=>({id,label,cap,image,shared:scope==='Bakarma',group:periods.get(id)==='daily'?'Daily':'Weekly',period:periods.get(id),...(together[id]?{part:together[id]}:{})}))];
+ window.XianChecklist.look={mono:id=>roster.mono(id),setMono:(id,on)=>roster.setMono(id,on)};
+ const roster=window.XianRoster.checklist({page,head,board:board.host,box,rows,icon,art:board.art,refresh,requestSnapshot,duration});
  window.XianChecklist.askReadings=name=>{
   const now=Date.now(),dr=nextDailyReset(now),wr=nextWeeklyReset(now),isMain=name==='XIAN';
   const alt=window.XianRoster.member(name)?.values||{},shared=roster.sharedTasks(ownDaily,dr,wr);
@@ -9346,8 +9572,27 @@ window.XianChecklist = { mount() {
    const target=limit??(known?entry.cap:null),what=id==='battleKina'?'Bound Kinah earned today':id==='abyssGain'?'Weekly gain':image==='command'?'Orders acquired':'';
    const note=minimum?id==='gathers'?'Successful gathers recorded on this PC today. The in-game total may be higher.':'At least this many purchases confirmed. Open the in-game shop to refresh the weekly total.':known?what:
     id==='buyOdyle'||id==='buyOdyleServer'?data.shopReading?'Open Shop → Breeze Merchant → Special on '+(alt||'XIAN')+' for a few seconds.':'Waiting for the weekly total. Enable Odyle reading in Checklist settings.':'Nothing read since the reset, so this starts at 0.';
-   return {id,name:shortNames[id]||name,image,server:scope==='Bakarma',count:known?entry.count:0,target,known,minimum,done:known&&target>0&&entry.count>=target,note,
-    grade:image==='command'?{abyssCommandsVeteran:'rare',abyssCommandsElite:'epic',abyssCommandsSpecial:'unique'}[id]||'common':''};
+   return {id,name:shortNames[id]||name,image,server:scope==='Bakarma',count:known?entry.count:0,target,known,minimum,done:known&&target>0&&entry.count>=target,note,grade:image==='command'?'common':''};
+  }
+  // Hidden counters do not count, so hiding one order also lowers the total of its card.
+  function week(reset){
+   const all=new Map(weekly.map(r=>[r[0],task(r,reset)])),used=new Set(places.flatMap(p=>p.keys).concat(Object.values(pairs))),shown=k=>editing||!roster.hidden(k);
+   const list=k=>{const keys=k.filter(shown);return keys.length?keys:k},arenas=!!window.XianPhoneMirror?.read('loot')?.week;
+   return {places:places.map(p=>{
+     const known=p.keys.some(k=>all.get(k).known),base={...p,image:'command',known};
+     if(p.lines){
+      // Both arena modes report their own counter. The one you played most decides.
+      const lines=p.lines.map(l=>({...l,count:Math.max(...l.keys.map(k=>all.get(k).count)),note:l.keys.length>1?'1v1 '+pretty(all.get(l.keys[0]).count)+' · 5v5 '+pretty(all.get(l.keys[1]).count):'',waiting:!arenas&&l.keys.every(k=>!all.get(k).count)&&l.keys.some(k=>!all.get(k).known)}));
+      return {...base,lines,done:lines.every(l=>l.count>=l.target),note:known?'':!arenas?'Your arena matches come from XIAN Companion on your PC.':'Nothing read since the reset, so this starts at 0.'};
+     }
+     const parts=list(p.keys).map(k=>all.get(k)),count=parts.reduce((n,t)=>n+t.count,0),target=parts.reduce((n,t)=>n+t.target,0);
+     return {...base,count,target,done:count>=target,note:!known?'Nothing read since the reset, so this starts at 0.':parts.length>1?parts.map(t=>t.name.split(' · ')[1]+' '+t.count+' / '+t.target).join(' · '):''};
+    }),
+    weekly:ordered('Weekly',weekly).filter(r=>!used.has(r[0])).map(r=>{
+     const other=pairs[r[0]];if(!other)return all.get(r[0]);
+     const keys=[r[0],other],sides=keys.map(k=>all.get(k)),count=list(keys).map(k=>all.get(k));
+     return {id:r[0],name:r[1],keys,sides,done:count.every(t=>t.done)};
+    })};
   }
   // The order chosen on the previous Checklist still applies to the small cards.
   const ordered=(group,list)=>(window.XianChecklistLayout?.order(group,list.map(r=>r[0]))??list.map(r=>r[0])).map(id=>list.find(r=>r[0]===id));
@@ -9356,12 +9601,12 @@ window.XianChecklist = { mount() {
   const balance=id=>alt&&id!==quna?personal['currency-'+id]:lastBalances[id],cube=alt?personal.cube:num(cubeCount)?{count:cubeCount}:null;
   const place0=alt?member?.location:(data.main&&data.location)||window.XianRoster.mainPlace()?.name;
   board.render({name:alt||'XIAN',alt:!!alt,editing,mode:roster.mode(),tasks:doneToday,
-   daily:ordered('Daily',daily).map(r=>doneToday[r[0]]).filter(t=>t.id!=='battleKina'&&t.id!=='gathers'),weekly:ordered('Weekly',weekly).map(r=>task(r,wReset)),
+   daily:ordered('Daily',daily).map(r=>doneToday[r[0]]).filter(t=>t.id!=='battleKina'&&t.id!=='gathers'),...week(wReset),
    energy:alt?personal.energy:odyle,packs:alt?{bag:pack(saved?.count,saved?.extra),storage:null}:{bag:pack(charges?.Large,charges?.Small),storage:pack(charges?.StoredLarge,charges?.StoredSmall)},
    cube,cubeNote:!alt&&num(cubeCount)&&(live?data.partial:lastCube?.partial||lastCube?.uncertain)?'Total unconfirmed':'',
    tickets:Object.fromEntries([1,...entryRows.map(r=>r[0])].map(id=>[id,serverTickets.includes(id)?serverTicket(id):alt&&id!==1?personal[id===3?abyssKey:'ticket-'+id]:ticket(id)])),
    fragments:balance(930100017)?.count,
-   balances:[...walletRows.map(([id,name,image,short])=>({id:'currency-'+id,name:short||name,title:name,image,text:amount(balance(id)?.count)})),{id:'location',name:'Location',title:'Location',image:'location',text:place0||'—'}]
+   balances:[...walletRows.map(([id,name,image,full,short])=>({id:'currency-'+id,name:short||full||name,title:full||name,image,text:amount(balance(id)?.count)})),{id:'location',name:'Location',title:'Location',image:'location',text:place0||'—'}]
   });
   const mainValues={...tasks,cube:num(cubeCount)?{count:cubeCount,at:lastCube?.at}:null};
   for(const [id] of walletRows)mainValues['currency-'+id]=lastBalances[id];
@@ -9391,6 +9636,8 @@ window.XianChecklist = { mount() {
   const loot=window.XianPhoneMirror?.read('loot');if(!loot)return;
   const now=Date.now();
   board.receive({type:'farm-session',days:loot.farm});if(loot.log)board.receive(loot.log);
+  let counted=false;for(const t of loot.week||[])if(acceptDaily(t))counted=true;
+  if(counted)try{localStorage.setItem(cacheKey,JSON.stringify(ownDaily))}catch{}
   roster.observeFarm(loot.farm,nextDailyReset(now),now);last='';refresh();
  }
  window.addEventListener('xian-mirror',e=>{if(e.detail.includes('loot'))fromMirror()});

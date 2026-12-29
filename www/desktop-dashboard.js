@@ -9590,12 +9590,13 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   for(const e of events)if(e.server&&e.name){const s=servers.get(e.name)||new Set();s.add(e.server);servers.set(e.name,s)}
   return e=>{const s=servers.get(e.name);return s&&s.size>1?e.name+'@'+(e.server||'?'):e.name};
  }
+ // Only fights between players count. An older log can still hold deaths by monsters.
+ const fights=events=>events.filter(e=>e.kind==='kill'||e.kind==='death'||e.kind==='assist').sort((a,b)=>a.at-b.at);
  // Oldest first in, newest first out. Every row knows the tally and the streak at that moment.
  function feed(events){
-  const list=[...events].sort((a,b)=>a.at-b.at),key=keys(list),tally=new Map(),rows=[];
+  const list=fights(events),key=keys(list),tally=new Map(),rows=[];
   let streak=0;
   for(const e of list){
-   if(e.kind==='monster'){rows.push({...e,ended:streak});streak=0;continue}
    const k=key(e),t=tally.get(k)||{kills:0,deaths:0,last:null,job:null};
    t.job=e.job||t.job;
    const row={...e,key:k};
@@ -9608,20 +9609,20 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   return rows.reverse();
  }
  function stats(events,from=0,to=Infinity){
-  const list=events.filter(e=>e.at>=from&&e.at<=to).sort((a,b)=>a.at-b.at);
-  const r={kills:0,deaths:0,assists:0,monsters:0,streak:0,best:0,first:list[0]?.at??null,last:list.at(-1)?.at??null};
+  const list=fights(events).filter(e=>e.at>=from&&e.at<=to);
+  const r={kills:0,deaths:0,assists:0,streak:0,best:0,first:list[0]?.at??null,last:list.at(-1)?.at??null};
   for(const e of list){
    if(e.kind==='assist'){r.assists++;continue}
    if(e.kind==='kill'){r.kills++;r.streak++;r.best=Math.max(r.best,r.streak)}
-   else{e.kind==='death'?r.deaths++:r.monsters++;r.streak=0}
+   else{r.deaths++;r.streak=0}
   }
   r.kd=r.kills+r.deaths?r.kills/Math.max(1,r.deaths):null;
   return r;
  }
  function rivals(events){
-  const list=[...events].sort((a,b)=>a.at-b.at),key=keys(list),map=new Map();
+  const list=fights(events),key=keys(list),map=new Map();
   for(const e of list){
-   if(e.kind==='monster'||e.kind==='assist')continue;
+   if(e.kind==='assist')continue;
    const k=key(e),r=map.get(k)||{key:k,name:e.name,server:0,job:null,kills:0,deaths:0,at:0,last:null};
    r[e.kind==='kill'?'kills':'deaths']++;r.at=e.at;r.last=e.kind;r.job=e.job||r.job;r.server=e.server||r.server;map.set(k,r);
   }
@@ -9630,7 +9631,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  function classes(events){
   const map=new Map();
   for(const row of feed(events)){
-   if(row.kind==='monster'||row.kind==='assist'||!row.job)continue;
+   if(row.kind==='assist'||!row.job)continue;
    const c=map.get(row.job)||{job:row.job,kills:0,deaths:0};c[row.kind==='kill'?'kills':'deaths']++;map.set(row.job,c);
   }
   return [...map.values()].sort((a,b)=>(b.kills+b.deaths)-(a.kills+a.deaths)||a.job.localeCompare(b.job));
@@ -9698,10 +9699,10 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    const day=new Date(now);day.setDate(day.getDate()-i);
    if(day.getDay()!==4&&day.getDay()!==6)continue;
    const s=siegeOn(day);if(s.start>now)continue;if(s.end<first)break;
-   const fights=log.events.filter(e=>e.at>=s.start&&e.at<s.end&&(e.world===20||e.world===22||e.world===23));
+   const seen=fights(log.events).filter(e=>e.at>=s.start&&e.at<s.end&&(e.world===20||e.world===22||e.world===23));
    const ap=earned(log.gains,s.start,s.end),rank=ranked(log.gains,s.start,s.end),game=between(log.readings,s.start,s.end,60*MIN);
-   if(!fights.length&&!ap&&!rank)continue;
-   const own=stats(fights);
+   if(!seen.length&&!ap&&!rank)continue;
+   const own=stats(seen);
    found.push({...s,active:now<s.end,...own,ap,...totals(own,game,rank,false)});
   }
   return found;
@@ -9738,7 +9739,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  function preferences(raw){
   const shown=Array.isArray(raw?.parts)?parts.map(p=>p[0]).filter(p=>raw.parts.includes(p)):[];
   const scale=Number.isInteger(raw?.scale)&&raw.scale>=75&&raw.scale<=175&&raw.scale%5===0?raw.scale:100;
-  return {parts:shown.length?shown:parts.map(p=>p[0]),scale,auto:raw?.auto===true,range:['session','week','season'].includes(raw?.range)?raw.range:'season'};
+  return {parts:shown.length?shown:parts.map(p=>p[0]),scale,auto:raw?.auto===true,board:raw?.board==='all'?'all':'class',range:['session','week','season'].includes(raw?.range)?raw.range:'season'};
  }
  // Opens by itself only when a new trip starts, and closes only what it opened itself.
  function autoPopup(before,now,prefs,opened){
@@ -9751,6 +9752,8 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  if(!A||window.XianAbyssPage)return;
  const bridge=window.chrome?.webview,send=command=>bridge?.postMessage({action:popup?'abyss-pvp':'pvp',command});
  const me='XIAN',ownJob='Ranger',everyone=0,ownList=4,siegePlace=200;
+ // The class numbers of the ranking are not those of the Combat Meter.
+ const codes={2:'Gladiator',3:'Templar',4:'Ranger',5:'Assassin',6:'Spiritmaster',7:'Sorcerer',8:'Cleric',9:'Chanter',12:'Brawler'};
  // On the PC every part is a block of its own in Edit layout. The phone keeps the plain page.
  const blocks=!popup&&!root.hasAttribute('data-mobile-app');
  const jobs={Ranger:['ranger','#4bb693'],Templar:['templar','#81a5ff'],Gladiator:['gladiator','#6ce2f7'],Sorcerer:['sorcerer','#b88dfe'],Chanter:['chanter','#eea638'],
@@ -9760,6 +9763,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   swords:'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5 18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2',
   skull:'M9 12h.01M15 12h.01M8 20v2h8v-2M12.5 17l-.5-1-.5 1zM16 20a2 2 0 0 0 1.6-3.2 8 8 0 1 0-11.2 0A2 2 0 0 0 8 20',
   flame:'M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-6 1-10z',
+  trophy:'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20h7',
   shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
   clock:'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
   chart:'M3 3v17h18M7 15l4-5 3 3 6-7',
@@ -9899,37 +9903,46 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   const auto=el('input'),autoLabel=el('label','ab-auto',auto,el('span','','Open the pop-out by itself when I enter the Abyss or a rift'));auto.type='checkbox';
   auto.onchange=()=>save({auto:auto.checked});
   const sessionValues=el('div','ab-tiles'),sessionNote=el('p');session.body.append(sessionValues,sessionNote);
+  // A few choices with one sliding mark.
+  function choice(label,options,run){
+   const n=el('div','ab-segment'),mark=el('i'),last=options.length-1;mark.setAttribute('aria-hidden','true');n.setAttribute('role','group');n.setAttribute('aria-label',label);n.style.setProperty('--n',options.length);n.append(mark);
+   const picks=options.map(([key,name],i)=>{
+    const b=el('button','',name);b.type='button';b.onclick=()=>run(key);
+    b.onkeydown=e=>{const to={ArrowLeft:i?i-1:last,ArrowRight:i<last?i+1:0,Home:0,End:last}[e.key];if(to==null)return;e.preventDefault();picks[to].click();picks[to].focus({preventScroll:true})};
+    n.append(b);return b;
+   });
+   return {n,set(key){const at=options.findIndex(o=>o[0]===key);n.style.setProperty('--at',at);picks.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===at));b.tabIndex=i===at?0:-1})}};
+  }
   // Fights
-  const ranges=[['session','Session'],['week','This week'],['season','This season']],segment=el('div','ab-segment');segment.setAttribute('role','group');segment.setAttribute('aria-label','Period');
-  const mark=el('i');mark.setAttribute('aria-hidden','true');segment.append(mark);
-  const picks=ranges.map(([key,label],i)=>{
-   const b=el('button','',label);b.type='button';b.onclick=()=>{showAll=false;save({range:key})};
-   b.onkeydown=e=>{const to={ArrowLeft:(i+2)%3,ArrowRight:(i+1)%3,Home:0,End:2}[e.key];if(to==null)return;e.preventDefault();picks[to].click();picks[to].focus({preventScroll:true})};
-   segment.append(b);return b;
-  });
-  const feed=card('ab-feed','swords','Kill feed',segment),list=el('ol','ab-fights'),more=button('ab-more','Show more',()=>{showAll=!showAll;drawFights(now());if(!showAll){list.scrollTop=0;more.scrollIntoView({block:'nearest',behavior:'instant'})}});feed.body.append(list,more);
+  const period=choice('Period',[['session','Session'],['week','This week'],['season','This season']],key=>{showAll=false;save({range:key})});
+  const feed=card('ab-feed','swords','Kill feed',period.n),list=el('ol','ab-fights'),more=button('ab-more','Show more',()=>{showAll=!showAll;drawFights(now());if(!showAll){list.scrollTop=0;more.scrollIntoView({block:'nearest',behavior:'instant'})}});feed.body.append(list,more);
   list.setAttribute('aria-label','Kill feed');
   const numbers=card('ab-numbers','flame','Your fights'),income=card('ab-income','chart','Abyss Points by source',el('span','','This week')),rivals=card('ab-rivals','skull','Opponents'),classes=card('ab-classes','shield','By class');
   const sieges=card('ab-sieges','shield','Sieges',el('span','','Thursday and Saturday, 21:00')),chart=card('ab-chart','chart','Rank points'),days=card('ab-days','chart','Abyss Points per day',el('span','','Last 14 days'));
-  const board=card('ab-board','crown','Top 10 Rangers',el('span','ab-board-read'));
+  // The ranking starts with ten lines and grows by ten.
+  const step=10,which=choice('Ranking',[['class','Rangers'],['all','All classes']],key=>{lines=step;save({board:key})}),board=card('ab-board','trophy','Abyss ranking',which.n);let lines=step,boardKey='';
+  const boardList=el('div'),boardRead=el('small','ab-board-read'),wider=button('ab-more','View more',()=>{lines+=step;drawBoard(now())}),
+   closer=button('ab-more','Show less',()=>{lines=step;drawBoard(now());board.n.scrollIntoView({block:'nearest',behavior:'instant'})});
+  board.body.append(boardList,el('div','ab-board-more',wider,closer),boardRead);
   const trips=card('ab-trips','clock','Earlier sessions'),ladder=card('ab-ladder','crown','All ranks',el('span','','A rank needs the place and the points.'));
   const clear=button('ab-clear','Clear my fight log',()=>{
    if(clear.dataset.sure){delete clear.dataset.sure;clear.lastChild.textContent='Clear my fight log';send('clear');return}
    clear.dataset.sure='1';clear.lastChild.textContent='Click again to clear all fights and sessions';
    setTimeout(()=>{delete clear.dataset.sure;clear.lastChild.textContent='Clear my fight log'},5000);
   });
+  const readLine=el('small','ab-read');
   const columns=el('div','ab-columns',
-   group('ab-main','left','Left side',1,block('session','Session',session.n),block('feed','Kill feed',feed.n),block('board','Top 10 Rangers',board.n)),
+   group('ab-main','left','Left side',1,block('session','Session',session.n),block('feed','Kill feed',feed.n),block('board','Abyss ranking',board.n)),
    group('ab-side','right','Right side',1,block('numbers','Your fights',numbers.n),block('income','Abyss Points by source',income.n),block('rivals','Opponents',rivals.n),block('classes','By class',classes.n)));
   if(blocks){columns.dataset.layoutItem='abyss-columns';columns.dataset.editorRowTitle='Session, fights and opponents'}
   view.append(block('rank','Your rank',hero),block('times','Timers and this week',strip),columns,block('sieges','Sieges',sieges.n),
-   group('ab-pair','charts','Charts',2,block('points','Rank points',chart.n),block('days','Abyss Points per day',days.n)),block('trips','Earlier sessions',trips.n),block('ladder','All ranks',ladder.n),el('footer','ab-foot',el('p','','Fights, names and points come privately from your paired PC.')));
+   group('ab-pair','charts','Charts',2,block('points','Rank points',chart.n),block('days','Abyss Points per day',days.n)),block('trips','Earlier sessions',trips.n),block('ladder','All ranks',ladder.n),el('footer','ab-foot',readLine,el('p','','Fights, names and points come privately from your paired PC.')));
 
   // A list of an earlier half of the season says nothing about today.
   const listed=(key,t)=>{const l=log.ranks?.[key],half=A.half(t);return l&&(!half||l.at>=half.start)?l:null};
   function places(r,t){
    const all=listed(everyone,t),own=all?.own,box=el('div','ab-places');
-   const place=(value,label,note,title,cls='')=>{const n=el('div',cls,el('strong','',value),el('span','',label),note||null);if(title)n.title=title;box.append(n)};
+   const place=(value,label,note,title,cls='')=>{const n=el('div',cls,icon('trophy'),el('strong','',value),el('span','',label),note||null);if(title)n.title=title;box.append(n)};
    place(r.rank?'#'+fmt(r.rank):'—',r.rank?'among Rangers':'not in the top 1,000 Rangers yet');
    if(!log.ranks&&!blocks)return box;
    const safe=own&&own.place<=siegePlace,behind=all?.cut?all.cut-(own?.points??r.points):null;
@@ -9939,21 +9952,23 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    return box;
   }
   function drawBoard(t){
-   const list=listed(ownList,t),r=current(t),top=list?.top||[],most=top[0]?.points||r?.points||0;
-   if(!blocks)board.n.hidden=!list;
-   board.n.querySelector('.ab-board-read').textContent=list?'Read '+moment(list.at):'';
-   // The own line always has the newest numbers. The game sends those more often than the list.
-   const mine=r&&(!list?.own||r.last>=list.at||r.points>=list.own.points)?{...r,place:r.rank}:list?.own?{...list.own}:null;
+   const all=prefs.board==='all',list=listed(all?everyone:ownList,t),r=current(t),full=list?.top||[],top=full.slice(0,lines);
+   which.set(prefs.board);if(!blocks)board.n.hidden=!listed(ownList,t)&&!listed(everyone,t);
+   // The own line always has the newest numbers. The game sends those more often than the list, but only with the place among the own class.
+   const newer=r&&(!list?.own||r.last>=list.at||r.points>=list.own.points),legion=list?.own?.legion||listed(ownList,t)?.own?.legion||listed(everyone,t)?.own?.legion;
+   const mine=newer?{...r,place:all?list?.own?.place:r.rank,legion}:list?.own?{...list.own,legion}:null;
+   const key=JSON.stringify([prefs.board,lines,list?.at,mine,new Date(t).toDateString(),!!window.XianPlayerPage]);if(key===boardKey)return;boardKey=key;
    const line=(x,self)=>{
-    const kd=x.kills==null?null:x.kills+x.deaths?x.kills/Math.max(1,x.deaths):null,bar=el('div','ab-bar',el('i'));bar.firstChild.style.width=most?Math.max(1,Math.min(100,100*x.points/most))+'%':'0';
-    const name=self?el('b','',me):who({name:x.name,server:x.server,job:ownJob});
-    const n=el('li',self?'mine':'',el('span','ab-board-place',x.place?'#'+fmt(x.place):'—'),rankIcon(x.grade)||el('i'),el('span','ab-board-name',name,self?el('em','','You'):null),
-     el('span','ab-board-kda',x.kills==null?'—':fmt(x.kills)+' / '+fmt(x.deaths)+' / '+fmt(x.assists)),el('span','ab-board-kd',ratio(kd)),el('span','ab-board-points',el('b','',fmt(x.points)),bar));
-    return n;
+    const g=game?.rankForGrade(x.grade),badge=el('span','ab-board-rank',rankIcon(x.grade)),name=self?el('b','',me):who({name:x.name,server:x.server,job:all?codes[x.job]:ownJob});
+    if(g){badge.firstChild.removeAttribute('title');hint(badge,g.name,rankSteps(x,all))}
+    return el('li',self?'mine':'',el('span','ab-board-place',x.place?'#'+fmt(x.place):'—'),badge,el('span','ab-board-name',name,self?el('em','','You'):null),el('span','ab-board-legion',x.legion||'—'),
+     el('span','ab-board-kda',x.kills==null?'—':fmt(x.kills)+' / '+fmt(x.deaths)+' / '+fmt(x.assists)),el('b','ab-board-points',fmt(x.points)));
    };
-   const kids=[];
-   if(top.length)kids.push(el('div','ab-board-head',el('span','','Place'),el('span'),el('span','','Player'),el('span','','Kills / deaths / assists'),el('span','','K/D'),el('span','','Rank Points')));
-   else kids.push(el('p','ab-hint','Open the Abyss ranking in the game and choose Ranger. The ten highest then appear here, with you below them.'));
+   const kids=[],more=Math.min(full.length,lines)<full.length;
+   wider.hidden=!more;closer.hidden=full.length<=step||lines<=step;wider.parentElement.hidden=wider.hidden&&closer.hidden;
+   boardRead.hidden=!list;boardRead.textContent=list?'Ranking read '+moment(list.at)+'. Open it in the game to update'+(full.length<=step&&list.count>step?' and to see more players and their Legion.':'.'):'';
+   if(top.length)kids.push(el('div','ab-board-head',el('span','','Place'),el('span'),el('span','','Player'),el('span','','Legion'),el('span','','Kills / deaths / assists'),el('span','','Rank Points')));
+   else kids.push(el('p','ab-hint','Open the Abyss ranking in the game and choose '+(all?'all classes':'Ranger')+'. The highest players then appear here, with you below them.'));
    const rows=top.map(x=>{const n=line(x,false);if(list.own&&x.id===list.own.id)n.classList.add('self');return n});
    if(mine){
     const last=top.at(-1),behind=last&&mine.place>last.place?last.points-mine.points:0,own=line(mine,true);
@@ -9961,11 +9976,19 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
     rows.push(own);
    }
    if(rows.length)kids.push(el('ol','ab-board-list',...rows));
-   board.body.replaceChildren(...kids);
+   tip.hidden=true;boardList.replaceChildren(...kids);
+  }
+  // What a rank icon tells: the bar and the points to the next rank. The place that a rank needs counts within one class.
+  function rankSteps(x,all){
+   const n=A.next({grade:x.grade,rank:x.place,points:x.points}),name=n&&game.rankForGrade(n.grade)?.name;if(!name)return x.grade===1?['The highest rank there is']:[];
+   const bar=el('div','ab-bar',el('i'));bar.firstChild.style.width=(n.part*100).toFixed(1)+'%';
+   return [el('span','ab-tip-points',fmt(x.points)+(n.pointsOk?' points':' / '+fmt(n.need))),bar,n.pointsOk?'Enough points for '+name:fmt(n.missing)+' points to '+name,
+    ...(all?n.pointsOk?['The place within the own class decides']:[]:n.placeOk?[]:['Place #'+fmt(n.place)+' or better needed'])];
   }
   function drawHero(t){
    const r=current(t),half=A.half(t),season=half?'Season 2, '+(half.number===1?'first':'second')+' half':'Ranger';
    hero.replaceChildren();hero.dataset.grade=r?r.grade:'';
+   readLine.textContent=r?'Ranking read '+moment(r.last)+'.'+(r.scoredAt?' Points updated '+moment(r.scoredAt)+'.':'')+' Open the ranking in the game to update your place.':'';readLine.hidden=!r;
    if(!r){hero.append(el('div','ab-title',el('span','',season),headline('No ranking yet'),el('p','','Open the Abyss ranking in the game. Your rank, place and points then appear here.')));return}
    const g=game.rankForGrade(r.grade),next=A.next(r);
    const title=el('div','ab-title',el('span','',season),headline(g?.name||'Rank unavailable'),places(r,t,half));
@@ -9978,7 +10001,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
     // Only mention the place while it still holds the next rank back.
     line.append(el('div','',el('b','',text),next.placeOk?null:el('span','','Place #'+fmt(next.place)+' or better needed')),bar,rankIcon(next.grade,'ab-rank-icon','next'));
    }else if(r.grade===1)line.append(el('b','','The highest rank there is'));
-   hero.append(el('div','ab-emblem',rankIcon(r.grade,'','hero')),title,values,line,el('small','ab-read','Ranking read '+moment(r.last)+'.'+(r.scoredAt?' Points updated '+moment(r.scoredAt)+'.':'')+' Open the ranking in the game to update your place.'));
+   hero.append(el('div','ab-emblem',rankIcon(r.grade,'','hero')),title,values,line);
   }
   function drawWeek(){
    const t=now(),w=thisWeek(t),since=at=>'Counted since '+moment(at);
@@ -10004,7 +10027,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    start.lastChild.textContent=run?'New session':'Start';start.title=run?'Close this session and count from zero':'Start counting now';stop.hidden=!run;
    pop.lastChild.textContent=live.detached?'Show pop-out':'Pop out';auto.checked=prefs.auto;
    const g=run?.game;
-   sessionValues.replaceChildren(tile('Kills',run?fmt(run.kills):'—',null,null,'kill'),tile('Deaths',run?fmt(run.deaths):'—',run?.monsters?'+'+run.monsters+' by monsters':null,null,'death'),
+   sessionValues.replaceChildren(tile('Kills',run?fmt(run.kills):'—',null,null,'kill'),tile('Deaths',run?fmt(run.deaths):'—',null,null,'death'),
     tile('Assists',count(run?.assists)),tile('Kill streak',run?fmt(run.streak):'—',run?'Best '+run.best:null),
     tile('Abyss Points',run?signed(run.ap):'—',null,ap('session')),tile('Rank points',run?.rank==null?'—':signed(run.rank),null,rankIcon(current(t)?.grade,'ab-rank-icon','session')));
    sessionNote.textContent=!run?'':g?'Assists follow the in-game rankings of '+clock(g.from)+' and '+clock(g.to)+'.':'An assist counts when a player falls within 10 seconds of your last hit. Open the Abyss ranking before and after for the exact number.';
@@ -10015,12 +10038,11 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    return [A.half(t)?.start??0,Infinity];
   }
   function drawFights(t){
-   const at=ranges.findIndex(r=>r[0]===prefs.range);segment.style.setProperty('--at',at);
-   picks.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===at));b.tabIndex=i===at?0:-1});
-   const [from,to]=bounds(t),all=A.feed(log.events),shown=all.filter(r=>r.kind!=='monster'&&r.at>=from&&r.at<=to),events=log.events.filter(e=>e.at>=from&&e.at<=to);
+   period.set(prefs.range);
+   const [from,to]=bounds(t),all=A.feed(log.events),shown=all.filter(r=>r.at>=from&&r.at<=to),events=log.events.filter(e=>e.at>=from&&e.at<=to);
    let day='';const items=[];
    for(const row of shown.slice(0,showAll?300:10)){const d=date(row.at);if(d!==day){day=d;items.push(el('li','ab-day',new Date(row.at).toDateString()===new Date().toDateString()?'Today':d))}items.push(fight(row))}
-   const any=all.some(r=>r.kind!=='monster');
+   const any=all.length>0;
    if(!items.length)items.push(el('li','ab-empty',icon('swords'),el('b','',any?'No fights in this period':'No fights recorded yet'),
     el('span','',any?'Choose another period above.':'Kills, deaths and assists against players come from XIAN Companion on your PC.')));
    list.replaceChildren(...items);more.hidden=shown.length<=10;more.lastChild.textContent=more.title=showAll?'Show less':'Show more';more.setAttribute('aria-label',more.title);more.setAttribute('aria-expanded',String(showAll));
@@ -10030,7 +10052,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    numbers.body.replaceChildren(el('div','ab-duel',el('div','kill',el('strong','',fmt(s.kills)),el('span','',s.kills===1?'Kill':'Kills')),el('div','ab-ratio',el('strong','',ratio(s.kd)),el('span','','K/D')),el('div','death',el('strong','',fmt(s.deaths)),el('span','',s.deaths===1?'Death':'Deaths'))),
     stat('Kills since your last death',fmt(run.streak)),stat('Best streak in this period',fmt(s.best)),
     stat('Killed most',prey?.kills?who(prey):'—',prey?.kills?prey.kills+'×':null),stat('Killed you most',worst?.deaths?who(worst):'—',worst?.deaths?worst.deaths+'×':null),
-    ...(s.assists?[stat('Assists',fmt(s.assists))]:[]),...(s.monsters?[stat('Deaths by monsters',fmt(s.monsters))]:[]));
+    ...(s.assists?[stat('Assists',fmt(s.assists))]:[]));
    // Empty parts stay in place, so the blocks around them never jump.
    if(!blocks)rivals.n.hidden=!rival.length;
    rivals.body.replaceChildren(...(rival.length?[]:[el('p','ab-hint','The players you fight most appear here.')]),...rival.slice(0,8).map(r=>{
@@ -10064,7 +10086,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   }
   const tip=el('div','ab-tip');tip.hidden=true;view.append(tip);
   function hint(target,title,lines){
-   const show=()=>{const a=target.getBoundingClientRect(),b=view.getBoundingClientRect();tip.replaceChildren(el('b','',title),...lines.map(l=>el('span','',l)));tip.hidden=false;
+   const show=()=>{const a=target.getBoundingClientRect(),b=view.getBoundingClientRect();tip.replaceChildren(el('b','',title),...lines.map(l=>typeof l==='string'?el('span','',l):l));tip.hidden=false;
     tip.style.left=Math.max(6,Math.min(b.width-tip.offsetWidth-6,a.left+a.width/2-b.left-tip.offsetWidth/2))+'px';tip.style.top=a.top-b.top-tip.offsetHeight-8+'px'};
    target.onmouseenter=target.onfocus=show;target.onmouseleave=target.onblur=()=>{tip.hidden=true};
   }
@@ -10150,7 +10172,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    if(has('rank'))line(rankIcon(r?.grade,'abp-emblem','rank')||icon('crown'),game?.rankForGrade(r?.grade)?.name||'Rank',r?.rank?'#'+fmt(r.rank):'–');
    if(lines.childNodes.length)kids.push(lines);
    if(!run)kids.push(el('p','','Starts by itself in the Abyss or a rift.'));
-   if(has('feed')&&run){const f=A.feed(log.events).filter(x=>x.kind!=='monster'&&x.at>=run.start).slice(0,4);if(f.length)kids.push(el('ol','ab-fights',...f.map(x=>fight(x,true))))}
+   if(has('feed')&&run){const f=A.feed(log.events).filter(x=>x.at>=run.start).slice(0,4);if(f.length)kids.push(el('ol','ab-fights',...f.map(x=>fight(x,true))))}
    body.replaceChildren(...kids);
   };
   setInterval(title,15000);
@@ -12218,7 +12240,7 @@ button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
  }
  function drawItem(source){
   const p=own(source,()=>{const n=open(source,'item'),img=make('img'),name=make('small','label'),v=make('span'),x=make('i');img.alt='';n.append(img,make('span','',name,make('span','val',v,x)));return {n,cell:cell(source,n),img,name,v,x}});
-  const money=wallet(source),raw=text(source.querySelector(money?':scope>span>strong':'.stat-value'))||'—',r=reading(raw);
+  const money=wallet(source),raw=text(source.querySelector(money?':scope>strong,:scope>span>strong':'.stat-value'))||'—',r=reading(raw);
   let name=text(source.querySelector(money?':scope>span>span':'.stat-label')),value=r.count==null?(/\d/.test(raw)?raw:'—'):fmt(r.count);
   const src=source.querySelector(money?'img':'.stat-label img')?.getAttribute('src')||'';
   if(src&&p.src!==src){p.src=src;p.img.src=src}

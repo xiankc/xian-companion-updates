@@ -36,9 +36,9 @@ function groupsFor(page){
   if(alt){
    const panels=find('.rr-checklist-panels');
    add(panels,'alt',all(panels,'.rr-table-section').map(n=>block(n,text(n,'h2'),text(n,'h2'))));
-  }else for(const [selector,label,half] of [['.ck-today','Today',true],['.ck-daily','Every day',false],['.ck-tickets','Tickets',false],['.ck-entries','Other entries',false],['.ck-week','This week',true]]){
+  }else for(const [selector,label,half,id=label] of [['.ck-today','Today',true],['.ck-daily','Every day',false],['.ck-tickets','Tickets',false],['.ck-entries','Other entries',false],['.ck-week-places','This week',true,'Places'],['.ck-week','More this week',true,'This week']]){
    const root=find(selector);
-   add(root,label,all(root,':scope > article[data-edit-key]').map(n=>block(n,n.dataset.editKey,n.getAttribute('aria-label'),half)),label);
+   add(root,id,all(root,':scope > article[data-edit-key]').map(n=>({...block(n,n.dataset.editKey,n.getAttribute('aria-label'),half&&!window.XianPhoneScenes.span(n)),art:()=>window.XianPhoneScenes.thumb(n),picture:!!n.dataset.scene})),label);
   }
   break;
  }
@@ -204,9 +204,9 @@ app.editPage=()=>{
  };
  const reset=()=>{
   if(timer){delete prefs[timer.id];timer.reset();localStorage.setItem(prefix+id,JSON.stringify(prefs))}
-  else{localStorage.removeItem(prefix+id);if(id==='character')page.querySelector('.arm-tablist')?.setTabOrder?.([])}
+  else{localStorage.removeItem(prefix+id);if(id==='checklist')window.XianScenes?.reset();if(id==='character')page.querySelector('.arm-tablist')?.setTabOrder?.([])}
   watch();dispatchEvent(new Event('resize'));
  };
- app.openLayoutEditor({title,groups,save,reset,custom:timer?!!prefs[timer.id]||timer.custom:!!Object.keys(prefs).length});
+ app.openLayoutEditor({title,groups,save,reset,custom:timer?!!prefs[timer.id]||timer.custom:!!Object.keys(prefs).length||id==='checklist'&&!!window.XianScenes?.changed()});
 };
 })();
