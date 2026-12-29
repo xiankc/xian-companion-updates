@@ -36,7 +36,7 @@ function groupsFor(page){
   if(alt){
    const panels=find('.rr-checklist-panels');
    add(panels,'alt',all(panels,'.rr-table-section').map(n=>block(n,text(n,'h2'),text(n,'h2'))));
-  }else for(const [selector,label,half] of [['.cl-resources','Resources',true],['.cl-content','Tasks',false]]){
+  }else for(const [selector,label,half] of [['.ck-today','Today',true],['.ck-daily','Every day',false],['.ck-tickets','Tickets',false],['.ck-entries','Other entries',false],['.ck-week','This week',true]]){
    const root=find(selector);
    add(root,label,all(root,':scope > article[data-edit-key]').map(n=>block(n,n.dataset.editKey,n.getAttribute('aria-label'),half)),label);
   }

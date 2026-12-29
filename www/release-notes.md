@@ -1,3 +1,27 @@
+XIAN Companion V1.102.0
+
+Checklist · A new page with pictures. Today comes first, every card says Server or Character, and a task starts at 0 after the reset. Click Daily Kinah for your drops and their worth, Energy for the energy items you saved, and Gathering for your materials. Ascension Trial and Growth Dungeon show what all your tickets give.
+
+Growth Dungeon · Choose the dungeon you usually run on its card or in Checklist settings. Its tickets are now read per server, as in the game.
+
+Counting starts now · Drops, rewards and Nightmare fragments are recorded from this update on.
+
+Combat Meter · Open an encounter and see damage per skill beside it: share, hits, crit rate and highest hit, for you and your party. It starts with your next fight, older encounters have no skills saved. The list shows the last 10 encounters and View more adds 10 at a time.
+
+Settings · A new window with a clear list, Appearance on top and Done always in view. It opens the right editor for your layout, banners, photos and alerts, and shows which pop-outs may open by themselves.
+
+Abyss · Your place among Rangers and all classes stands in bold, with a mark for the top 200. The Top 10 Rangers show rank, kills, deaths, assists and points, with you below them. Click an opponent or a Ranger to open the profile and return with one click.
+
+Edit layout · Drag every block of Abyss and Legion where you want it, side by side or on Home.
+
+Home · Odyle Energy and Abyss Points each open only their own detail. Choose per entry whether its picture turns black and white at 0 tickets. Growth Dungeon replaces Daily Dungeon everywhere.
+
+Memory · The app is lighter when you leave it open. Blocks you pinned to Home are copied only when they change, clocks redraw only what moved, and unused memory goes back to Windows while you use another program.
+
+Farm sessions · See the past week per day and click a day for its materials and Kinah. Your best day stays, also when it is older than a week.
+
+Character · The community ranking is gone from the banner.
+
 XIAN Companion V1.99.2
 
 Phone app · Your Legion list and saved runs reach a paired phone again, also when the storage of the app is full.

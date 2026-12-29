@@ -84,7 +84,7 @@
  const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
  let closeSheet=null;
  // Temporarily move the existing picker or list into a phone sheet, preserving its bindings.
- function showSheet(body,title){
+ function showSheet(body,title,closed){
   closeSheet?.();
   const back=node('div','mobile-tip-shade'),sheet=node('section','mobile-alt-sheet mobile-market-sheet');
   const head=node('div','mobile-alt-sheet-head'),done=node('button','mobile-alt-sheet-done','Done');
@@ -97,11 +97,14 @@
    body.hidden=wasHidden;home.insertBefore(body,after);sheet.remove();back.remove();
    document.documentElement.classList.remove('mobile-tip-open');closeSheet=null;
    if(body.id==='mapResourceMenu')$('#mapResourceTrigger').setAttribute('aria-expanded','false');
+   closed?.();
   };
   done.onclick=back.onclick=close;sheet.addEventListener('mobile-close',close);
   window.XianMobile.swipeToClose(sheet,close);
   document.body.append(back,sheet);document.documentElement.classList.add('mobile-tip-open');closeSheet=close;
+  return close;
  }
+ window.XianPhoneSheet=showSheet;
 
  // Reuse XIAN's packaged map, ranked area list and marker preferences.
  const cache=new Map();

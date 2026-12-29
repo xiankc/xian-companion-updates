@@ -1,5 +1,13 @@
 // What's new in the phone app. [topic, group, [[title, text, page, Character tab]]]
 window.XianPhoneChanges=[
+ ['Checklist with pictures','Android',[
+  ['New Checklist','Today, tickets and this week as picture cards. Tap Daily Kinah, Gathering, Energy or Nightmare for the details.','checklist'],
+  ['Tickets of your server','Growth Dungeon and Ascension Trial show the tickets you share between characters, with what they give.','checklist'],
+  ['Damage per skill','Open an encounter in Combat History and choose a player to see every skill.','combat-meter'],
+  ['Farm sessions per day','Your past week and your best day, also while your PC is off.','progress'],
+  ['Top 10 Rangers','The Ranger ranking from the game, with your own place below it.','abyss'],
+  ['Your PC needs an update too','Drops, skills, farm days and the Top 10 appear after the next Windows version of XIAN Companion.','settings']
+ ]],
  ['Legion and Home','Android',[
   ['Faces of your Legion','Members now show their portrait. Somebody without one keeps the class icon.','legion'],
   ['Legion name and logo','The top of the page shows the name and logo of your Legion.','legion'],

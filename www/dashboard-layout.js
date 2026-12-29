@@ -1,8 +1,9 @@
 /* Rows preserve their explicit slots, including hidden cards. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.XianDashboardLayout=api})(typeof window==='undefined'?globalThis:window,()=>{
 function fit(width,minWidth,items,requested=0,responsive=true,inOrder=false){
- const capacity=Math.max(1,Math.min(5,Math.floor((Math.max(0,width)+16)/(minWidth+16))));
- const wanted=Number.isInteger(requested)&&requested>=1&&requested<=5?requested:0;
+ // Six columns only on request, for the picture row of the Checklist.
+ const capacity=Math.max(1,Math.min(requested===6?6:5,Math.floor((Math.max(0,width)+16)/(minWidth+16))));
+ const wanted=Number.isInteger(requested)&&requested>=1&&requested<=6?requested:0;
  const values=items.map(v=>typeof v==='object'&&v!==null?v:{span:v});
  const units=values.reduce((n,v)=>n+(v.span==='full'?1:Math.max(1,Math.min(5,Number(v.span)||1))),0);
  let columns=wanted?(responsive?Math.min(wanted,capacity):wanted):Math.max(1,Math.min(capacity,units));

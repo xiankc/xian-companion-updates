@@ -102,7 +102,6 @@ one('#guides')?.addEventListener('click',e=>{
  });
 },true);
 slide(one('#checklist .rr-tabs'),'button[aria-pressed=true]',true);
-slide(one('#checklist .rr-segments'),'button[aria-pressed=true]');
 slide(one('#news .news-filter-row'),'button.active');
 slide(one('#market .market-scope .odyle-options'),'button[aria-pressed=true]');
 function initTimer(){

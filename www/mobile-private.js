@@ -347,18 +347,22 @@ function setupPhoneFarm(){
  });
  let version=null,model=null,receivedAt=0,pending=null,busy=false,timer,expiry,epoch=0;
  const visible=()=>!document.hidden&&['#market','#progress'].includes(location.hash);
+ const empty={history:[],days:[],active:null,character:null};
  const publish=data=>bridge.dispatchEvent(new MessageEvent('message',{data:{...data,type:'farm-session'}}));
  // Clear private values immediately on unpair, timeout, or leaving the page.
  function clear(){
   clearTimeout(expiry);
-  if(model)publish({history:[],days:[],active:null,character:null});
+  if(model)publish(empty);
   model=version=pending=null;receivedAt=0;
  }
+ // The past week also shows without the PC.
+ window.XianFarmDays=()=>{publish(model||empty);status(cards[0]?.message.textContent||'')};
  // Keep the pairing shortcut and the PC connection state in the session header.
  function status(text=''){
   for(const {card,actions,message,pair} of cards){
   pair.hidden=state.paired||!plugin;
-  card.classList.toggle('mobile-farm-offline',!model);
+  card.classList.toggle('mobile-farm-offline',!model&&!window.XianPhonePages?.hasFarmDays());
+  card.classList.toggle('mobile-farm-past',!model);
   actions.inert=!!pending||!model;actions.setAttribute('aria-busy',String(!!pending));
   message.textContent=!state.paired?'Pair your PC to view and manage rounds.':pending?'Waiting for the PC…':text;
   }

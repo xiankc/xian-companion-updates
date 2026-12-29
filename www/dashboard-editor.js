@@ -19,11 +19,22 @@ function renameCard(layout,from,to){
  };
  return swap(layout);
 }
+// A label whose size or colour was changed also kept its words. The old name of the game goes, the style stays.
+function forgetOldName(layout){
+ for(const [key,text] of Object.entries(layout.texts||{}))if(key.startsWith('overview-growth-dungeon-0')&&/^\s*daily\s+dungeons?\s*$/i.test(text?.content||''))delete text.content;
+ return layout;
+}
+// The Checklist cards on Windows replaced the small tiles. A copy on Home follows its new card.
+function boardPins(layout){
+ const next={'checklist-basic':'checklist-energy','checklist-charged':'checklist-energy','checklist-cube':'checklist-cube-keys','checklist-shugo':'checklist-shugo-keys'};
+ if(Array.isArray(layout.pins)&&!document.documentElement.hasAttribute('data-mobile-app'))layout.pins=[...new Set(layout.pins.map(id=>next[id]||id))];
+ return layout;
+}
 function readLayout(id){
  try{
   const raw=localStorage.getItem(id)??(id===eclipseKey?localStorage.getItem(classicKey):null);
   const object=JSON.parse(raw);
-  if(object&&typeof object==='object'&&!Array.isArray(object))return renameCard(object,'overview-daily-dungeon-0','overview-growth-dungeon-0');
+  if(object&&typeof object==='object'&&!Array.isArray(object))return boardPins(forgetOldName(renameCard(object,'overview-daily-dungeon-0','overview-growth-dungeon-0')));
  }catch{}
  return {};
 }
@@ -99,6 +110,8 @@ function wrapHelp(label,input){
  input.onfocus=()=>{if(input.matches(':focus-visible'))show()};input.onblur=hide;
  input.onkeydown=e=>{if(e.key==='Escape')hide()};
 }
+// A grid can name how many columns fit from which width on, widest first.
+function columnStep(parent,width){return parent.dataset.columnSteps?JSON.parse(parent.dataset.columnSteps).find(([from])=>width>=from)?.[1]:0}
 function columnPicker(parent){const label=el('div',undefined,'editor-column-control');label.append(el('span','Columns'));const select=el('select');select.setAttribute('aria-label','Columns for '+rowTitle(parent));for(const [v,t]of [['0','Auto'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5']]){const o=el('option',t);o.value=v;select.append(o)}select.onchange=()=>{prefs.grids[gridKey(parent)]={...prefs.grids[gridKey(parent)],columns:Number(select.value)};save();scan()};label.append(select);const wrap=el('label',undefined,'editor-responsive-control'),check=el('input');check.type='checkbox';check.checked=prefs.grids[gridKey(parent)]?.responsive!==false;check.onchange=()=>{const setting=prefs.grids[gridKey(parent)]??={};setting.responsive=check.checked;if(!check.checked&&!setting.columns)setting.columns=Number(parent.dataset.editorColumns)||1;save('Row responsive setting');scan()};wrapHelp(wrap,check);wrap.append(check,el('span','Wrap to fit'));label.append(wrap);return label}
 function siblingCards(c){return [...c.parentElement.children].filter(n=>n.matches('.card,.quick-track-card')).sort((a,b)=>(prefs.cards[a.dataset.editKey]?.order??(Number(getComputedStyle(a).order)||0))-(prefs.cards[b.dataset.editKey]?.order??(Number(getComputedStyle(b).order)||0)));}
 // Arrows step over removed (invisible) items, so one press always moves the item past the next one you can see.
@@ -245,9 +258,9 @@ for(const parent of parents){
  const children=[...parent.children].filter(c=>c.matches('.card,.quick-track-card')&&!prefs.deletedWidgets?.[c.dataset.editKey]);if((!children.length&&!parent.matches('.app-widget-row'))||parent.matches('section')||parent.dataset.layoutManual==='true')continue;
  const width=parent.clientWidth;if(!width)continue;
  const eclipse=document.documentElement.hasAttribute('data-eclipse-nav');
- const minWidth=Number(parent.dataset.minWidth)||(eclipse&&parent.dataset.layoutKey==='checklist-resources'?206:parent.classList.contains('overview-grid')?(eclipse?159:180):parent.matches('.home-world-grid,.desktop-events,.ech-row')?330:parent.classList.contains('overview-quick-trackers')?220:parent.classList.contains('news-feed')?360:270);
+ const minWidth=Number(parent.dataset.minWidth)||(eclipse&&parent.dataset.layoutKey==='checklist-resources'?206:parent.dataset.columnSteps?120:parent.classList.contains('overview-grid')?(eclipse?159:180):parent.matches('.home-world-grid,.desktop-events,.ech-row')?330:parent.classList.contains('overview-quick-trackers')?220:parent.classList.contains('news-feed')?360:270);
  const unreadFirst=parent.dataset.unreadFirst==='true';
- const requested=prefs.grids[gridKey(parent)]?.columns||Number(parent.dataset.defaultColumns)||0,allCards=unreadFirst?children:[...children].sort((a,b)=>(Number(getComputedStyle(a).order)||0)-(Number(getComputedStyle(b).order)||0));
+ const requested=prefs.grids[gridKey(parent)]?.columns||columnStep(parent,width)||Number(parent.dataset.defaultColumns)||0,allCards=unreadFirst?children:[...children].sort((a,b)=>(Number(getComputedStyle(a).order)||0)-(Number(getComputedStyle(b).order)||0));
  const groups=window.XianDashboardLayout.columnGroups(allCards.map(c=>({id:c.dataset.editKey,under:unreadFirst?null:prefs.cards[c.dataset.editKey]?.under,depth:prefs.cards[c.dataset.editKey]?.depth,hidden:!shownInLayout(c)})));
  const visual=groups.roots.map(i=>allCards[i]);
  const grouped=new Set();
@@ -363,14 +376,18 @@ function rowOrder(parent,rows){
  }
  return order;
 }
-function scanRows(){for(const parent of main.querySelectorAll('section.section,#season-preparation')){
+// A row can have a heading above its cards. Its own grid is marked with data-row-grid.
+const rowGrid=row=>row.querySelector(':scope>[data-row-grid]')||row;
+function scanRows(){for(const parent of main.querySelectorAll('section.section,#season-preparation,#checklist-board')){
  const rows=[...parent.children].filter(n=>!n.hasAttribute('data-editor-ui')&&(n.matches('.card,[data-layout-item],[data-app-row-id],[data-row-key],.grid,.news-filter-row')||!!n.querySelector(':scope>.card,:scope>.quick-track-card')));if(rows.length<2&&!rows.some(r=>r.matches('[data-app-row-id],[data-row-key]')||!r.matches('.card')&&r.querySelectorAll(':scope>.card,:scope>.quick-track-card').length>1))continue;
  const order=rowOrder(parent,rows);
  const sorted=[...rows].sort((a,b)=>{const ai=order.indexOf(a.dataset.rowKey),bi=order.indexOf(b.dataset.rowKey);return (ai<0?1e6:ai)-(bi<0?1e6:bi)});
  if(sorted.some((r,i)=>r!==rows[i])){let anchor=document.createComment('row-order');rows[0].before(anchor);for(const row of sorted){anchor.after(row);anchor=row}for(const n of [...parent.childNodes])if(n.nodeType===8&&n.textContent==='row-order')n.remove()}
  for(const row of rows){const group=!row.matches('.card');row.classList.toggle('editor-row-group',group&&editing);let tools=row.querySelector(':scope>.edit-row-tools');
- if(!tools){tools=el('div',undefined,'edit-row-tools');tools.dataset.editorUi='true';tools.addEventListener('click',e=>e.stopPropagation());const handle=button('⠿ Row',()=>{},tools);handle.draggable=true;handle.setAttribute('aria-label','Drag row '+rowTitle(row));handle.ondragstart=e=>{rowDrag=row;e.stopPropagation();e.dataTransfer.setData('text/plain',row.dataset.rowKey)};handle.ondragend=()=>rowDrag=null;button('↑',()=>moveRow(row,-1),tools).setAttribute('aria-label','Move row '+rowTitle(row)+' up');button('↓',()=>moveRow(row,1),tools).setAttribute('aria-label','Move row '+rowTitle(row)+' down');tools.append(el('span',rowTitle(row)));if(group&&(row.matches('.app-widget-row')||row.querySelector(':scope>.card,:scope>.quick-track-card')))tools.append(columnPicker(row));row.prepend(tools);if(!group)toolObserver.observe(tools);
+ if(!tools){tools=el('div',undefined,'edit-row-tools');tools.dataset.editorUi='true';tools.addEventListener('click',e=>e.stopPropagation());const handle=button('⠿ Row',()=>{},tools);handle.draggable=true;handle.setAttribute('aria-label','Drag row '+rowTitle(row));handle.ondragstart=e=>{rowDrag=row;e.stopPropagation();e.dataTransfer.setData('text/plain',row.dataset.rowKey)};handle.ondragend=()=>rowDrag=null;button('↑',()=>moveRow(row,-1),tools).setAttribute('aria-label','Move row '+rowTitle(row)+' up');button('↓',()=>moveRow(row,1),tools).setAttribute('aria-label','Move row '+rowTitle(row)+' down');tools.append(el('span',rowTitle(row)));row.prepend(tools);if(!group)toolObserver.observe(tools);
  row.addEventListener('dragover',e=>{if(canDropRow(row))e.preventDefault()});row.addEventListener('drop',e=>{if(!canDropRow(row))return;e.preventDefault();e.stopPropagation();dropRow(row)})}
+ // Cards can arrive after the row itself, so the column choice is added as soon as there is something to arrange.
+ if(group&&!tools.querySelector('.editor-column-control')&&(row.matches('.app-widget-row')||rowGrid(row).querySelector(':scope>.card,:scope>.quick-track-card')))tools.append(columnPicker(rowGrid(row)));
  tools.hidden=!editing;
  if(editing){
   const shown=sorted.filter(shownInLayout);
@@ -379,7 +396,7 @@ function scanRows(){for(const parent of main.querySelectorAll('section.section,#
   if(up)up.disabled=position<=0;
   if(down)down.disabled=position<0||position===shown.length-1;
  }
- const picker=tools.querySelector('.editor-column-control select');if(picker)picker.value=String(prefs.grids[gridKey(row)]?.columns||0);
+ const picker=tools.querySelector('.editor-column-control select');if(picker)picker.value=String(prefs.grids[gridKey(rowGrid(row))]?.columns||0);
  }
 }}
 // The block on Home offers these tools on its own parts and asks here for every change, so Undo and Save stay the same.
@@ -431,6 +448,7 @@ const ticketEditor=(()=>{
    x:v.x+'%',y:v.y+'%',zoom:v.zoom/100,opacity:v.opacity/100,brightness:v.brightness/100,saturation:v.saturation/100};
   for(const [k,value] of Object.entries(props))c.style.setProperty('--tk-'+k,value);
   c.classList.add('tk-card');
+  if(typeof v.mono==='boolean')c.dataset.tkMono=v.mono?'on':'off';else delete c.dataset.tkMono;
   return {dx:width-w,dy:height-h};
  }
  const resize=new ResizeObserver(entries=>{
@@ -610,6 +628,18 @@ const ticketEditor=(()=>{
    library.append(item);thumbs.push(entry);
    return entry;
   }
+  if(poster){
+   // Nothing chosen yet: the artwork of the app turns grey at 0 tickets, an own photo keeps its colour.
+   const line=el('label',undefined,'tk-mono'),box=el('input'),words=el('span');
+   box.type='checkbox';box.className='app-switch';box.setAttribute('role','switch');
+   words.append(el('b','Black and white at 0 tickets'),el('small','The picture gets its colour back with your next ticket.'));
+   box.onchange=()=>{v.mono=box.checked;render()};
+   syncs.push(()=>{
+    box.checked=v.mono??!v.selected;
+    copy.toggleAttribute('data-mono',box.checked&&window.XianHomeEnergy.spent(window.XianHomeEnergy.reading(sourceValue.textContent)));
+   });
+   line.append(words,box);pic.append(line);
+  }
   range(pic,'Zoom',v,'zoom',100,300,1,'%');
   range(pic,'Horizontal',v,'x',0,100,1,'%');
   range(pic,'Vertical',v,'y',0,100,1,'%');
@@ -643,7 +673,7 @@ const ticketEditor=(()=>{
    render();
   };
   copy.onlostpointercapture=copy.onpointerup=copy.onpointercancel=()=>pan=null;
-  button('Reset picture',()=>{Object.assign(v,stock(c));select(thumbs[0])},footer).className='tk-quiet';
+  button('Reset picture',()=>{Object.assign(v,stock(c));delete v.mono;select(thumbs[0])},footer).className='tk-quiet';
   button('Cancel',()=>modal.close(),footer);
   const apply=button('Apply',async()=>{
    if(working)return;
@@ -745,7 +775,7 @@ function bindTextFields(){
   link.querySelector(':scope>span>span').dataset.appTextKey=id+'-label';
   link.querySelector(':scope>span>strong').dataset.appTextKey=id+'-value';
  }
- for(const n of main.querySelectorAll('#overview .card .stat-value,#overview .quick-track-card>span>b,#checklist .cl-tile .stat-value')){
+ for(const n of main.querySelectorAll('#overview .card .stat-value,#overview .quick-track-card>span>b,#checklist .cl-tile .stat-value,#checklist .ck-card .stat-value')){
   const owner=n.closest('[data-edit-key]');
   if(!owner||owner.closest('[data-pin-source]'))continue;
   const suffix=n.id||owner.dataset.editKey;
@@ -2336,7 +2366,7 @@ function releaseRows(rows){
  for(const row of rows)rowRegistry.delete(row.dataset.appRowId);
 }
 function baseCards(){return cards().filter(c=>!c.matches('[data-pin-source]'))}
-function registerRows(){for(const c of cards()){const id=c.dataset.editKey;if(!id)continue;if(!origins.has(id)||!origins.get(id).node.isConnected){const anchor=document.createComment('app-widget-origin');c.before(anchor);origins.set(id,{node:c,anchor,parent:c.parentElement})}const p=c.parentElement;if(!p.matches('section')&&!p.closest('.news-feed')){p.dataset.appRowId ||= p.id||p.dataset.layoutKey||gridKey(p);rowRegistry.set(p.dataset.appRowId,p)}}}
+function registerRows(){for(const c of cards()){const id=c.dataset.editKey;if(!id)continue;if(!origins.has(id)||!origins.get(id).node.isConnected){origins.get(id)?.anchor.remove();const anchor=document.createComment('app-widget-origin');c.before(anchor);origins.set(id,{node:c,anchor,parent:c.parentElement})}const p=c.parentElement;if(!p.matches('section')&&!p.closest('.news-feed')){p.dataset.appRowId ||= p.id||p.dataset.layoutKey||gridKey(p);rowRegistry.set(p.dataset.appRowId,p)}}}
 function ensureRows(){for(const spec of prefs.customRows){if(!spec||typeof spec.id!=='string'||!spec.id.startsWith('app-row-'))continue;let row=document.getElementById(spec.id);if(row)continue;const section=document.getElementById(spec.section);if(!section?.matches('main>section'))continue;row=el('div',undefined,'app-widget-row');row.id=spec.id;row.dataset.appRowId=spec.id;row.dataset.layoutKey=spec.id;if(spec.columns)row.dataset.editorRowTitle='Custom row';const anchor=origins.get(spec.anchor)?.node;if(anchor?.parentElement===section)anchor.before(row);else section.append(row);rowRegistry.set(spec.id,row)}}
 function restorePlacements(){if(placementBusy)return;placementBusy=true;registerRows();ensureRows();for(const[id,o]of origins){const target=rowRegistry.get(prefs.placements[id]);if(target&&target.closest('section')===(o.node.dataset.appTimer?o.node.closest('section'):o.anchor.parentElement?.closest('section'))){if(o.node.parentElement!==target)target.append(o.node);o.node.dataset.appPlaced='true'}else if(o.node.dataset.appPlaced&&o.anchor.isConnected){if(!o.node.dataset.appTimer||o.node.closest('section')===o.anchor.parentElement?.closest('section'))o.anchor.after(o.node);delete o.node.dataset.appPlaced}}for(const row of main.querySelectorAll('.app-widget-row[id^="app-row-"]'))if(!prefs.customRows.some(r=>r.id===row.id)){row.remove();rowRegistry.delete(row.id)}placementBusy=false}
 function newRow(c,anchor){const section=c.closest('section'),id='app-row-'+Date.now().toString(36)+'-'+(++serial);prefs.customRows.push({id,section:section.id,anchor:anchor?.dataset.editKey});ensureRows();return rowRegistry.get(id)}
@@ -2348,7 +2378,24 @@ const pinNodes=new Map(),pinSignatures=new Map(), localPinClicks=new WeakSet(), 
 function widgetControls(source){return source?[...source.querySelectorAll('input,select,textarea,button,a')].filter(n=>!n.closest('[data-editor-ui]')):[]}
 function widgetSources(){const feed=document.getElementById('newsFeed');if(feed)feed.dataset.editKey='news-feed-module';return [...baseCards(),...(feed?[feed]:[])]}
 function pin(source){if(source.closest('#overview')||origins.get(source.dataset.editKey)?.anchor.parentElement?.closest('section')?.id==='overview')return;if(!prefs.pins.includes(source.dataset.editKey)){prefs.pins.push(source.dataset.editKey);save('Show '+cardTitle(source)+' on Home');scan()}}
-function refreshPins(){const home=document.getElementById('overview');for(const id of prefs.pins){const source=widgetSources().find(c=>c.dataset.editKey===id);if(!source)continue;let mirror=pinNodes.get(id);if(!mirror){mirror=el('article',undefined,'card app-pinned-widget');mirror.dataset.pinSource=id;mirror.dataset.editKey='pin-'+id;const section=source.closest('section'),label=el('p',undefined,'app-pin-source');const link=el('a','Open '+(section?.querySelector('h1,h2')?.textContent||section?.id||'page'));link.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>');link.href='#'+section.id;label.append(link);const content=el('div',undefined,'app-pin-content');if(source===window.XianFarmHome?.source){mirror.append(content)}else if(section.id==='character'){label.classList.add('app-character-pin-footer');mirror.append(content,label)}else mirror.append(label,content);mirror.addEventListener('click',event=>{const control=event.target.closest('[data-pin-control]');if(!control||localPinClicks.has(control))return;const original=widgetControls(widgetSources().find(c=>c.dataset.editKey===id))[Number(control.dataset.pinControl)];if(!original)return;if(control.matches('input:not([type=checkbox]):not([type=radio]),textarea,select'))return;event.preventDefault();event.stopImmediatePropagation();original.click();setTimeout(refreshPins,0)},true);mirror.addEventListener('change',event=>{const control=event.target.closest('[data-pin-control]');if(!control||control.matches('[type=checkbox],[type=radio],button,a'))return;const original=widgetControls(widgetSources().find(c=>c.dataset.editKey===id))[Number(control.dataset.pinControl)];if(original){original.value=control.value;original.dispatchEvent(new Event('input',{bubbles:true}));original.dispatchEvent(new Event('change',{bubbles:true}))}});home.append(mirror);pinNodes.set(id,mirror)}
+// A Home copy is made again only when its own block changed, and only while Home is open.
+// The clocks on the page used to copy every pinned block each second.
+const pinWatch=new Map(),pinStale=new Set(),pinControls=new Map();let pinPending;
+const editorTool=n=>!!(n.nodeType===1?n:n.parentElement)?.closest('[data-editor-ui]');
+function pinChanged(source,records){
+ return records.some(r=>!(r.target===source&&r.type==='attributes')&&!editorTool(r.target)&&
+  (r.type!=='childList'||[...r.addedNodes,...r.removedNodes].some(n=>!(n.nodeType===1&&n.matches('[data-editor-ui]')))));
+}
+function queuePins(){clearTimeout(pinPending);pinPending=setTimeout(refreshPins,300)}
+function watchPin(id,source){
+ const old=pinWatch.get(id);if(old?.source===source)return;
+ old?.observer.disconnect();
+ const observer=new MutationObserver(records=>{if(pinChanged(source,records)){pinStale.add(id);queuePins()}});
+ observer.observe(source,{subtree:true,childList:true,characterData:true,attributes:true});
+ pinWatch.set(id,{source,observer});pinStale.add(id);
+}
+const controlState=source=>JSON.stringify(widgetControls(source).map(n=>[n.value,n.checked]));
+function refreshPins(){const home=document.getElementById('overview'),shown=!home.classList.contains('desktop-page-hidden'),sources=prefs.pins.length?widgetSources():[];for(const id of prefs.pins){const source=sources.find(c=>c.dataset.editKey===id);if(!source)continue;let mirror=pinNodes.get(id);if(!mirror){mirror=el('article',undefined,'card app-pinned-widget');if(source.dataset.pinLook)mirror.classList.add('app-pin-page',...source.dataset.pinLook.split(' '));mirror.dataset.pinSource=id;mirror.dataset.editKey='pin-'+id;const section=source.closest('section'),label=el('p',undefined,'app-pin-source');const link=el('a','Open '+(section?.querySelector('h1,h2')?.textContent||section?.id||'page'));link.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>');link.href='#'+section.id;label.append(link);const content=el('div',undefined,'app-pin-content');if(source===window.XianFarmHome?.source){mirror.append(content)}else if(section.id==='character'){label.classList.add('app-character-pin-footer');mirror.append(content,label)}else mirror.append(label,content);mirror.addEventListener('click',event=>{const control=event.target.closest('[data-pin-control]');if(!control||localPinClicks.has(control))return;const original=widgetControls(widgetSources().find(c=>c.dataset.editKey===id))[Number(control.dataset.pinControl)];if(!original)return;if(control.matches('input:not([type=checkbox]):not([type=radio]),textarea,select'))return;event.preventDefault();event.stopImmediatePropagation();original.click();setTimeout(refreshPins,0)},true);mirror.addEventListener('change',event=>{const control=event.target.closest('[data-pin-control]');if(!control||control.matches('[type=checkbox],[type=radio],button,a'))return;const original=widgetControls(widgetSources().find(c=>c.dataset.editKey===id))[Number(control.dataset.pinControl)];if(original){original.value=control.value;original.dispatchEvent(new Event('input',{bubbles:true}));original.dispatchEvent(new Event('change',{bubbles:true}));queuePins()}});home.append(mirror);pinNodes.set(id,mirror)}
     if(source===window.XianFarmHome?.source){
       const content=mirror.querySelector('.app-pin-content');
       window.XianFarmHome.mount(content);
@@ -2356,6 +2403,12 @@ function refreshPins(){const home=document.getElementById('overview');for(const 
       if(title && heading && heading.textContent!==title)heading.textContent=title;
       continue;
     }
+    watchPin(id,source);
+    // Closed Home: remember that this block changed. Opening Home brings the copy up to date.
+    if(!shown&&pinSignatures.has(id))continue;
+    const state=controlState(source);
+    if(!pinStale.has(id)&&pinControls.get(id)===state)continue;
+    pinStale.delete(id);pinControls.set(id,state);
     const clone=source.cloneNode(true);clone.querySelectorAll('[data-editor-ui],.edit-card-tools,.edit-row-tools').forEach(n=>n.remove());clone.querySelectorAll('[aria-describedby="xian-armory-detail"]').forEach(n=>n.removeAttribute('aria-describedby'));clone.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));clone.removeAttribute('id');clone.querySelectorAll('label[for]').forEach(n=>n.removeAttribute('for'));clone.querySelectorAll('input,select,textarea,button,a').forEach((n,i)=>{n.dataset.pinControl=i;n.removeAttribute('id')});const signature=clone.innerHTML+JSON.stringify([...clone.querySelectorAll('input,select,textarea')].map(n=>[n.value,n.checked]));if(pinSignatures.get(id)!==signature){mirror.querySelector('.app-pin-content').replaceChildren(...clone.childNodes);pinSignatures.set(id,signature)}
     if(source.closest('#character')){
       const originals=widgetControls(source);
@@ -2367,12 +2420,12 @@ function refreshPins(){const home=document.getElementById('overview');for(const 
         else localPinClicks.delete(copy);
       }
     }
-  }for(const[id,node]of pinNodes)if(!prefs.pins.includes(id)){node.remove();pinNodes.delete(id);pinSignatures.delete(id)}}
+  }for(const[id,node]of pinNodes)if(!prefs.pins.includes(id)){node.remove();pinNodes.delete(id);pinSignatures.delete(id);pinWatch.get(id)?.observer.disconnect();pinWatch.delete(id);pinStale.delete(id);pinControls.delete(id)}}
 
 const textDefaults=new Map();prefs.extraTexts??=[];
 // Dynamic panels can replace a label several times before the deferred
 // layout scan runs. Style only new text nodes in the current paint cycle.
-const editableSelector='.hero-copy p,.app-gather-board-title,.app-server-kicker,.app-server-name,.app-server-stat>small,.market-toolbar-title,.grade-price-panel>h4,.next-action-kicker,:is(#desktop-bosses,#event-alerts,#combat-meter)>p:not([class]):not([id]),.wallet-link>span>span,.wallet-link>span>strong,#overview .stat-value,#overview .quick-track-card>span>b,#checklist .cl-tile .stat-value,h1,h2,h3,.stat-label,.clock-label,.clock-note:not([id]),.kicker,.farm-pick-label,.quick-track-card small,.stat-foot:not([id]),.card-title>.hint:not([id]),.section-head p:not([id]),[data-static-label],.app-card-help,.card>p:not([id])';
+const editableSelector='.hero-copy p,.app-gather-board-title,.app-server-kicker,.app-server-name,.app-server-stat>small,.market-toolbar-title,.grade-price-panel>h4,.next-action-kicker,:is(#desktop-bosses,#event-alerts,#combat-meter)>p:not([class]):not([id]),.wallet-link>span>span,.wallet-link>span>strong,#overview .stat-value,#overview .quick-track-card>span>b,#checklist .cl-tile .stat-value,#checklist .ck-card .stat-value,h1,h2,h3,.stat-label,.clock-label,.clock-note:not([id]),.kicker,.farm-pick-label,.quick-track-card small,.stat-foot:not([id]),.card-title>.hint:not([id]),.section-head p:not([id]),[data-static-label],.app-card-help,.card>p:not([id])';
 const inkObserver=new MutationObserver(records=>{
  if(!textDraft&&!prefs.heroTypography&&!prefs.heroTitle&&!Object.keys(prefs.texts).length)return;
  const fresh=new Set();
@@ -2555,13 +2608,30 @@ function revertEdit(entry){const next=structuredClone(prefs),plain=v=>v&&typeof 
 const changeLogPhone=document.documentElement.hasAttribute('data-mobile-app');
 const changeLogTopics=[
  ...window.XianPhoneChanges,
+ ...changeLogPhone?[]:[['Checklist','Windows',[
+  ['Checklist with pictures','Today comes first: Daily Kinah, Gathering, Energy, Cube Keys, Shugo Keys and Nightmare. Every card shows whether it counts for your character or your server. A task starts at 0 after the reset, and what is done stays green.','checklist'],
+  ['Your drops while farming','Click Daily Kinah to see the Refining Stones and golden gear that dropped that day, what they are worth on the Bakarma market after the fee, and your best day. It counts from this update on.','checklist'],
+  ['Saved energy items','Click Energy to see the energy items in your bag and storage, and how much energy you have when you use them all.','checklist'],
+  ['What your tickets give','Ascension Trial and Growth Dungeon show the rewards of one ticket and of all your tickets. Pick the Growth Dungeon you usually run on the card or in Checklist settings.','checklist'],
+  ['Gathering per day','Click Gathering for the materials of today and the past week on all your characters, with a button to Farm sessions.','checklist'],
+  ['Fragments from Nightmare','After your next clear, Nightmare shows how many Phantasmal Fragments your own rank gives per ticket.','checklist']
+ ]]],
+ ...changeLogPhone?[]:[['Settings and layout','Windows',[
+  ['New Settings window','Every part has its own place in a list at the left, with Appearance on top. Done stays in view, and what no longer worked is gone.','settings'],
+  ['Straight to the right editor','Settings now opens Edit layout, both banners, your photos and your alerts. Hero atmosphere stays where you use it, in the banner editor.','settings'],
+  ['Pop-outs in one place','Choose in Settings which small windows may open by themselves: the Combat Meter, the Abyss window and the merchant.','settings'],
+  ['Arrange Abyss and Legion','Open Edit layout to drag every block of Abyss and Legion up, down or beside another one, or to place it on Home.','abyss']
+ ]]],
  ...changeLogPhone?[]:[['Phone app','Windows',[
   ['Room for your settings','The history of your layout changes takes far less room, and nothing in it is lost. Your Legion list and saved runs reach a paired phone again, also when the storage of the app is full.','app-sync'],
   ['Abyss and Legion on your phone','A paired phone now shows your Abyss fights, Legion list, saved runs, dungeon performance and the value of your bag. Your PC sends a private copy, at most once a minute per page, and nothing without a paired phone.','app-sync']
  ]]],
  ...changeLogPhone?[]:[['Home','Windows',[
+  ['Lighter when left open','Blocks you pinned to Home are copied only when they change, and the clocks redraw only what moved. While you use another program, the app gives memory it no longer needs back to Windows.','overview'],
   ['Energy at the centre','Home shows your Odyle and Charged Energy together, with your entries as pictures beside it and keys, Abyss Points and currencies below. Edit layout still decides what you see.','overview'],
-  ['Growth Dungeon','Daily Dungeon is now called Growth Dungeon, as in the game.','overview'],
+  ['One card at a time','A click on Odyle Energy shows only the next energy, and a click on Abyss Points only this week. They no longer change together.','overview'],
+  ['Colour or black and white','A picture turns black and white when you have no tickets left. In Edit layout, Photo has a switch for it on every entry.','overview'],
+  ['Growth Dungeon','Daily Dungeon is now called Growth Dungeon, as in the game, also on a card you changed before.','overview'],
   ['Edit the blocks on Home','Open Edit layout to drag, hide or remove Energy, your entries, keys and currencies on the block itself. Photo opens your own picture for an entry, and a click on a name changes it.','overview'],
   ['Shorter names on Home','Cube Keys, Shugo Tokens and Fragments replace the long names. Point at Shugo Tokens or Fragments to see the name the game uses.','overview'],
   ['Own menu icons','Legion has a shield with a sword, Dungeons a castle, Titles a medal and Equipment a helmet, so every page has its own icon.','legion']
@@ -2600,6 +2670,8 @@ const changeLogTopics=[
   ['Saved players','Keep players with the star. They stay at hand on the page and in the search window, only on this computer.','players']
  ]]],
  ...changeLogPhone?[]:[['Combat Meter','Windows',[
+  ['Damage per skill','Open an encounter to see every skill with its damage, share, hits, crit rate and highest hit. Pick a party member to compare. It starts with your next fight.','combat-meter'],
+  ['Ten encounters at a time','Encounter history opens with the last 10 encounters. View more adds the next 10.','combat-meter'],
   ['Meter follows your runs','Turn on Detach under Runs. The meter opens when you enter a dungeon, Transcendence or raid and docks again when you leave.','combat-meter'],
   ['History per kind of run','Encounter history has tabs for Dungeons, Transcendence, Raids, Other and Training, with boss portraits and your own DPS.','combat-meter'],
   ['World and Abyss bosses','Turn off Measure world and Abyss bosses to keep them out of the meter and the history. Saved fights stay.','combat-meter'],
@@ -2611,6 +2683,9 @@ const changeLogTopics=[
   ['Abyss rank on Home','Click your Abyss rank in the Home banner to open the Abyss page.','overview']
  ]]],
  ...changeLogPhone?[]:[['Abyss','Windows',[
+  ['Your place at a glance','Your place among Rangers and among all classes stands in bold, with a mark for the top 200 or the points you still need. Open both lists of the Abyss ranking in the game to fill it.','abyss'],
+  ['Top 10 Rangers','See the ten highest Rangers with their rank, kills, deaths, assists and Rank Points, and yourself below them.','abyss'],
+  ['Open your opponents','Click an opponent or a Ranger to see the full profile. Back to Abyss returns you to the same place.','abyss'],
   ['Abyss Points this week','Every Abyss Point you earn counts live: monsters, players, quests, supply requests, boxes and sieges. Spending never lowers the number.','abyss'],
   ['Rank Points this week','See what you gained or lost since the weekly reset. It follows your fights live.','abyss'],
   ['Abyss Points by source','See which part came from fights, quests, supply requests, boxes and events.','abyss'],
@@ -2624,6 +2699,7 @@ const changeLogTopics=[
   ['Dungeon and raid drops','See the Heroic and Unique drops of every dungeon with their icons and chances. Abyssal Forge: Ludra and the announced Chalice of Muspel are listed under Raids.','character','Dungeons'],
   ['Runs per dungeon','Combat performance on Dungeons only shows your runs of the selected dungeon. Pick a run or a single boss to compare your damage.','character','Dungeons'],
   ['Inventory value','See what your bag and storages are worth on the Bakarma market. Untick items you want to keep and the totals follow.','character','Inventory'],
+  ['Farm days and your best day','Farm sessions shows the past week per day, and your best day stays for good, also when it is older. Click a day to see its materials and Kinah. All days use today\'s Bakarma prices.','progress'],
   ['Odyle and Kinah colours','Pure Odyle is blue and Fine Odyle is green. Kinah amounts have their own colour and coin.','progress']
  ]]],
  ['Bow planner','Calculator',[
@@ -2669,7 +2745,7 @@ const changeLogTopics=[
  ['Home and Checklist','Progress',[
   ['Odyle Energy','Open Breeze Merchant → Special on any tracked character. The 4 personal purchases follow that character and the 16 server purchases are shared.','checklist'],
   ['Ticket photos','Home ticket photos stay still when you hover. Only the border and shading change. Your crop and zoom settings are preserved.','overview'],
-  ['Abyss and Season Points','Open Odyle Energy or Abyss Points to see both the recovery timer and weekly progress. Close either card to hide both details.','overview'],
+  ['Abyss and Season Points','Open Odyle Energy to see when the next energy comes, or Abyss Points to see your weekly progress.','overview'],
   ['Hidden Cube spots','Track Hidden Cube under Gathering to see possible spots on the map, even without a key reading. The Live cubes layer controls detected cubes separately.','map'],
   ['Gather Limit','The checklist and map now use the live Season 2 gather total after each harvest. ≥ marks a local Farm minimum while the server reading is behind.','checklist'],
   ['Live Kinah and Breeze Merchant','Fixed a startup failure that rolled back the live Daily Kinah counter. Enable Odyle reading in Checklist settings and open Breeze Merchant → Special to refresh both Buy totals.','checklist'],
@@ -2696,7 +2772,7 @@ const xcArticles=changeLogTopics.flatMap(([, ,items])=>items);
 const xcKey=entry=>JSON.stringify(entry);
 const xcPending=new Set();
 function xcLoadRead(){
- const recent=new Set([...window.XianPhoneChanges.flatMap(topic=>topic[2].map(item=>item[0])),'Room for your settings','Top Abyss Ranks','Abyss and Legion on your phone','Shorter names on Home','Edit the blocks on Home','Energy at the centre','Growth Dungeon','Own menu icons','Back to Legion','Legion page','From member to player','Strongest and away','Joined and left','Home server','Equipment in groups','Gear at a glance','Divine stats chart','Daevanion on one line','Titles with their bonus','Abyss Points this week','Rank Points this week','Abyss Points by source','Update button','Players page','Search with server','Compare with your character','Saved players','Meter follows your runs','History per kind of run','World and Abyss bosses','Latest fight','Links at the top','Abyss at the top','Abyss rank on Home','Live assists and rank points','Abyss page','Kill feed','Abyss sessions and sieges','Abyss pop-out','Dungeon and raid drops','Runs per dungeon','Inventory value','Odyle and Kinah colours','Equipped stones','Personal skill targets','Stigma specialties','Arcana priorities','Build Advisor','Combat performance','Try Eclipse','Character dashboard','Training history','Dummy timer','Arcana skill totals','Hidden Cube spots','Ranger comparison','Heroic materials','Gather Limit','Live Kinah and Breeze Merchant','Daily Kinah and Buy Odyle Energy','Weekly purchases','Equipment and appearance','News read status','Abyss and Season Points','Pet filters','Ticket photos','Upgrade priority','Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
+ const recent=new Set([...window.XianPhoneChanges.flatMap(topic=>topic[2].map(item=>item[0])),'Checklist with pictures','Your drops while farming','Saved energy items','What your tickets give','Gathering per day','Fragments from Nightmare','Damage per skill','Ten encounters at a time','New Settings window','Straight to the right editor','Pop-outs in one place','Arrange Abyss and Legion','One card at a time','Colour or black and white','Your place at a glance','Top 10 Rangers','Open your opponents','Lighter when left open','Farm days and your best day','Room for your settings','Top Abyss Ranks','Abyss and Legion on your phone','Shorter names on Home','Edit the blocks on Home','Energy at the centre','Growth Dungeon','Own menu icons','Back to Legion','Legion page','From member to player','Strongest and away','Joined and left','Home server','Equipment in groups','Gear at a glance','Divine stats chart','Daevanion on one line','Titles with their bonus','Abyss Points this week','Rank Points this week','Abyss Points by source','Update button','Players page','Search with server','Compare with your character','Saved players','Meter follows your runs','History per kind of run','World and Abyss bosses','Latest fight','Links at the top','Abyss at the top','Abyss rank on Home','Live assists and rank points','Abyss page','Kill feed','Abyss sessions and sieges','Abyss pop-out','Dungeon and raid drops','Runs per dungeon','Inventory value','Odyle and Kinah colours','Equipped stones','Personal skill targets','Stigma specialties','Arcana priorities','Build Advisor','Combat performance','Try Eclipse','Character dashboard','Training history','Dummy timer','Arcana skill totals','Hidden Cube spots','Ranger comparison','Heroic materials','Gather Limit','Live Kinah and Breeze Merchant','Daily Kinah and Buy Odyle Energy','Weekly purchases','Equipment and appearance','News read status','Abyss and Season Points','Pet filters','Ticket photos','Upgrade priority','Character menu','Skill levels','Sub Stats','Stats wheel','Ranger upgrades','Shugo and Hidden Cubes','Season 2 shortcuts','Effects and crystals','Game reading']);
  try{
   const read=JSON.parse(localStorage.getItem(xcReadKey));
   if(Array.isArray(read)){
@@ -3195,8 +3271,7 @@ const oldScan=scan;let scanning=false;
 scan=function(){if(scanning)return;scanning=true;try{library57();ensureExtraTexts();applyRemovals();oldScan();restorePlacements();refreshPins();applyRemovals();oldScan();applyRemovals();for(const c of cards()){const tools=c.querySelector(':scope>.edit-card-tools');const pinCheck=tools?.querySelector('.editor-pin-control input');if(pinCheck)pinCheck.checked=prefs.pins.includes(c.dataset.editKey);if(!tools||tools.querySelector('.app-move-to'))continue;const move=button('Move to…',()=>openMove(c),tools);move.classList.add('app-move-to');if(c.closest('#overview')){if(c.dataset.pinSource)button('Remove from Home',()=>{prefs.pins=prefs.pins.filter(id=>id!==c.dataset.pinSource);save('Removed Home widget');scan()},tools)}else{const label=el('label',undefined,'editor-pin-control'),check=el('input');check.type='checkbox';check.checked=prefs.pins.includes(c.dataset.editKey);check.onchange=()=>{if(check.checked)pin(c);else{prefs.pins=prefs.pins.filter(id=>id!==c.dataset.editKey);save('Hide Home widget');scan()}};label.append(check,el('span','Show on Home'));tools.append(label)}}applyTexts();arrangeWallet();arrangeGuideGroups();arrangeCharacterTabs();
  for(const row of main.querySelectorAll('[data-row-key]:not(.app-text-block)'))applyRowGap(row);
  if(editing)for(const tools of main.querySelectorAll('.edit-row-tools'))rowButtons(tools.parentElement,tools);syncTextGaps();renderHidden();tidyTools();for(const c of cards())measureTools(c)}finally{scanning=false}};
-let pinPending;new MutationObserver(records=>{if(!prefs.pins.length||records.every(r=>r.target.parentElement?.closest('[data-pin-source],[data-editor-ui]')))return;clearTimeout(pinPending);pinPending=setTimeout(refreshPins,300)}).observe(main,{subtree:true,childList:true,characterData:true});
-window.XianWidgets={releaseRows,register(node,{id,section='overview',title}={}){if(!id||!node?.matches?.('.card'))throw Error('A widget needs a stable ID and a card element.');node.dataset.editKey=id;if(title)node.setAttribute('aria-label',title);document.getElementById(section)?.append(node);scan()},rescan:()=>scan()};
+window.XianWidgets={releaseRows,refreshPins,register(node,{id,section='overview',title}={}){if(!id||!node?.matches?.('.card'))throw Error('A widget needs a stable ID and a card element.');node.dataset.editKey=id;if(title)node.setAttribute('aria-label',title);document.getElementById(section)?.append(node);scan()},rescan:()=>scan()};
 applyMenu();
 
 window.addEventListener('xian-appearance',()=>{

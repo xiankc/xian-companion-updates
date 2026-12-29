@@ -2178,7 +2178,7 @@ window.XianArmory = (() => {
       if(identity&&identity.dataset.localAlt!==JSON.stringify([who,member?.job,member?.level]))showLocalAlt(busy);
     });
     function hero(){
-      const p=current.profile,stamp='Community ranking · 25 Nov 2026';
+      const p=current.profile;
       const portrait=img(p.profileImage);portrait.className='arm-portrait';
       if(current!==seed && p.profileImage){
         portrait.onerror=()=>{portrait.onerror=null;if(images[p.profileImage])portrait.src=base+images[p.profileImage];else portrait.hidden=true};
@@ -2187,14 +2187,12 @@ window.XianArmory = (() => {
       const identity=node('div','arm-identity');identity.append(node('small','arm-title',p.titleName),node('h1','',p.characterName));
       const meta=node('div','arm-meta');const cls=node('img');cls.src=who?base+'combat-'+(CLASS_ICON[p.className]||'ranger')+'.webp':base+'ranger.webp';cls.alt='';
       meta.append(cls,node('strong','',p.className),node('span','','Lv. '+(p.characterLevel??'—')),node('b','arm-faction',p.raceName));identity.append(meta,node('div','arm-region',[p.serverName,'Europe',p.legionName].filter(Boolean).join(' · ')));
-      function metric(label,value,rank,icon){
+      function metric(label,value,icon){
         const block=node('div','arm-metric'),v=node('strong');if(icon){const i=node('img');i.src=base+icon+'.webp';i.alt='';v.append(i)}
-        v.append(document.createTextNode(label==='Combat Power'?short(value):fmt(value)));if(label==='Combat Power'&&Number(value)>=10000)v.title=fmt(value);block.append(node('small','',label),v);
-        if(!rank)return block;
-        const foot=node('span','arm-rank',rank);const trophy=node('img');trophy.alt='';trophy.src=base+'rank.webp';foot.prepend(trophy);foot.title=stamp;foot.tabIndex=0;bind(foot,{name:'Community ranking',summary:rank,notes:[stamp]});block.append(foot);return block;
+        v.append(document.createTextNode(label==='Combat Power'?short(value):fmt(value)));if(label==='Combat Power'&&Number(value)>=10000)v.title=fmt(value);block.append(node('small','',label),v);return block;
       }
       const identityRow=node('div','arm-identity-row');identityRow.append(portrait,identity);
-      head.replaceChildren(artwork,identityRow,metric('Combat Power',p.combatPower,who?'':'#'+reference.ranks.ranger+' Ranger · #'+reference.ranks.server+' Bakarma','power'),metric('Item Level',current.stats.find(x=>x.type==='ItemLevel')?.value,who?'':'#'+fmt(reference.ranks.region)+' Europe'));
+      head.replaceChildren(artwork,identityRow,metric('Combat Power',p.combatPower,'power'),metric('Item Level',current.stats.find(x=>x.type==='ItemLevel')?.value));
       head.append(status);status.title='Time the Companion checked the public profile';
       status.textContent=statusText+' · '+date(current.at);
       window.dispatchEvent(new Event('xian-armory-profile'));
@@ -6921,6 +6919,514 @@ window.XianPetAtlas = (() => {
  window.XianEclipsePerformance={render,dungeon,accept,changed};
 })();
 
+// Skill names per family (first four digits of the skill number), from SkeeveAN/Aion-DPS-Meter bfcbc687.
+// MIT, see companion/Assets/Combat-LICENSE.txt. Icons are the official ones from NCSOFT.
+window.XianSkillNames={
+1100:["Basic Attack","CO_SKILL_001"],
+1101:["Rending Blow","GL_SKILL_001"],
+1102:["Keen Strike","GL_SKILL_002"],
+1103:["Rupture Strike","GL_SKILL_003"],
+1104:["Wrathful Strike","GL_SKILL_004"],
+1105:["Crushing Wave","GL_SKILL_005"],
+1106:["Frenzied Wave","GL_SKILL_006"],
+1108:["Blade Toss","GL_SKILL_008"],
+1109:["Blade Dance","GL_SKILL_009"],
+1110:["Ruinous Blow","GL_SKILL_010"],
+1111:["Focused Block","GL_SKILL_011"],
+1112:["Blood Absorption","GL_SKILL_012"],
+1113:["Armor of Balance","GL_SKILL_013"],
+1114:["Intimidating Roar","GL_SKILL_014"],
+1117:["Overhead Slam","GL_SKILL_017"],
+1118:["Reckless Strike","GL_SKILL_018"],
+1119:["Leaping Slam","GL_SKILL_019"],
+1120:["Ankle Slice","GL_SKILL_020"],
+1121:["Ankle Smash","GL_SKILL_021"],
+1123:["Rush","GL_SKILL_015"],
+1124:["Wrath Wave","GL_SKILL_007"],
+1125:["Zikel's Blessing","GL_SKILL_024"],
+1126:["Defiance","CO_SKILL_002"],
+1127:["Survival Stance","GL_SKILL_026"],
+1128:["Sword Aura Rampage","TE_SKILL_034"],
+1129:["Mocking Blade","GL_SKILL_028"],
+1130:["Aerial Snare","GL_SKILL_015"],
+1131:["Doom Advent","GL_SKILL_030"],
+1132:["Wrath Burst","GL_SKILL_032"],
+1133:["Madness Blow","GL_SKILL_015"],
+1134:["Lifestealing Blade","GL_SKILL_034"],
+1135:["Wrathful Strike","GL_SKILL_022"],
+1136:["Rush Strike","GL_SKILL_036"],
+1137:["Forced Fall","GL_SKILL_016"],
+1138:["Tenaciousness","GL_SKILL_038"],
+1139:["Rage Burst","GL_SKILL_039"],
+1140:["Lunge Stance","GL_SKILL_040"],
+1141:["Wave Armor","GL_SKILL_041"],
+1142:["Smashing Blow","GL_SKILL_042"],
+1143:["Forced Restraint","GL_SKILL_043"],
+1144:["Upward Strike","TE_SKILL_016"],
+1145:["Fracturing Rush","GL_SKILL_045"],
+1146:["Destructive Rush","GL_SKILL_046"],
+1147:["Unsheathing Rush","GL_SKILL_047"],
+1170:["Assault Strike","CO_SKILL_003"],
+1171:["Survival Stance","GL_SKILL_Passive_001"],
+1172:["Protection Armor","GL_SKILL_Passive_002"],
+1173:["Blood Absorption","GL_SKILL_Passive_003"],
+1174:["Identify Weakness","GL_SKILL_Passive_004"],
+1175:["Attack Preparation","GL_SKILL_Passive_005"],
+1176:["Impact Hit","GL_SKILL_Passive_006"],
+1177:["Destructive Impulse","GL_SKILL_Passive_007"],
+1178:["Experienced Counterstrike","GL_SKILL_Passive_008"],
+1179:["Survival Willpower","GL_SKILL_Passive_009"],
+1180:["Murderous Burst","GL_SKILL_Passive_010"],
+1200:["Basic Attack","TE_TEMP_020_Effect_001"],
+1201:["Vicious Strike","TE_SKILL_001"],
+1202:["Decisive Strike","TE_SKILL_002"],
+1203:["Desperate Strike","TE_SKILL_003"],
+1204:["Pummel","TE_SKILL_006"],
+1206:["Punishing Strike","TE_SKILL_014"],
+1207:["Doom Shield","TE_SKILL_007"],
+1208:["Provoke <DNT>","TE_SKILL_008"],
+1209:["Punishment","TE_SKILL_009"],
+1210:["Shield Smite","TE_SKILL_010"],
+1211:["Shield of Protection","TE_SKILL_011"],
+1212:["Taunt","TE_SKILL_012"],
+1213:["Poach","TE_SKILL_013"],
+1218:["Punishing Benediction","TE_SKILL_001"],
+1219:["Second Skin","TE_SKILL_018"],
+1220:["Armor of Balance","TE_SKILL_001"],
+1221:["Fury","TE_SKILL_001"],
+1222:["Grapple","TE_SKILL_021"],
+1223:["Noble Armor","TE_SKILL_022"],
+1224:["Judgment","TE_SKILL_004"],
+1225:["Comrade in Arms","TE_SKILL_001"],
+1226:["Defiance","CO_SKILL_002"],
+1227:["Debilitating Smash","TE_SKILL_025"],
+1229:["Bone-chilling Roar","TE_SKILL_001"],
+1230:["Annihilate","TE_SKILL_028"],
+1231:["Empyrean Lord's Punishment","TE_SKILL_029"],
+1232:["Nezekan's Shield","TE_SKILL_030"],
+1233:["Capture","TE_SKILL_033"],
+1234:["Flash Rampage","GL_SKILL_027"],
+1235:["Warding Strike","TE_SKILL_035"],
+1241:["Executing Blade","TE_SKILL_041"],
+1242:["Blade Storm","TE_SKILL_023"],
+1243:["Shield Rush","TE_SKILL_015"],
+1244:["Threatening Blow","TE_SKILL_044"],
+1245:["Battlefield Banner","TE_SKILL_045"],
+1270:["Assault Fury","CO_SKILL_003"],
+1271:["Enhance Health","TE_SKILL_Passive_001"],
+1272:["Warding Shield","TE_SKILL_Passive_002"],
+1273:["Punishing Benediction","TE_SKILL_Passive_003"],
+1274:["Ironclad Defense","TE_SKILL_Passive_004"],
+1275:["Guarding Seal","TE_SKILL_Passive_005"],
+1276:["Impact Hit","TE_SKILL_Passive_006"],
+1277:["Insulting Roar","TE_SKILL_Passive_007"],
+1278:["Fury","TE_SKILL_Passive_008"],
+1279:["Survival Willpower","TE_SKILL_Passive_009"],
+1280:["Block Pain","TE_SKILL_Passive_010"],
+1300:["Basic Attack","CO_SKILL_001"],
+1301:["Quick Slice","AS_SKILL_001"],
+1302:["Throw Shadowblade","AS_SKILL_031"],
+1303:["Breaking Slice","AS_SKILL_003"],
+1304:["Swift Slice","AS_SKILL_004"],
+1305:["Flash Slice","AS_SKILL_005"],
+1306:["Ambush","AS_SKILL_006"],
+1307:["Shadowstrike","AS_SKILL_007"],
+1308:["Evasion Stance","AS_SKILL_024"],
+1309:["Shadowblade Pursuit","AS_SKILL_017"],
+1310:["Savage Roar","AS_SKILL_009"],
+1311:["Savage Back Kick","AS_SKILL_010"],
+1312:["Savage Smash","AS_SKILL_011"],
+1313:["Insignia Explosion","AS_SKILL_013"],
+1314:["Shadowstep","AS_SKILL_014"],
+1315:["Frenzied Accord","AS_SKILL_015"],
+1316:["Apply Poison","AS_SKILL_014"],
+1317:["Surging Bloodlust","AS_SKILL_015"],
+1318:["Shadow Walk","AS_SKILL_016"],
+1321:["Whirlwind Slice","AS_SKILL_019"],
+1322:["Shadow Fall","AS_SKILL_020"],
+1323:["Aerial Bind","AS_SKILL_026"],
+1324:["Aerial Slaughter","AS_SKILL_021"],
+1325:["Smoke Bomb","AS_SKILL_023"],
+1326:["Defiance","CO_SKILL_002"],
+1327:["Savage Fang","AS_SKILL_025"],
+1328:["Spiral Slice","AS_SKILL_022"],
+1329:["Prepare to Assassinate","AS_SKILL_027"],
+1330:["Triniel's Dagger","AS_SKILL_028"],
+1331:["Illusive Clone","AS_SKILL_029"],
+1333:["Storm Slice","AS_SKILL_033"],
+1334:["Storm Rampage","AS_SKILL_034"],
+1335:["Heart Gore","AS_SKILL_035"],
+1336:["Infiltrate","AS_SKILL_036"],
+1337:["Evasion Contract","AS_SKILL_039"],
+1338:["Dark Strike","AS_SKILL_038"],
+1339:["Swift Contract","AS_SKILL_037"],
+1370:["Assault Ambush","CO_SKILL_003"],
+1371:["Heightened Sixth Sense","AS_SKILL_Passive_001"],
+1372:["Exploit Weakness","AS_SKILL_Passive_002"],
+1373:["Apply Poison","AS_SKILL_Passive_003"],
+1374:["Rear Smite","AS_SKILL_Passive_004"],
+1375:["Assault Stance","AS_SKILL_Passive_006"],
+1376:["Impact Hit","AS_SKILL_Passive_011"],
+1377:["Ambush Stance","AS_SKILL_Passive_007"],
+1378:["Defense Break","AS_SKILL_Passive_008"],
+1379:["Revitalization Contract","AS_SKILL_Passive_009"],
+1380:["Determination","AS_SKILL_Passive_010"],
+1400:["Basic Attack","CO_SKILL_001"],
+1401:["Deadshot","RA_SKILL_002"],
+1402:["Snipe","RA_SKILL_001"],
+1403:["Rapid Fire","RA_SKILL_003"],
+1404:["Spiral Arrow","RA_SKILL_004"],
+1405:["Drill Dart","RA_SKILL_005"],
+1406:["Griffon Arrow","RA_SKILL_006"],
+1407:["Suppressing Arrow","RA_SKILL_007"],
+1408:["Burst Arrow","RA_SKILL_008"],
+1409:["Marking Shot","RA_SKILL_031"],
+1410:["Tempest Arrow","RA_SKILL_010"],
+1411:["Gale Arrow","RA_SKILL_011"],
+1412:["Ambush Kick","RA_SKILL_012"],
+1413:["Snare Shot","RA_SKILL_013"],
+1414:["Shackling Arrow","RA_SKILL_014"],
+1415:["Illusory Arrow","RA_SKILL_015"],
+1416:["Sealing Arrow","RA_SKILL_016"],
+1417:["Explosion Trap","RA_SKILL_017"],
+1418:["Ensnaring Trap","RA_SKILL_018"],
+1419:["Stealth","RA_SKILL_019"],
+1420:["Guerilla Strike","RA_SKILL_020"],
+1421:["Eye of Rapid Burst","RA_SKILL_021"],
+1422:["Bow of Blessing","RA_SKILL_030"],
+1423:["Explosive Arrow","RA_SKILL_023"],
+1424:["Afterimage","RA_SKILL_024"],
+1425:["Hunter's Resolve","RA_SKILL_025"],
+1426:["Defiance","CO_SKILL_002"],
+1427:["Arrow Storm","RA_SKILL_026"],
+1429:["Arrow of Space-time","RA_SKILL_028"],
+1430:["Dust Arrow","RA_SKILL_029"],
+1431:["Vaizel's Authority","RA_SKILL_022"],
+1432:["Impact Kick","RA_SKILL_032"],
+1433:["Arrow Scattershot","RA_SKILL_033"],
+1434:["Tempest Shot","RA_SKILL_034"],
+1435:["Mother Nature's Breath","RA_SKILL_035"],
+1436:["Explosive Arrow","RA_SKILL_023"],
+1437:["Lightning Arrow","RA_SKILL_037"],
+1438:["Supporting Fire","RA_SKILL_038"],
+1470:["Assault Smite","CO_SKILL_003"],
+1471:["Vigilant Eye","RA_SKILL_Passive_004"],
+1472:["Concentrated Fire","RA_SKILL_Passive_003"],
+1473:["Wind Vigor","RA_SKILL_Passive_006"],
+1474:["Focused Eye","RA_SKILL_Passive_001"],
+1475:["Hunter's Resolve","RA_SKILL_Passive_011"],
+1476:["Unyielding Resolve","RA_SKILL_Passive_012"],
+1477:["Rooting Eye","RA_SKILL_Passive_008"],
+1478:["Melee Fire","RA_SKILL_Passive_013"],
+1479:["Revitalization Contract","RA_SKILL_Passive_009"],
+1480:["Hunter's Soul","RA_SKILL_Passive_007"],
+1500:["Basic Attack","TE_SKILL_001"],
+1501:["Flame Scattershot","SO_SKILL_001"],
+1502:["Firebomb","SO_SKILL_002"],
+1503:["Burst","SO_SKILL_003"],
+1504:["Firestorm","SO_SKILL_004"],
+1505:["Blaze","SO_SKILL_005"],
+1506:["Hellfire","SO_SKILL_006"],
+1508:["Cold Snap","SO_SKILL_008"],
+1509:["Ice Chain","SO_SKILL_009"],
+1510:["Cold Wave","SO_SKILL_010"],
+1511:["Winter's Shackles","SO_SKILL_011"],
+1512:["Glacial Smite","SO_SKILL_012"],
+1513:["Soul Freeze","SO_SKILL_013"],
+1514:["Curse: Tree","SO_SKILL_014"],
+1515:["Frost","SO_SKILL_015"],
+1516:["Steel Barrier","SO_SKILL_016"],
+1518:["Vaizel's Wisdom","SO_SKILL_018"],
+1520:["Cold Storm","SO_SKILL_019"],
+1521:["Flame Arrow","SO_SKILL_020"],
+1522:["Frost Burst","SO_SKILL_022"],
+1523:["Arctic Armor","SO_SKILL_021"],
+1524:["Defiance","CO_SKILL_002"],
+1525:["Pyroclasm","SO_SKILL_023"],
+1527:["Summon Flame","SO_SKILL_024"],
+1528:["Bittercold Wind","SO_SKILL_025"],
+1529:["Illusion","SO_SKILL_026"],
+1530:["Lumiel's Space","SO_SKILL_017"],
+1531:["Wish of Concentration","SO_SKILL_028"],
+1532:["Delayed Explosion","SO_SKILL_032"],
+1533:["Winter's Illusion","SO_SKILL_033"],
+1534:["Curse: Old Tree","SO_SKILL_014"],
+1535:["Magic Energy Blast","SO_SKILL_024"],
+1536:["Divine Burst","SO_SKILL_036"],
+1538:["Lumiel's Authority","SO_SKILL_038"],
+1539:["Fire Wall","SO_SKILL_039"],
+1540:["Element Enhancement","SO_SKILL_040"],
+1541:["Hibernation","SO_SKILL_041"],
+1570:["Assault Bombardment","CO_SKILL_003"],
+1571:["Fire Mark","SO_SKILL_Passive_002"],
+1572:["Robe of Earth","SO_SKILL_Passive_006"],
+1573:["Cold Snap","SO_SKILL_Passive_003"],
+1574:["Robe of Flame","SO_SKILL_Passive_004"],
+1575:["Robe of Cold","SO_SKILL_Passive_005"],
+1576:["Absorb Essence","SO_SKILL_Passive_001"],
+1577:["Grace of Resistance","SO_SKILL_038"],
+1578:["Grace of Enhancement","SO_SKILL_Passive_007"],
+1579:["Revitalization Contract","AS_SKILL_Passive_009"],
+1580:["Vitality Evaporation","SO_SKILL_Passive_008"],
+1600:["Spirit Attack","TE_SKILL_001"],
+1601:["Cold Shock","EL_SKILL_001"],
+1602:["Vacuum Explosion","EL_SKILL_002"],
+1603:["Earth Tremor","EL_SKILL_003"],
+1604:["Combustion","EL_SKILL_004"],
+1605:["Ashy Call","EL_SKILL_005"],
+1606:["Siphon","EL_SKILL_006"],
+1607:["Soul's Cry","EL_SKILL_007"],
+1608:["Cry of Terror","EL_SKILL_008"],
+1609:["Magic Backflow",""],
+1610:["Fire Spirit","EL_SKILL_010"],
+1611:["Water Spirit","EL_SKILL_011"],
+1612:["Wind Spirit","EL_SKILL_012"],
+1613:["Earth Spirit","EL_SKILL_013"],
+1614:["Jointstrike: Curse","EL_SKILL_014"],
+1615:["Jointstrike: Corrode","EL_SKILL_015"],
+1616:["Spirit Protection",""],
+1617:["Command: Proxy","EL_SKILL_017"],
+1618:["Spirit Momentum",""],
+1619:["Enhance: Spirit's Benediction","EL_SKILL_019"],
+1620:["Defiance","CO_SKILL_002"],
+1621:["Curse of Despair","EL_SKILL_021"],
+1622:["Cursed Cloud","EL_SKILL_022"],
+1623:["Seize Magic","EL_SKILL_023"],
+1624:["Jointstrike: Destructive Attack","EL_SKILL_024"],
+1625:["Ancient Spirit","EL_SKILL_025"],
+1626:["Magic Block","EL_SKILL_026"],
+1627:["Elemental Replenishment",""],
+1628:["Continuous Impact",""],
+1629:["Dismiss: Fire Spirit","EL_SKILL_029"],
+1630:["Elemental Fusion","EL_SKILL_030"],
+1631:["Extract Vitality",""],
+1633:["Dimensional Control","EL_SKILL_033"],
+1634:["Rapid Scattershot","EL_SKILL_034"],
+1635:["Soul Decimation",""],
+1636:["Kaisinel's Power","EL_SKILL_036"],
+1637:["Flame Blessing","EL_SKILL_037"],
+1670:["Assault Terror","CO_SKILL_003"],
+1671:["Spirit Strike","EL_SKILL_Passive_004"],
+1672:["Spirit Protection","EL_SKILL_Passive_002"],
+1673:["Spirit's Descent","EL_SKILL_Passive_003"],
+1674:["Corrode","EL_SKILL_Passive_012"],
+1675:["Spirit Revitalization","EL_SKILL_Passive_011"],
+1676:["Mental Focus","EL_SKILL_Passive_006"],
+1677:["Spirit Communion","EL_SKILL_Passive_007"],
+1678:["Element Unification","EL_SKILL_Passive_008"],
+1679:["Revitalization Contract","AS_SKILL_Passive_009"],
+1680:["Consecutive Countercurrent","EL_SKILL_Passive_013"],
+1699:["Spirit Basic Attack",""],
+1700:["Basic Attack","CO_SKILL_001"],
+1701:["Earth's Retribution","CL_SKILL_001"],
+1702:["Thunder and Lightning","CL_SKILL_002"],
+1703:["Discharge","CL_SKILL_003"],
+1704:["Judgment Thunder","CL_SKILL_004"],
+1705:["Divine Punishment","CL_SKILL_005"],
+1706:["Bolt","CL_SKILL_006"],
+1707:["Chain of Torment","CL_SKILL_007"],
+1708:["Debilitating Mark","CL_SKILL_008"],
+1709:["Light of Regeneration","CL_SKILL_009"],
+1710:["Healing Light","CL_SKILL_010"],
+1712:["Radiant Recovery","CL_SKILL_012"],
+1715:["Divine Aura","CL_SKILL_015"],
+1716:["Benevolence","CL_SKILL_016"],
+1719:["Root","CL_SKILL_019"],
+1724:["Defiance","CO_SKILL_002"],
+1727:["Salvation","CL_SKILL_027"],
+1728:["Power Burst","CL_SKILL_028"],
+1729:["Absolution","CL_SKILL_029"],
+1730:["Voice of Doom","CL_SKILL_030"],
+1732:["Blessing of Regeneration","CL_SKILL_032"],
+1735:["Condemnation","CL_SKILL_035"],
+1737:["Lightning Strike Scattershot","CL_SKILL_037"],
+1739:["Summon Resurrection","CL_SKILL_039"],
+1740:["Earth Punishment","CL_SKILL_040"],
+1741:["Light of Protection","CL_SKILL_041"],
+1742:["Yustiel's Power","CL_SKILL_042"],
+1743:["Prayer of Amplification","CL_SKILL_043"],
+1744:["Noble Aura","CL_SKILL_044"],
+1770:["Assault Mark","CO_SKILL_003"],
+1771:["Warm Benediction","CL_SKILL_Passive_001"],
+1772:["Empyrean Lords' Benediction","CL_SKILL_Passive_002"],
+1773:["Empyrean Lord's Grace","CL_SKILL_Passive_012"],
+1774:["Healing Enhancement","CL_SKILL_Passive_004"],
+1775:["Immortal Veil","CL_SKILL_Passive_005"],
+1776:["Heal Block","CL_SKILL_Passive_006"],
+1777:["Prayer of Concentration","CL_SKILL_Passive_007"],
+1778:["Earth's Grace","CL_SKILL_Passive_008"],
+1779:["Survival Willpower","CL_SKILL_Passive_009"],
+1780:["Radiant Benediction","CL_SKILL_Passive_010"],
+1800:["Basic Attack","TE_SKILL_001"],
+1801:["Onslaught","TE_SKILL_001"],
+1802:["Resonance Crush","CH_SKILL_002"],
+1803:["Bolt Crush","CH_SKILL_003"],
+1804:["Incandescent Blow","CH_SKILL_004"],
+1805:["Bursting Blow","CH_SKILL_005"],
+1806:["Impactful Crush","CH_SKILL_006"],
+1807:["Crushing Blow","CH_SKILL_007"],
+1808:["Wave Blow","CH_SKILL_008"],
+1809:["Rushing Smash","CH_SKILL_009"],
+1810:["Dark Crush","CH_SKILL_010"],
+1812:["Recuperation","CH_SKILL_012"],
+1813:["Fracturing Blow","CH_SKILL_043"],
+1814:["Focused Defense","CH_SKILL_014"],
+1815:["Heat Wave Blow","CH_SKILL_015"],
+1816:["Sprint Mantra","CH_SKILL_016"],
+1817:["Healing Touch","CH_SKILL_017"],
+1819:["Undefeated Mantra","CH_SKILL_019"],
+1820:["Defiance","CO_SKILL_002"],
+1821:["Tremor Crush","CH_SKILL_021"],
+1822:["Obliterate","CH_SKILL_022"],
+1823:["Ensnaring Mark","CH_SKILL_023"],
+1824:["Impeding Authority","CH_SKILL_024"],
+1825:["Power of the Storm","CH_SKILL_025"],
+1829:["Spinning Strike","CH_SKILL_029"],
+1830:["Gust Rampage","CH_SKILL_030"],
+1833:["Marchutan's Wrath","CH_SKILL_033"],
+1837:["Storm Chain","CH_SKILL_037"],
+1839:["Surging Strike","CH_SKILL_039"],
+1840:["Piercing Strike","CH_SKILL_040"],
+1841:["Crushing Strike","CH_SKILL_041"],
+1842:["Guardian Blessing","CH_SKILL_042"],
+1844:["Barrier Spell","CH_SKILL_044"],
+1870:["Assault Shock","CO_SKILL_003"],
+1871:["Blessing of Life","CH_SKILL_Passive_001"],
+1872:["Crossguard","CH_SKILL_Passive_002"],
+1873:["Protection Circle","CH_SKILL_Passive_003"],
+1874:["Inspiring Spell","CH_SKILL_Passive_011"],
+1875:["Attack Preparation","CH_SKILL_Passive_005"],
+1876:["Impact Hit","CH_SKILL_Passive_006"],
+1877:["Raging Spell","CH_SKILL_Passive_007"],
+1878:["Earth's Promise","CH_SKILL_Passive_008"],
+1879:["Survival Willpower","CH_SKILL_Passive_009"],
+1880:["Wind's Promise","CH_SKILL_Passive_010"],
+1900:["Basic Attack","CO_SKILL_001"],
+1901:["Flurry","GT_SKILL_001"],
+1902:["Torrent","GT_SKILL_002"],
+1903:["Beatdown","GT_SKILL_003"],
+1904:["Roundhouse","GT_SKILL_004"],
+1905:["Cross Hook","GT_SKILL_005"],
+1906:["Haymaker","GT_SKILL_006"],
+1907:["Whirlwind","GT_SKILL_007"],
+1908:["Whirlwind [Rampage]","GT_SKILL_008"],
+1909:["Ground Smash","GT_SKILL_009"],
+1910:["Ground Smash [Rampage]","GT_SKILL_010"],
+1911:["Relentless Kick","GT_SKILL_011"],
+1912:["Relentless Kick [Rampage]","GT_SKILL_012"],
+1913:["Rampage","GT_SKILL_013"],
+1914:["Rampage",""],
+1915:["Ascending Blow [Rampage]","GT_SKILL_016"],
+1916:["Ascending Blow","GT_SKILL_015"],
+1917:["Sweeping Kick","GT_SKILL_017"],
+1918:["Sweeping Kick [Rampage]","GT_SKILL_017"],
+1919:["Exploding Fist [Rampage]","GT_SKILL_020"],
+1920:["Exploding Fist","GT_SKILL_019"],
+1921:["Phantom Kick [Rampage]",""],
+1922:["Phantom Kick [Rampage]","GT_SKILL_022"],
+1923:["Shoulder Tackle","GT_SKILL_023"],
+1924:["Shoulder Tackle [Rampage]","GT_SKILL_023"],
+1925:["Typhoon Flurry","GT_SKILL_025"],
+1926:["Typhoon Flurry [Rampage]","GT_SKILL_025"],
+1927:["Hurricane Kick","GT_SKILL_027"],
+1928:["Ferocity","GT_SKILL_028"],
+1929:["Surging Cleave","GT_SKILL_029"],
+1930:["Quake","GT_SKILL_030"],
+1931:["Pulverize","GT_SKILL_031"],
+1932:["Sever Bloodstream","GT_SKILL_032"],
+1933:["Phantom","GT_SKILL_033"],
+1934:["Circulation [Normal]","GT_SKILL_028"],
+1935:["Focused Block","GT_SKILL_035"],
+1936:["Unstoppable","GT_SKILL_036"],
+1937:["Full Force","GT_SKILL_037"],
+1938:["Assault Blow","CO_SKILL_003"],
+1939:["Discharge Energy","GT_SKILL_039"],
+1940:["Time Bomb","GT_SKILL_040"],
+1941:["Rewind","GT_SKILL_041"],
+1942:["Chain Fist","GT_SKILL_042"],
+1943:["Chain Fist [Rampage]","GT_SKILL_042"],
+1944:["Phantom Kick [Rampage]",""],
+1945:["Defiance","CO_SKILL_002"],
+1946:["Flash Step","GT_SKILL_046"],
+1947:["Shadowslicer","GT_SKILL_047"],
+1951:["Flurry [Rampage]","GT_SKILL_001"],
+1952:["Torrent [Rampage]","GT_SKILL_002"],
+1953:["Beatdown [Rampage]","GT_SKILL_003"],
+1954:["Roundhouse [Rampage]","GT_SKILL_004"],
+1955:["Cross Hook [Rampage]","GT_SKILL_005"],
+1956:["Haymaker [Rampage]","GT_SKILL_006"],
+1971:["Hold the Line","GT_SKILL_Passive_001"],
+1972:["Shatter Frontline","GT_SKILL_Passive_002"],
+1973:["Mental Conversion","GT_SKILL_Passive_003"],
+1974:["Dominance","GT_SKILL_Passive_004"],
+1975:["Rampage Boost","GT_SKILL_Passive_005"],
+1976:["Impact Hit","GT_SKILL_Passive_006"],
+1977:["Massive Rage","GT_SKILL_Passive_007"],
+1978:["Impact Blow","GT_SKILL_Passive_008"],
+1979:["Revitalization Contract","GT_SKILL_Passive_009"],
+1980:["Lightweight","GT_SKILL_Passive_010"]
+};
+// The skills of one saved encounter, beside the list. The page only holds the encounter that is shown.
+window.XianCombatSkills=function(tools){
+ const {el,compact,fmt,badge,jobs,portrait,ownMember,date,clock,ask}=tools,names=window.XianSkillNames??{};
+ const TOP=8,seen=new Map(),box=el('aside','cm-skills');box.setAttribute('aria-label','Damage per skill');
+ let record=null,saved=new Set(),asked=new Set(),who='',all=false,late=0;
+ const ring=()=>{const n=el('span','cm-ring');n.setAttribute('role','status');n.setAttribute('aria-label','Loading skills');return n};
+ function row([id,damage,hits,crits,,max],top,total){
+  const [name,art]=names[id]??['Skill '+id,''],item=el('li','cm-skill'),icon=el('span','cm-skill-icon'),text=el('span','cm-skill-name'),bar=el('i','cm-skill-bar');
+  if(art){const img=el('img');img.alt='';img.loading='lazy';img.src='https://assets.playnccdn.com/static-aion2-gamedata/resources/ICON_'+art+'.png';img.onerror=()=>img.remove();icon.append(img)}
+  text.append(el('b','',name),el('small','',hits?[fmt.format(hits)+(hits===1?' hit':' hits'),Math.round(100*crits/hits)+'% crit','highest '+compact(max)].join(' · '):'Damage over time'));
+  const score=el('span','cm-skill-score');score.append(el('b','',compact(damage)),el('small','',(100*damage/total).toFixed(1)+'%'));score.title=fmt.format(damage)+' damage';
+  bar.style.setProperty('--part',Math.max(.5,100*damage/top)+'%');item.append(icon,text,score,bar);return item;
+ }
+ function draw(){
+  clearTimeout(late);
+  if(!record){box.replaceChildren(el('p','cm-skill-note','Open an encounter to see its skills.'));return}
+  const head=el('header','cm-skill-head'),title=el('span','cm-fight-title');
+  title.append(el('strong','',record.buildName||record.target),el('small','',date.format(new Date(record.started))+' · '+clock(record.seconds)));head.append(portrait(record),title);
+  const body=el('div','cm-skill-body'),rows=seen.get(record.id);
+  if(!saved.has(record.id))body.append(el('p','cm-skill-note',window.XianPhonePages.hasSkills()?'Your phone keeps the skills of your newest encounters.':'Damage per skill comes from XIAN Companion on your PC.'));
+  else if(!rows){
+   // A quick answer never flashes a wheel.
+   late=setTimeout(()=>body.append(ring()),150);
+  }else{
+   const members=record.members.filter(m=>rows.has(m.name)),member=members.find(m=>m.name===who)??members.find(m=>m===ownMember(record))??members[0];
+   if(members.length>1){
+    const pick=el('div','cm-skill-players');pick.setAttribute('role','group');pick.setAttribute('aria-label','Player');
+    for(const m of members){const b=el('button');b.type='button';if(jobs[m.job])b.append(badge(m.job,jobs[m.job][0])),b.style.setProperty('--job',jobs[m.job][1]);b.append(el('span','',m.name));
+     b.setAttribute('aria-pressed',String(m===member));b.onclick=()=>{who=m.name;all=false;draw();box.querySelector('.cm-skill-players [aria-pressed=true]')?.focus({preventScroll:true})};pick.append(b)}
+    body.append(pick);
+   }
+   if(!member)body.append(el('p','cm-skill-note','No damage by a skill in this encounter.'));
+   else{
+    const list=rows.get(member.name),total=list.reduce((n,s)=>n+s[1],0),hits=list.reduce((n,s)=>n+s[2],0),crits=list.reduce((n,s)=>n+s[3],0);
+    const facts=el('div','cm-skill-facts');
+    for(const [label,value] of [['DPS',compact(total/record.seconds)],['Damage',compact(total)],['Crit',hits?Math.round(100*crits/hits)+'%':'—'],['Hits',fmt.format(hits)]]){const f=el('span');f.append(el('small','',label),el('b','',value));facts.append(f)}
+    const ol=el('ol','cm-skill-list');for(const s of all?list:list.slice(0,TOP))ol.append(row(s,list[0][1],total));
+    body.append(facts,ol);
+    if(list.length>TOP){const b=el('button','cm-ghost cm-more',all?'Show less':'Show all '+list.length+' skills');b.type='button';b.setAttribute('aria-expanded',String(all));b.onclick=()=>{all=!all;draw();box.querySelector('.cm-more')?.focus({preventScroll:true})};body.append(b)}
+   }
+  }
+  box.replaceChildren(head,body);
+ }
+ return {box,
+  has:id=>saved.has(id),
+  known(ids){saved=new Set(ids);asked.clear()},
+  show(next,player){
+   if(record?.id!==next?.id){all=false;who=''}
+   if(player){who=player;all=false}
+   record=next;draw();
+   if(record&&saved.has(record.id)&&!asked.has(record.id)){asked.add(record.id);ask(record.id)}
+  },
+  accept(data){
+   // phone-mirror.js asks for encounters too. Those are not for this page.
+   if(!Array.isArray(data?.members)||!asked.has(data.id))return;
+   seen.delete(data.id);seen.set(data.id,new Map(data.members.filter(m=>m.skills?.length).map(m=>[m.name,m.skills])));
+   if(seen.size>12){const old=seen.keys().next().value;seen.delete(old);asked.delete(old)}
+   if(record?.id===data.id)draw();
+  }};
+};
+
 (()=>{
 'use strict';
 const bridge=window.chrome?.webview;
@@ -7279,17 +7785,101 @@ function mountHistory(panel){
    return form;
  }
  const tabKey='xian-combat-history-tab';
- let records=[],filter='All';
+ const PAGE=10;
+ let records=[],filter='All',limit=PAGE,loading=0,best=new Map(),bestByPlayer=new Map();
  try{const saved=localStorage.getItem(tabKey);if(historyTabs.some(([name])=>name===saved))filter=saved}catch{}
  const filters=el('div','cm-history-filters'),list=el('div','cm-history-list');
- panel.querySelector('header').append(filters);panel.append(list);
+ // The phone has no skills. There the list keeps the whole card.
+ const skills=window.XianCombatSkills?.({el,compact,fmt,badge:classBadge,jobs,portrait,ownMember,date:encounterDate,clock,ask:id=>window.XianPhonePages.skills(id,data=>skills.accept(data))});
+ const more=el('button','cm-ghost cm-more cm-history-more');more.type='button';more.hidden=true;more.append(el('span','cm-ring'),el('span','','View more'));
+ const column=el('div','cm-history-column'),body=el('div','cm-history-body');
+ column.append(list,more);body.append(column);
+ panel.querySelector('header').append(filters);panel.append(body);
  const date=encounterDate,sum=partyDamage;
+ let picked='',opened=false,narrow=false;
+ const matching=()=>records.filter(historyTabs.find(([name])=>name===filter)[1]);
+ // Without room for two columns the skills open inside the encounter itself.
+ function place(){
+   if(!skills)return;
+   const open=list.querySelector('.cm-fight[open][data-picked=true]');
+   if(!narrow){if(skills.box.parentNode!==body)body.append(skills.box)}
+   else if(open){if(skills.box.parentNode!==open)open.append(skills.box)}
+   else skills.box.remove();
+ }
+ function choose(r,player){
+   if(!skills)return;
+   picked=r?.id??'';
+   for(const n of list.children)if(n.dataset.id)n.dataset.picked=String(n.dataset.id===picked);
+   skills.show(r,player);place();
+ }
+ function fill(entry,r){
+   if(entry.childElementCount>1)return;
+   const total=sum(r),group=bestKey(r);
+
+   const table=el('table','cm-party-table'),head=table.createTHead().insertRow();
+   for(const h of ['Player','DPS','Best DPS¹','Share','Damage','Taken'])head.append(el('th','',h));
+   const rows=table.createTBody();
+   for(const m of r.members){const tr=rows.insertRow(),who=el('td','cm-history-name'),job=jobs[m.job];
+     if(job){who.style.setProperty('--job',job[1]);who.append(classBadge(m.job,job[0]));}
+     if(skills?.has(r.id)&&m.damage>0){const b=el('button','',m.name);b.type='button';b.title='Show the skills of '+m.name;b.onclick=()=>{opened=true;choose(r,m.name);skills.box.scrollIntoView({block:'nearest',behavior:'smooth'})};who.append(b)}
+     else who.append(el('span','',m.name));
+     if(m.power>0)who.append(' ',powerLabel(m.power));
+     tr.append(who);
+     for(const value of [compact(m.damage/r.seconds),compact(bestByPlayer.get(group).get(m.name)),total?(100*m.damage/total).toFixed(1)+'%':'—',fmt.format(m.damage),fmt.format(m.taken)]){const cell=el('td','',value);cell.dataset.label=['DPS','Best¹','Share','Damage','Taken'][tr.cells.length-1];tr.append(cell)}
+   }
+   const wrap=el('div','cm-table-wrap');wrap.append(table);
+   entry.append(wrap,el('p','cm-best',timedRecord(r)?trainingScore(total,r.seconds,best.get(group)).detail:'¹ Best on this target in saved encounters · Party best '+compact(best.get(group))+' DPS'));
+ }
+ function row(r,open){
+   const group=bestKey(r),total=sum(r),dps=total/r.seconds,entry=el('details','cm-fight'),summary=el('summary');
+   entry.dataset.id=r.id;
+   const title=el('span','cm-fight-title');const name=el('strong','',r.target),end=outcome(r.endReason);if(end)name.append(end);
+   title.append(name,el('small','',[r.place??runKinds[r.kind],r.character].filter(Boolean).map(t=>t+' · ').join('')+date.format(new Date(r.started))+' · '+clock(r.seconds)+' · '+r.members.length+(r.members.length===1?' player':' players')));
+   const training=r.dummy?trainingScore(total,r.seconds,best.get(group)):null;
+   const score=el('span','cm-fight-score');
+   score.append(el('strong','',training?.value??compact(dps)),el('small','',training?.damage??'Party DPS'));
+   const own=!r.dummy&&r.members.length>1&&ownMember(r);
+   if(own?.damage>0){const mine=el('span','cm-fight-score cm-own');mine.append(el('strong','',compact(own.damage/r.seconds)),el('small','','Your DPS'));summary.append(mine)}
+   if(r.dummy){
+     if(r.buildName){
+       title.firstChild.textContent=r.buildName;
+       title.lastChild.prepend(r.target+' · ');
+     }
+     if(timedRecord(r)){
+       summary.append(el('span','cm-duration',r.seconds+' s'));
+       title.lastChild.textContent=[r.character,date.format(new Date(r.started))].filter(Boolean).join(' · ');
+     }
+   }
+   summary.prepend(portrait(r),title);summary.append(score,el('span','cm-chevron',''));entry.append(summary);
+   // The table is only made for an encounter that opens, before it does.
+   summary.onclick=()=>{fill(entry,r);if(entry.open)return;opened=true;choose(r);if(narrow)entry.append(skills.box)};
+   if(open){fill(entry,r);entry.open=true}
+   return entry;
+ }
+ function foot(){
+   const left=matching().length-limit;more.hidden=left<=0;
+   more.setAttribute('aria-label','View '+Math.min(PAGE,left)+' more encounters');
+ }
+ // The next ten appear together once their portraits are in, so the list never moves twice.
+ async function next(){
+   if(loading)return;
+   const ticket=loading=Date.now()+Math.random();more.setAttribute('aria-busy','true');
+   const rows=matching().slice(limit,limit+PAGE).map(r=>row(r));
+   const wait=ms=>new Promise(r=>setTimeout(r,ms)),art=rows.flatMap(n=>[...n.querySelectorAll('img')]);
+   // Outside the page a lazy picture never starts. A quick answer keeps the wheel long enough to see it.
+   await Promise.all([Promise.race([Promise.all(art.map(i=>{i.loading='eager';return i.decode?.().catch(()=>{})})),wait(1500)]),wait(300)]);
+   if(loading!==ticket)return;
+   const focused=document.activeElement===more;
+   limit+=PAGE;list.append(...rows);stopLoading();foot();
+   if(focused&&more.hidden)rows[0]?.firstChild.focus({preventScroll:true});
+ }
+ function stopLoading(){loading=0;more.removeAttribute('aria-busy')}
+ more.onclick=next;
  function draw(){
    const focus=list.contains(document.activeElement)&&document.activeElement.matches('.cm-build input')?document.activeElement:null;
    const cursor=focus&&[focus.selectionStart,focus.selectionEnd];
-   const opened=new Set([...list.querySelectorAll('details[open]')].map(d=>d.dataset.id));
-   list.replaceChildren();const best=new Map();
-   const bestByPlayer=new Map();
+   const unfolded=new Set([...list.querySelectorAll('details[open]')].map(d=>d.dataset.id));
+   stopLoading();list.replaceChildren();best=new Map();bestByPlayer=new Map();
    for(const r of records){
      const group=bestKey(r);
      best.set(group,Math.max(best.get(group)??0,sum(r)/r.seconds));
@@ -7298,45 +7888,13 @@ function mountHistory(panel){
      for(const m of r.members)players.set(m.name,Math.max(players.get(m.name)??0,m.damage/r.seconds));
    }
    for(const b of filters.children)b.lastChild.textContent=records.filter(historyTabs.find(([name])=>name===b.dataset.tab)[1]).length||'';
-   const shown=records.filter(historyTabs.find(([name])=>name===filter)[1]);
-   if(!shown.length){list.append(el('p','cm-history-empty',records.length?'Nothing saved under '+filter+' yet.':'Fights from XIAN Companion on your PC appear here.'));return;}
-   for(const r of shown){
-     const group=bestKey(r),total=sum(r),dps=total/r.seconds,entry=el('details','cm-fight'),summary=el('summary');
-     entry.dataset.id=r.id;entry.open=opened.has(r.id);
-     const title=el('span','cm-fight-title');const name=el('strong','',r.target),end=outcome(r.endReason);if(end)name.append(end);
-     title.append(name,el('small','',[r.place??runKinds[r.kind],r.character].filter(Boolean).map(t=>t+' · ').join('')+date.format(new Date(r.started))+' · '+clock(r.seconds)+' · '+r.members.length+(r.members.length===1?' player':' players')));
-     const training=r.dummy?trainingScore(total,r.seconds,best.get(group)):null;
-     const score=el('span','cm-fight-score');
-     score.append(el('strong','',training?.value??compact(dps)),el('small','',training?.damage??'Party DPS'));
-     const own=!r.dummy&&r.members.length>1&&ownMember(r);
-     if(own?.damage>0){const mine=el('span','cm-fight-score cm-own');mine.append(el('strong','',compact(own.damage/r.seconds)),el('small','','Your DPS'));summary.append(mine)}
-     if(r.dummy){
-       if(r.buildName){
-         title.firstChild.textContent=r.buildName;
-         title.lastChild.prepend(r.target+' · ');
-       }
-       if(timedRecord(r)){
-         summary.append(el('span','cm-duration',r.seconds+' s'));
-         title.lastChild.textContent=[r.character,date.format(new Date(r.started))].filter(Boolean).join(' · ');
-       }
-     }
-     summary.prepend(portrait(r),title);summary.append(score,el('span','cm-chevron',''));entry.append(summary);
-
-     const table=el('table','cm-party-table'),head=table.createTHead().insertRow();
-     for(const h of ['Player','DPS','Best DPS¹','Share','Damage','Taken'])head.append(el('th','',h));
-     const body=table.createTBody();
-     for(const m of r.members){const tr=body.insertRow(),who=el('td','cm-history-name'),job=jobs[m.job];
-       if(job){who.style.setProperty('--job',job[1]);who.append(classBadge(m.job,job[0]));}
-       who.append(el('span','',m.name));
-       if(m.power>0)who.append(' ',powerLabel(m.power));
-       tr.append(who);
-       for(const value of [compact(m.damage/r.seconds),compact(bestByPlayer.get(group).get(m.name)),total?(100*m.damage/total).toFixed(1)+'%':'—',fmt.format(m.damage),fmt.format(m.taken)]){const cell=el('td','',value);cell.dataset.label=['DPS','Best¹','Share','Damage','Taken'][tr.cells.length-1];tr.append(cell)}
-     }
-     const wrap=el('div','cm-table-wrap');wrap.append(table);entry.append(wrap);
-     const detail=timedRecord(r)?training.detail:'¹ Best on this target in saved encounters · Party best '+compact(best.get(group))+' DPS';
-     entry.append(el('p','cm-best',detail));
-     list.append(entry);
-   }
+   const shown=matching();foot();
+   if(!shown.length)list.append(el('p','cm-history-empty',records.length?'Nothing saved under '+filter+' yet.':'Fights from XIAN Companion on your PC appear here.'));
+   for(const r of shown.slice(0,limit))list.append(row(r,unfolded.has(r.id)));
+   body.dataset.empty=String(!shown.length);
+   // Keep the encounter that was opened, otherwise start with the newest one that has skills.
+   const kept=opened&&shown.find(r=>r.id===picked);opened=!!kept;
+   choose(kept||shown.find(r=>skills?.has(r.id))||shown[0]);
    if(focus){
      const input=document.getElementById(focus.id);
      if(input&&list.contains(input)){input.focus({preventScroll:true});input.setSelectionRange(...cursor);}
@@ -7346,7 +7904,7 @@ function mountHistory(panel){
  for(const [name] of historyTabs){
    const b=el('button','',name);b.type='button';b.dataset.tab=name;b.append(el('span','cm-count'));b.setAttribute('aria-pressed',String(name===filter));
    if(name==='Other')b.title='World, Abyss and solo bosses';
-   b.onclick=()=>{filter=name;try{localStorage.setItem(tabKey,name)}catch{}[...filters.children].forEach(n=>n.setAttribute('aria-pressed',String(n===b)));draw()};
+   b.onclick=()=>{if(filter!==name)limit=PAGE;filter=name;try{localStorage.setItem(tabKey,name)}catch{}[...filters.children].forEach(n=>n.setAttribute('aria-pressed',String(n===b)));draw()};
    filters.append(b);
  }
  filters.onkeydown=e=>{
@@ -7354,8 +7912,13 @@ function mountHistory(panel){
    if(at<0||to==null)return;
    e.preventDefault();const next=all[(to+all.length)%all.length];next.click();next.focus({preventScroll:true});
  };
- draw();return items=>{
-   records=items;
+ if(skills){
+   const fit=()=>{const w=body.clientWidth;if(!w||narrow===(w<900))return;narrow=!narrow;body.dataset.narrow=String(narrow);place()};
+   new ResizeObserver(fit).observe(body);
+   bridge?.addEventListener('message',({data})=>{if(data?.type==='combat-skills')skills.accept(data)});
+ }
+ draw();return (items,withSkills)=>{
+   records=items;if(withSkills)skills?.known(withSkills);
    for(const [id,text] of drafts){
      const item=items.find(r=>r.id===id);
      if(!item||text.trim()===(item.buildName??''))drafts.delete(id);
@@ -7392,7 +7955,7 @@ function mount(main,sections,after){
  }
  main.append(section);sections.push(section);
  const find=s=>section.querySelector(s),host=find('.cm-surface'),panel=find('.cm-options'),help=find('.cm-help');
- const listHistory=mountHistory(find('.cm-history')),showHistory=items=>{drawLatest(find('.cm-hero'),items);listHistory(items)};
+ const listHistory=mountHistory(find('.cm-history')),showHistory=(items,skills)=>{drawLatest(find('.cm-hero'),items);listHistory(items,skills)};
  drawLatest(find('.cm-hero'),[]);
  let historyRevision=-1,requestedRevision=null,deferredHistory=null;
  const dark=()=>document.documentElement.dataset.dashboardTheme==='questlog';
@@ -7702,8 +8265,8 @@ function mount(main,sections,after){
    if(data?.type==='combat-history'){
      // Home uses only the saved personal damage. Don't build up to 100 hidden
      // party tables while reading it, or lose an update when the meter opens.
-     if(active)showHistory(data.records);
-     else if(historyRevision!==data.revision)deferredHistory=data.records;
+     if(active)showHistory(data.records,data.skills);
+     else if(historyRevision!==data.revision)deferredHistory=[data.records,data.skills];
      historyRevision=data.revision;requestedRevision=null;
      window.XianEclipsePerformance?.accept(data);
      return;
@@ -7726,7 +8289,7 @@ function mount(main,sections,after){
  select(initialPreview);
  return {open(id){
    const was=active;active=id===section.id;
-   if(active&&deferredHistory){showHistory(deferredHistory);deferredHistory=null}
+   if(active&&deferredHistory){showHistory(...deferredHistory);deferredHistory=null}
    if(active&&!was&&preview){select(false);return}
    poll();if(active)draw();
  }};
@@ -9187,7 +9750,9 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  const root=document.documentElement,popup=root.hasAttribute('data-abyss-popup'),A=window.XianAbyssData,game=window.XianGameState;
  if(!A||window.XianAbyssPage)return;
  const bridge=window.chrome?.webview,send=command=>bridge?.postMessage({action:popup?'abyss-pvp':'pvp',command});
- const me='XIAN',ownJob='Ranger';
+ const me='XIAN',ownJob='Ranger',everyone=0,ownList=4,siegePlace=200;
+ // On the PC every part is a block of its own in Edit layout. The phone keeps the plain page.
+ const blocks=!popup&&!root.hasAttribute('data-mobile-app');
  const jobs={Ranger:['ranger','#4bb693'],Templar:['templar','#81a5ff'],Gladiator:['gladiator','#6ce2f7'],Sorcerer:['sorcerer','#b88dfe'],Chanter:['chanter','#eea638'],
   Cleric:['cleric','#e9d165'],Assassin:['assassin','#90e386'],Spiritmaster:['elementalist','#d367d3'],Brawler:['fighter','#e85a66']};
  const paths={
@@ -9221,6 +9786,15 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  }
  const fmt=n=>n==null?'—':Math.round(n).toLocaleString('en-US');
  const short=n=>n>=1e6?(n/1e6).toFixed(n%1e6?2:0).replace(/0$/,'')+'M':n>=1e4?Math.round(n/1e3)+'K':fmt(n);
+ let returnTo=0;
+ // A name opens the player page, which then has a way back to here.
+ function who(row){
+  const people=window.XianPlayerData;
+  if(popup||!window.XianPlayerPage||!/^[\p{L}\p{N}\p{M}_-]{2,32}$/u.test(row.name||''))return el('b','',row.name);
+  const region=row.server&&people?.regions.find(r=>r.at===Math.floor(row.server/100)%10)?.id||people?.home.region||'eu',known=!!people?.servers(region).some(s=>s.id===String(row.server));
+  const b=button('ab-open',row.name+', open player page',()=>{returnTo=scrollY;window.XianPlayerPage.visit({name:row.name,region,serverId:known?String(row.server):'',job:row.job||null},'abyss')},null,false);
+  b.append(el('b','',row.name));return b;
+ }
  const signed=n=>n==null?'—':(n>0?'+':'')+fmt(n);
  const ratio=n=>n==null?'—':n.toFixed(2);
  const clock=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
@@ -9269,7 +9843,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  // One fight. The winner always stands left of the swords, like a kill feed in a game.
  function fight(row,compact=false){
   const grade=current(Date.now())?.grade;
-  const assist=row.kind==='assist',won=row.kind!=='death',other=el('span','ab-who',jobIcon(row.job),el('b','',row.name)),own=el('span','ab-who self',rankIcon(grade)||jobIcon(ownJob),el('b','',me));
+  const assist=row.kind==='assist',won=row.kind!=='death',other=el('span','ab-who',jobIcon(row.job),compact?el('b','',row.name):who(row)),own=el('span','ab-who self',rankIcon(grade)||jobIcon(ownJob),el('b','',me));
   if(row.server)other.title=row.name+' · server '+row.server;
   const notes=el('span','ab-notes');
   if(assist)notes.append(el('em','','Assist'));
@@ -9285,9 +9859,18 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  const tile=(label,value,note,glyph,cls='')=>el('div','ab-tile '+cls,el('span','',label),el('strong','',glyph||null,el('b','',value)),note?el('small','',note):null);
 
  function page(host){
-  const now=()=>Date.now(),view=el('article','dg-plan ab-page');host.append(view);
+  const now=()=>Date.now(),view=blocks?host:el('article','dg-plan ab-page');if(view!==host)host.append(view);
   const heading=(glyph,text,...more)=>el('header','dg-heading',el('b','',icon(glyph),text),...more);
   const card=(cls,...head)=>{const body=el('div'),n=el('section',cls,heading(...head),body);return {n,body}};
+  // The frame around a part is what Edit layout moves, sizes and hides. The part inside can be drawn again without touching it.
+  function block(id,name,part){
+   if(!blocks)return part;
+   const n=el('article','card layout-block',part);n.dataset.editKey=n.dataset.rowKey='abyss-'+id;n.dataset.editorCardTitle=name;n.dataset.pinLook='dg-plan ab-page';return n;
+  }
+  function group(cls,key,name,columns,...kids){
+   const n=el('div',cls,...kids);if(!blocks)return n;
+   n.dataset.layoutKey=n.dataset.rowKey='abyss-'+key;n.dataset.editorRowTitle=name;if(columns)n.dataset.defaultColumns=String(columns);return n;
+  }
   // Hero
   const headline=text=>{const n=el('div','ab-name',text);n.setAttribute('role','heading');n.setAttribute('aria-level','2');return n};
   const hero=el('section','ab-hero');
@@ -9328,21 +9911,64 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   list.setAttribute('aria-label','Kill feed');
   const numbers=card('ab-numbers','flame','Your fights'),income=card('ab-income','chart','Abyss Points by source',el('span','','This week')),rivals=card('ab-rivals','skull','Opponents'),classes=card('ab-classes','shield','By class');
   const sieges=card('ab-sieges','shield','Sieges',el('span','','Thursday and Saturday, 21:00')),chart=card('ab-chart','chart','Rank points'),days=card('ab-days','chart','Abyss Points per day',el('span','','Last 14 days'));
+  const board=card('ab-board','crown','Top 10 Rangers',el('span','ab-board-read'));
   const trips=card('ab-trips','clock','Earlier sessions'),ladder=card('ab-ladder','crown','All ranks',el('span','','A rank needs the place and the points.'));
   const clear=button('ab-clear','Clear my fight log',()=>{
    if(clear.dataset.sure){delete clear.dataset.sure;clear.lastChild.textContent='Clear my fight log';send('clear');return}
    clear.dataset.sure='1';clear.lastChild.textContent='Click again to clear all fights and sessions';
    setTimeout(()=>{delete clear.dataset.sure;clear.lastChild.textContent='Clear my fight log'},5000);
   });
-  view.append(hero,strip,el('div','ab-columns',el('div','ab-main',session.n,feed.n),el('div','ab-side',numbers.n,income.n,rivals.n,classes.n)),sieges.n,
-   el('div','ab-pair',chart.n,days.n),trips.n,ladder.n,el('footer','ab-foot',el('p','','Fights, names and points come privately from your paired PC.')));
+  const columns=el('div','ab-columns',
+   group('ab-main','left','Left side',1,block('session','Session',session.n),block('feed','Kill feed',feed.n),block('board','Top 10 Rangers',board.n)),
+   group('ab-side','right','Right side',1,block('numbers','Your fights',numbers.n),block('income','Abyss Points by source',income.n),block('rivals','Opponents',rivals.n),block('classes','By class',classes.n)));
+  if(blocks){columns.dataset.layoutItem='abyss-columns';columns.dataset.editorRowTitle='Session, fights and opponents'}
+  view.append(block('rank','Your rank',hero),block('times','Timers and this week',strip),columns,block('sieges','Sieges',sieges.n),
+   group('ab-pair','charts','Charts',2,block('points','Rank points',chart.n),block('days','Abyss Points per day',days.n)),block('trips','Earlier sessions',trips.n),block('ladder','All ranks',ladder.n),el('footer','ab-foot',el('p','','Fights, names and points come privately from your paired PC.')));
 
+  // A list of an earlier half of the season says nothing about today.
+  const listed=(key,t)=>{const l=log.ranks?.[key],half=A.half(t);return l&&(!half||l.at>=half.start)?l:null};
+  function places(r,t){
+   const all=listed(everyone,t),own=all?.own,box=el('div','ab-places');
+   const place=(value,label,note,title,cls='')=>{const n=el('div',cls,el('strong','',value),el('span','',label),note||null);if(title)n.title=title;box.append(n)};
+   place(r.rank?'#'+fmt(r.rank):'—',r.rank?'among Rangers':'not in the top 1,000 Rangers yet');
+   if(!log.ranks&&!blocks)return box;
+   const safe=own&&own.place<=siegePlace,behind=all?.cut?all.cut-(own?.points??r.points):null;
+   const why='The first '+siegePlace+' of all classes can enter the Abyss during a siege, also when it is full.';
+   if(!all)place('—','of all classes',null,'Open the Abyss ranking in the game and choose all classes. '+why,'quiet');
+   else place(own?'#'+fmt(own.place):fmt(all.count)+'+','of all classes',safe?el('em','','Top '+siegePlace):behind>0?el('small','',fmt(behind)+' points to #'+siegePlace):null,why+' Read '+moment(all.at)+'.');
+   return box;
+  }
+  function drawBoard(t){
+   const list=listed(ownList,t),r=current(t),top=list?.top||[],most=top[0]?.points||r?.points||0;
+   if(!blocks)board.n.hidden=!list;
+   board.n.querySelector('.ab-board-read').textContent=list?'Read '+moment(list.at):'';
+   // The own line always has the newest numbers. The game sends those more often than the list.
+   const mine=r&&(!list?.own||r.last>=list.at||r.points>=list.own.points)?{...r,place:r.rank}:list?.own?{...list.own}:null;
+   const line=(x,self)=>{
+    const kd=x.kills==null?null:x.kills+x.deaths?x.kills/Math.max(1,x.deaths):null,bar=el('div','ab-bar',el('i'));bar.firstChild.style.width=most?Math.max(1,Math.min(100,100*x.points/most))+'%':'0';
+    const name=self?el('b','',me):who({name:x.name,server:x.server,job:ownJob});
+    const n=el('li',self?'mine':'',el('span','ab-board-place',x.place?'#'+fmt(x.place):'—'),rankIcon(x.grade)||el('i'),el('span','ab-board-name',name,self?el('em','','You'):null),
+     el('span','ab-board-kda',x.kills==null?'—':fmt(x.kills)+' / '+fmt(x.deaths)+' / '+fmt(x.assists)),el('span','ab-board-kd',ratio(kd)),el('span','ab-board-points',el('b','',fmt(x.points)),bar));
+    return n;
+   };
+   const kids=[];
+   if(top.length)kids.push(el('div','ab-board-head',el('span','','Place'),el('span'),el('span','','Player'),el('span','','Kills / deaths / assists'),el('span','','K/D'),el('span','','Rank Points')));
+   else kids.push(el('p','ab-hint','Open the Abyss ranking in the game and choose Ranger. The ten highest then appear here, with you below them.'));
+   const rows=top.map(x=>{const n=line(x,false);if(list.own&&x.id===list.own.id)n.classList.add('self');return n});
+   if(mine){
+    const last=top.at(-1),behind=last&&mine.place>last.place?last.points-mine.points:0,own=line(mine,true);
+    if(rows.length)rows.push(el('li','ab-board-gap',behind>0?fmt(behind)+' points behind #'+last.place:''));
+    rows.push(own);
+   }
+   if(rows.length)kids.push(el('ol','ab-board-list',...rows));
+   board.body.replaceChildren(...kids);
+  }
   function drawHero(t){
    const r=current(t),half=A.half(t),season=half?'Season 2, '+(half.number===1?'first':'second')+' half':'Ranger';
    hero.replaceChildren();hero.dataset.grade=r?r.grade:'';
    if(!r){hero.append(el('div','ab-title',el('span','',season),headline('No ranking yet'),el('p','','Open the Abyss ranking in the game. Your rank, place and points then appear here.')));return}
    const g=game.rankForGrade(r.grade),next=A.next(r);
-   const title=el('div','ab-title',el('span','',season),headline(g?.name||'Rank unavailable'),el('p','',r.rank?'Place #'+fmt(r.rank)+' among Rangers':'Not in the top 1,000 yet'));
+   const title=el('div','ab-title',el('span','',season),headline(g?.name||'Rank unavailable'),places(r,t,half));
    const values=el('div','ab-facts',tile('Rank points',fmt(r.points)),tile('Kills / deaths / assists',fmt(r.kills)+' / '+fmt(r.deaths)+' / '+fmt(r.assists)),tile('K/D',ratio(r.kills+r.deaths?r.kills/Math.max(1,r.deaths):null)));
    const line=el('div','ab-next');
    if(next){
@@ -9403,16 +10029,17 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    const stat=(label,value,note)=>el('div','dg-stat',el('span','',label),el('b','',value,note?el('small','',note):null));
    numbers.body.replaceChildren(el('div','ab-duel',el('div','kill',el('strong','',fmt(s.kills)),el('span','',s.kills===1?'Kill':'Kills')),el('div','ab-ratio',el('strong','',ratio(s.kd)),el('span','','K/D')),el('div','death',el('strong','',fmt(s.deaths)),el('span','',s.deaths===1?'Death':'Deaths'))),
     stat('Kills since your last death',fmt(run.streak)),stat('Best streak in this period',fmt(s.best)),
-    stat('Killed most',prey?.kills?prey.name:'—',prey?.kills?prey.kills+'×':null),stat('Killed you most',worst?.deaths?worst.name:'—',worst?.deaths?worst.deaths+'×':null),
+    stat('Killed most',prey?.kills?who(prey):'—',prey?.kills?prey.kills+'×':null),stat('Killed you most',worst?.deaths?who(worst):'—',worst?.deaths?worst.deaths+'×':null),
     ...(s.assists?[stat('Assists',fmt(s.assists))]:[]),...(s.monsters?[stat('Deaths by monsters',fmt(s.monsters))]:[]));
-   rivals.n.hidden=!rival.length;
-   rivals.body.replaceChildren(...rival.slice(0,8).map(r=>{
+   // Empty parts stay in place, so the blocks around them never jump.
+   if(!blocks)rivals.n.hidden=!rival.length;
+   rivals.body.replaceChildren(...(rival.length?[]:[el('p','ab-hint','The players you fight most appear here.')]),...rival.slice(0,8).map(r=>{
     const bar=el('div','ab-split',el('i'));bar.firstChild.style.width=100*r.kills/(r.kills+r.deaths)+'%';
-    const n=el('div','ab-rival',jobIcon(r.job),el('div','',el('span','',el('b','',r.name),r.last==='death'?el('em','','Owes you one'):null),bar),el('span','ab-tally',el('b','',String(r.kills)),'–',el('b','',String(r.deaths))));
+    const n=el('div','ab-rival',jobIcon(r.job),el('div','',el('span','',who(r),r.last==='death'?el('em','','Owes you one'):null),bar),el('span','ab-tally',el('b','',String(r.kills)),'–',el('b','',String(r.deaths))));
     n.title='You '+r.kills+', '+r.name+' '+r.deaths+' · last fight '+moment(r.at);return n;
    }));
-   const by=A.classes(events);classes.n.hidden=!by.length;
-   classes.body.replaceChildren(el('div','ab-jobs',...by.map(c=>{
+   const by=A.classes(events);if(!blocks)classes.n.hidden=!by.length;
+   classes.body.replaceChildren(by.length?'':el('p','ab-hint','Your score against each class appears here.'),el('div','ab-jobs',...by.map(c=>{
     const n=el('div','',jobIcon(c.job),el('span','',c.job),el('span','ab-tally',el('b','',String(c.kills)),'–',el('b','',String(c.deaths))));n.title=c.job+': you '+c.kills+', them '+c.deaths;return n;
    })));
   }
@@ -9426,8 +10053,8 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    sieges.body.replaceChildren(s.length?table(['Siege','Kills','Deaths','Assists','Best streak','Abyss Points','Rank points'],s.map(x=>[
     [el('b','',date(x.start)),x.active?el('em','ab-live','Now'):null].filter(Boolean),fmt(x.kills),fmt(x.deaths),count(x.assists),fmt(x.best),points(x.ap),points(x.rank)])):
     el('p','ab-hint','Play a siege with the app open and its result appears here: kills, deaths, assists, best streak and points between 21:00 and 22:00.'));
-   const old=[...log.sessions].reverse().slice(0,10).map(x=>A.session(x,all,t));trips.n.hidden=!old.length;
-   trips.body.replaceChildren(table(['Session','Time','Kills','Deaths','Assists','Abyss Points','Rank points'],old.map(x=>[
+   const old=[...log.sessions].reverse().slice(0,10).map(x=>A.session(x,all,t));if(!blocks)trips.n.hidden=!old.length;
+   trips.body.replaceChildren(!old.length?el('p','ab-hint','Your finished sessions appear here.'):table(['Session','Time','Kills','Deaths','Assists','Abyss Points','Rank points'],old.map(x=>[
     [el('b','',date(x.start)+', '+clock(x.start)),el('small','',zones[x.zone]||'')],length(x.end-x.start),fmt(x.kills),fmt(x.deaths),count(x.assists),points(x.ap),points(x.rank)])));
    const mine=current(t)?.grade;
    ladder.body.replaceChildren(el('ol','ab-ranks',...A.points.map((need,i)=>{
@@ -9473,14 +10100,15 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    pick.accent??=pick.light;
    const next=JSON.stringify(pick);try{if(localStorage.getItem(themeKey)!==next)localStorage.setItem(themeKey,next)}catch{}
   }
-  const visible=()=>!document.hidden&&location.hash==='#abyss';
+  // A part on Home is a copy of the part here, so it also has to stay up to date while Home is open.
+  const visible=()=>!document.hidden&&(location.hash==='#abyss'||!!document.querySelector('#overview:not(.desktop-page-hidden) [data-pin-source^="abyss-"]'));
   // A live number redraws its own places. Lists, tables and charts follow at most every twenty seconds.
   let full=0,late=false;
   draw=light=>{
    if(!visible())return;
    const t=now();drawHero(t);drawWeek();drawTimes(t);drawSession(t);
    if(light===true&&t-full<20000){late=true;return}
-   full=t;late=false;drawFights(t);drawTables(t);drawCharts(t);drawKept();theme();
+   full=t;late=false;drawFights(t);drawBoard(t);drawTables(t);drawCharts(t);drawKept();theme();
   };
   setInterval(()=>{if(!visible())return;drawTimes(now());if(late&&now()-full>=20000)draw()},1000);
   document.addEventListener('visibilitychange',()=>draw());host.addEventListener('xian-eclipse-refresh',()=>send('read'));
@@ -9534,7 +10162,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
 
  function mount({main,nav,sections,after}){
   if(popup||draw)return;
-  const host=el('section','section'),link=el('a','',el('span','nav-ico'),el('span','','Abyss'));
+  const host=el('section',blocks?'section dg-plan ab-page':'section'),link=el('a','',el('span','nav-ico'),el('span','','Abyss'));
   host.id='abyss';host.setAttribute('aria-label','Abyss');link.href='#abyss';
   const title=el('h1','desktop-page-title','Abyss');host.append(title);
   if(after)after.after(link);else nav.append(link);
@@ -9546,7 +10174,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   }
   window.XianPhonePages.watch(host);const open=page(host);window.addEventListener('hashchange',open);open();
  }
- window.XianAbyssPage={mount,accept};
+ window.XianAbyssPage={mount,accept,back:()=>setTimeout(()=>scrollTo({top:returnTo,behavior:'instant'}),0)};
  bridge?.addEventListener('message',({data})=>accept(data));
  if(popup){if(document.body)mini(document.body);else document.addEventListener('DOMContentLoaded',()=>mini(document.body),{once:true})}
 })();
@@ -9580,6 +10208,11 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  const exact=(matches,person)=>matches.find(m=>m.name===person.name&&String(m.serverId)===String(person.serverId))||null;
 
  // Both columns of a character, from head to toe, and the names shown for each slot.
+ // The server in a fight or ranking can be the one somebody came from. Only one player with the same name, class and race is surely the same.
+ const only=(matches,person)=>{
+  const race=String(person.serverId||'')[0],near=matches.filter(m=>m.name===person.name&&(!person.job||!m.job||m.job===person.job)&&(!race||String(m.serverId)[0]===race));
+  return near.length===1?near[0]:null;
+ };
  const slots={left:[1,2,3,4,5,7,6,8,19,17],right:[10,22,11,12,13,14,15,16,23,24],arcana:[41,42,43,44,45,46]};
  const slotNames={1:'Main hand',2:'Off hand',3:'Helmet',4:'Shoulders',5:'Chest',6:'Legs',7:'Gloves',8:'Boots',10:'Necklace',11:'Earring',12:'Earring',13:'Ring',14:'Ring',15:'Bracelet',16:'Bracelet',17:'Belt',19:'Cloak',22:'Amulet',23:'Rune',24:'Rune'};
  const slotName=x=>slotNames[x.slotPos]||String(x.slotPosName||'').replace(/([a-z])([A-Z0-9])/g,'$1 $2');
@@ -9649,7 +10282,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   return people([{...entry,saved:entry.saved??old?.saved===true},...list.filter(p=>!same(p,entry))]);
  }
  const forget=(list,entry)=>list.filter(p=>!same(p,entry));
- const api={regions,region,servers,serverName,home,jobOf,raceOf,sorted,exact,slots,slotName,grades,gradeName,gradeRank,worn,at,gearSummary,itemLevel,nodes,skills,totals,compare,better,pairs,people,remember,forget,same};
+ const api={regions,region,servers,serverName,home,jobOf,raceOf,sorted,exact,only,slots,slotName,grades,gradeName,gradeRank,worn,at,gearSummary,itemLevel,nodes,skills,totals,compare,better,pairs,people,remember,forget,same};
  root.XianPlayerData=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window==='object'?window:globalThis);
 
@@ -9784,8 +10417,8 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  const own=()=>window.XianArmoryPage?.snapshot?.()||null;
  const isOwn=s=>{const o=own();return !!o&&o.profile.characterName===s.profile.characterName&&String(o.profile.serverId)===String(s.profile.serverId)};
 
- async function open(hit,refresh=false){
-  if(!refresh&&!hit.retried)origin='';
+ async function open(hit,refresh=false,from=''){
+  if(!refresh&&!hit.retried)origin=from;
   const id=++turn,before=opened;loading={hit};problem='';
   if(!refresh){placed.clear();opened=null;tab='Overview';if(list)earlier=list;list=null;page?.find.reset()}
   if(location.hash!=='#players')location.hash='#players';
@@ -9812,10 +10445,14 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   if(location.hash!=='#players')location.hash='#players';
   page?.draw();
   try{
-   const data=await search({term:person.name,region:person.region,server:String(person.serverId)});if(id!==turn)return;
-   const hit=P.exact(data.matches,person);
+   let hit=null;
+   if(person.serverId){const data=await search({term:person.name,region:person.region,server:String(person.serverId)});if(id!==turn)return;hit=P.exact(data.matches,person)}
+   if(!hit&&from==='abyss'){
+    const data=await search({term:person.name,region:person.region,server:''});if(id!==turn)return;hit=P.only(data.matches,person);
+    if(!hit&&data.matches.some(m=>m.name===person.name)){list={state:'done',data,q:data.q};loading=null;page?.draw();return}
+   }
    if(hit)return open({...hit,retried:true});
-   problem=person.name+' is not on '+P.serverName(person.region,person.serverId)+' any more. The name or server may have changed.';
+   problem=person.serverId?person.name+' is not on '+P.serverName(person.region,person.serverId)+' any more. The name or server may have changed.':'NCSOFT has no player called '+person.name+' in this region.';
   }catch(e){if(id!==turn)return;problem=e.message}
   loading=null;page?.draw();
  }
@@ -10062,13 +10699,15 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   ].filter(Boolean);
  }
 
+ // The pages that open somebody here, and where the way back goes.
+ const origins={legion:{name:'Legion',page:()=>window.XianLegionPage},abyss:{name:'Abyss',page:()=>window.XianAbyssPage}};
  function leave(){
   const back=origin;origin='';turn++;loading=opened=null;problem='';list=earlier;earlier=null;
   // Leave first, so the search page does not flash in between.
-  if(back){addEventListener('hashchange',()=>{page.draw();window.XianLegionPage?.back()},{once:true});location.hash='#'+back}else{page.draw();if(!list)page.form.input.focus()}
+  if(back){addEventListener('hashchange',()=>{page.draw();origins[back].page()?.back()},{once:true});location.hash='#'+back}else{page.draw();if(!list)page.form.input.focus()}
  }
  // Always at the top left, also while a profile loads or cannot be found.
- const wayBack=()=>origin||earlier?button('pl-return',origin?'Back to Legion':'Back to results',leave,'back'):null;
+ const wayBack=()=>origin||earlier?button('pl-return','Back to '+(origins[origin]?.name||'results'),leave,'back'):null;
  const go=name=>{tab=name;page.draw(true);page.host.querySelector('.pl-tabs')?.scrollIntoView({block:'nearest',behavior:'instant'})};
  function hero(s,hit,o){
   const p=s?.profile,job=p?.className||hit.job,url=p?.profileImage||hit.portrait,name=p?.characterName||hit.name,region=P.region(hit.region)?.name||hit.region;
@@ -10137,7 +10776,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    hideTip();const y=scrollY,o=opened&&!isOwn(opened.s)?own():null;
    if(!opened||problem||shell?.opened!==opened||shell.mine!==o||!shell.bar.isConnected){
     shell=null;const kids=[];
-    if(list&&!opened)kids.push(card('pl-results',...results(list,form,open)));
+    if(list&&!opened){if(origin)kids.push(wayBack());kids.push(card('pl-results',...results(list,form,hit=>open(hit,false,origin))))}
     else if(opened||loading||problem){
      const hit=opened?.hit||loading?.hit,top=hit?hero(opened?.s,hit,o):null;
      const up=wayBack();if(up)kids.push(up);
@@ -10353,7 +10992,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   return n;
  }
  function top(place,glyph,title,list,value,empty,more,under=m=>m.job||'Class unknown'){
-  const n=el('section','lg-top',heading(glyph,title,more?el('span','',more):null));
+  const n=el('section','lg-top lg-'+place+'-top',heading(glyph,title,more?el('span','',more):null));
   if(!list.length)n.append(el('p','lg-none',empty));
   else n.append(el('ol','',...list.map((m,i)=>el('li','',button('',m.name+', open player page',()=>visit(m),el('i','lg-place',String(i+1)),face(place,m),el('span','lg-who',el('b','',m.name),el('small','',under(m))),el('strong','',value(m)))))));
   return n;
@@ -10366,15 +11005,14 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
  }
  function highlights(now){
   const start=window.XianAbyssData?.half(now)?.start||0,ranked=data.ranked>=start?data.ranked:0;
-  return el('div','lg-tops',
+  return [
    top('power','crown','Highest Combat Power',L.strongest(data.members),m=>fmt(m.power),'No Combat Power in this list.'),
    top('abyss','medal','Top Abyss Ranks',L.decorated(data.members,now,start),abyssRank,ranked?'Nobody of your Legion is in the ranking you opened. Open the list of a class as well.':'Open the Abyss ranking in the game. Your members in that list then appear here.',ranked?'Rank Points · '+day(ranked):null,m=>rankOf(m)?.name||m.job||'Class unknown'),
-   top('away','moon','Away longest',L.absent(data.members,now),m=>L.ago(L.away(m,now)).replace(' ago',''),'Everybody was here in the last three days.'));
+   top('away','moon','Away longest',L.absent(data.members,now),m=>L.ago(L.away(m,now)).replace(' ago',''),'Everybody was here in the last three days.')];
  }
  function changes(){
-  if(!data.changes.length)return null;
   const rows=[...data.changes].sort((a,b)=>b.at-a.at).slice(0,12);
-  return el('section','lg-moves',heading('swap','Joined and left'),el('div','',...rows.map(c=>{const n=el('div','',jobIcon(c.job),el('b','',c.name),el('span','',c.kind==='joined'?'joined':'left'),el('small','',day(c.at)));n.dataset.kind=c.kind;return n})));
+  return el('section','lg-moves',heading('swap','Joined and left'),rows.length?null:el('p','lg-none','Whoever joins or leaves appears here.'),el('div','',...rows.map(c=>{const n=el('div','',jobIcon(c.job),el('b','',c.name),el('span','',c.kind==='joined'?'joined':'left'),el('small','',day(c.at)));n.dataset.kind=c.kind;return n})));
  }
  const columns=[['name','Member'],['rank','Rank'],['level','Level'],['itemLevel','Item Level'],['power','Combat Power'],['grown','Growth'],['seen','Last seen']];
  // Only the texts with a time in them change every minute, so nothing under the mouse is replaced.
@@ -10405,8 +11043,18 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   const host=el('section','section'),link=el('a','',el('span','nav-ico'),el('span','','Legion'));
   host.id='legion';host.setAttribute('aria-label','Legion');link.href='#legion';
   if(after)after.after(link);else nav.append(link);
-  const view=el('article','dg-plan pl-page lg-page');host.append(el('h1','desktop-page-title','Legion'),view);sections.push(host);main.append(host);
-  const visible=()=>host.isConnected&&getComputedStyle(host).display!=='none';
+  // Every part is a block of its own in Edit layout. Only what is inside a block is drawn again, so its place, size and tools stay.
+  const pinLook='dg-plan pl-page lg-page';host.className='section '+pinLook;
+  const block=(id,name,...kids)=>{
+   const part=el('div','layout-part',...kids),n=el('article','card layout-block',part);n.dataset.editKey=n.dataset.rowKey='legion-'+id;n.dataset.editorCardTitle=name;n.dataset.pinLook=pinLook;
+   return {n,fill:x=>part.replaceChildren(x)};
+  };
+  const banner=block('banner','Legion banner'),tops=[block('power','Highest Combat Power'),block('abyss','Top Abyss Ranks'),block('away','Away longest')],moves=block('moves','Joined and left');
+  const row3=el('div','lg-tops',...tops.map(t=>t.n));Object.assign(row3.dataset,{layoutKey:'legion-tops',rowKey:'legion-tops',editorRowTitle:'Short lists',defaultColumns:'3'});
+  const empty=el('div','lg-waiting');
+  sections.push(host);main.append(host);
+  // A block on Home is a copy of the block here, so it also has to stay up to date while Home is open.
+  const visible=()=>host.isConnected&&getComputedStyle(host).display!=='none'||!!document.querySelector('#overview:not(.desktop-page-hidden) [data-pin-source^="legion-"]');
   const changed=()=>host.dispatchEvent(new Event('xian-eclipse-controls'));
 
   // The toolbar stays in place, so typing keeps its focus while the rows below change.
@@ -10423,7 +11071,7 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
   }
   head.append(el('div','lg-go'));table.append(head,rows);
   const members=el('section','lg-list',heading('users','Members',found),el('div','lg-tools',el('label','lg-find',icon('search'),input),segment,clear),table);
-  const before=el('div','lg-stack'),after2=el('div','lg-stack');
+  host.append(el('h1','desktop-page-title','Legion'),empty,banner.n,row3,block('members','Members',members).n,moves.n);
 
   function list(){
    const now=Date.now(),shown=L.sorted(L.filtered(data.members,{term,view:prefs.view,job}),prefs.sort,prefs.up),most=Math.max(0,...data.members.map(m=>m.power));times=[];
@@ -10431,17 +11079,17 @@ for(const [id,name] of [['chanter','Chanter'],['cleric','Cleric']]){
    found.textContent=shown.length===data.members.length?fmt(shown.length):shown.length+' of '+data.members.length;
    for(const c of head.querySelectorAll('[data-sort]')){const on=c.dataset.sort===prefs.sort;c.setAttribute('aria-sort',on?(prefs.up?'ascending':'descending'):'none')}
    for(const b of segment.querySelectorAll('button')){const on=b.dataset.view===prefs.view;b.setAttribute('aria-pressed',String(on));if(on)segment.style.setProperty('--at',Object.keys(names).indexOf(prefs.view))}
-   for(const b of before.querySelectorAll('.lg-classes button'))b.setAttribute('aria-pressed',String(b.dataset.job===job));
+   for(const b of banner.n.querySelectorAll('.lg-classes button'))b.setAttribute('aria-pressed',String(b.dataset.job===job));
    clear.hidden=!job;clear.firstChild.textContent=job;changed();
   }
   function draw(){
    const y=scrollY,now=Date.now();
-   if(!data.members.length){view.replaceChildren(waiting());changed();return}
+   host.toggleAttribute('data-waiting',!data.members.length);
+   if(!data.members.length){empty.replaceChildren(waiting());changed();return}
    if(job&&!data.members.some(m=>m.job===job))job='';
-   before.replaceChildren(hero(now),highlights(now));after2.replaceChildren(...[changes()].filter(Boolean));
-   if(members.parentNode!==view)view.replaceChildren(before,members,after2);
+   banner.fill(hero(now));highlights(now).forEach((x,i)=>tops[i].fill(x));moves.fill(changes());
    list();
-   if(visible()&&scrollY!==y)scrollTo({top:y,behavior:'instant'});
+   if(location.hash==='#legion'&&scrollY!==y)scrollTo({top:y,behavior:'instant'});
   }
   let looks='';
   const look=now=>[L.fresh(data.at,now),numbered(),own()?.regionName].join('|');
@@ -10517,7 +11165,7 @@ const diagnostic=card('app-reader-tools','Reader tools','assets/xian-app-activit
 const display=card('app-display-sync','AION 2 display mode','assets/xian-app-activity.svg','Compare 3-second samples on the same route. P95 is the frame duration that 95% of displayed frames stayed within.');
 const renderDisplay=window.XianDisplayPanel(display,bridge);
 bridge?.addEventListener('message',({data})=>{if(data?.type==='atlas-display-mode')renderDisplay(data)});
-window.XianPrivate?.mountPhoneCard(card('app-phone-sync','Phone app','assets/menu/smartphone.svg','Pair your phone to share notes and Daeva Assistant chats. Your Abyss fights, Legion list, saved runs and bag totals go to it as well, over the same private link. Your Anthropic key stays on each device.'));
+window.XianPrivate?.mountPhoneCard(card('app-phone-sync','Phone app','assets/menu/smartphone.svg','Pair your phone to share notes and Daeva Assistant chats. Your Abyss fights, Legion list, saved runs, drops, farm days and bag totals go to it as well, over the same private link. Your Anthropic key stays on each device.'));
 sections.push(sync);main.append(sync);
 function route(){main.style.visibility='';delete document.documentElement.dataset.nativePage;send('dashboard');
 const hash=['#weekly','#season-preparation'].includes(location.hash)?'progress':location.hash.slice(1)||'overview',isBoss=['field-bosses','desktop-bosses'].includes(hash),isEvents=['event-timers','desktop-events'].includes(hash);
@@ -10528,16 +11176,17 @@ for(const s of sections){const hide=isEvents||isBoss||s!==selected;s.classList.t
 events.classList.toggle('desktop-page-hidden',!isEvents);bossPage.classList.toggle('desktop-page-hidden',!isBoss);hero?.classList.toggle('desktop-page-hidden',isEvents||isBoss||selected.id!=='overview');
 for(const a of document.querySelectorAll('.sidebar .nav>a,.desktop-menu-footer>a')){const active=isEvents?a.hash==='#event-timers':isBoss?a.hash==='#desktop-bosses':a.hash==='#'+selected.id;a.dataset.appActive=String(active);a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
 for(const b of footer.querySelectorAll('button'))b.classList.toggle('desktop-native-active',b===syncButton&&selected===sync);window.scrollTo(0,0);window.dispatchEvent(new Event('resize'));if(selected===sync){send('app-sync');send('atlas-display-mode',{command:'read'})}if(selected===character)armory.open();else armory.close();atlas.open(selected.id);combat?.open(selected.id);
+if(selected.id==='overview')window.XianWidgets?.refreshPins();
 }
 document.getElementById('hubSettingsDialog')?.addEventListener('close',route);
 window.addEventListener('hashchange',route);nav.addEventListener('click',e=>{const link=e.target.closest('a');if(link&&link.hash===location.hash)route()});
 footer.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.utility||b===syncButton)return;for(const a of document.querySelectorAll('.sidebar .nav>a,.desktop-menu-footer>a')){a.dataset.appActive='false';a.classList.remove('active');a.removeAttribute('aria-current')}for(const n of footer.querySelectorAll('button'))n.classList.toggle('desktop-native-active',n===b);if(b.id==='openSettings'){main.style.visibility='';send('dashboard')}});
 bridge?.addEventListener('message',event=>{const m=event.data;if(m?.type==='merchant')window.XianMerchant?.accept(m.snapshot);else if(m?.type==='refresh')window.dispatchEvent(new Event('xian-merchant-open'));else if(m?.type==='sync-state'){
 
-for(const n of sync.querySelectorAll('[data-sync]')){const v=m[n.dataset.sync];n.textContent=typeof v==='object'?v.text:v??'—';n.dataset.mode=typeof v==='object'?v.mode:'info'}for(const n of sync.querySelectorAll('[data-ticket]')){const value=m.tickets?.[n.dataset.ticket]||'Waiting for login data';n.textContent=value.replace(/^(Nightmare|Daily Dungeon|Growth Dungeon|Ascension Trial)\s*[·:]\s*/i,'');n.dataset.mode=/waiting|unknown|not verified/i.test(value)?'waiting':'info'}checkbox.checked=!!m.arcanaAuto;checkbox.disabled=!!m.preview;choose.disabled=!!m.preview;
+for(const n of sync.querySelectorAll('[data-sync]')){const v=m[n.dataset.sync],text=String(typeof v==='object'?v.text:v??'—');if(n.textContent!==text)n.textContent=text;n.dataset.mode=typeof v==='object'?v.mode:'info'}for(const n of sync.querySelectorAll('[data-ticket]')){const value=m.tickets?.[n.dataset.ticket]||'Waiting for login data',text=value.replace(/^(Nightmare|Daily Dungeon|Growth Dungeon|Ascension Trial)\s*[·:]\s*/i,'');if(n.textContent!==text)n.textContent=text;n.dataset.mode=/waiting|unknown|not verified/i.test(value)?'waiting':'info'}checkbox.checked=!!m.arcanaAuto;checkbox.disabled=!!m.preview;choose.disabled=!!m.preview;
 }});
 setInterval(()=>{if(!document.hidden&&(location.hash==='#app-sync'||document.querySelector('[data-pin-source^="app-"]')))send('app-sync')},1500);
-bridge?.addEventListener('message',({data})=>{if(data?.type==='frame-mode')document.documentElement.toggleAttribute('data-frame-maximized',data.maximized===true)});
+bridge?.addEventListener('message',({data})=>{if(data?.type==='frame-mode')document.documentElement.toggleAttribute('data-frame-maximized',data.maximized===true);if(data?.type==='window-rest')document.documentElement.toggleAttribute('data-window-resting',data.resting===true)});
 for(const [name,edge]of [['left',10],['bottom',15],['bottom-left',16]]){const grip=make('div','app-resize-edge app-resize-'+name);grip.setAttribute('aria-hidden','true');grip.onpointerdown=e=>{if(e.button===0){e.preventDefault();send('resize',{edge})}};document.body.append(grip)}
 const clock=hero?.querySelector('.clock-card');if(clock){clock.querySelector('.clock-label').textContent='Local Time';clock.querySelector('.clock-note').textContent='Europe / Berlin Time'}
 const clockSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';for(const label of hero?.querySelectorAll('.clock-label')||[])label.insertAdjacentHTML('afterbegin',clockSvg);
@@ -10780,7 +11429,7 @@ let pending;new MutationObserver(()=>{clearTimeout(pending);pending=setTimeout(p
    if(liveOf(r)){const v=parseFloat(r.style.getPropertyValue('--event-progress'));p=Number.isFinite(v)?v:100}
    else{const s=seconds(timeOf(r));if(s!=null&&s<3600&&s-best<=TOGETHER)p=Math.max(4,(1-s/3600)*100)}
    r.classList.toggle('xh-progress',p!=null);r.classList.toggle('xh-live',liveOf(r));r.classList.toggle('xh-next',r===next);
-   if(p!=null)r.style.setProperty('--xh-progress',p.toFixed(1)+'%');else r.style.removeProperty('--xh-progress');
+   if(p!=null)r.style.setProperty('--xh-progress',Math.round(p)+'%');else r.style.removeProperty('--xh-progress');
   }
  }
  function tick(){
@@ -11265,7 +11914,6 @@ let pending;new MutationObserver(()=>{clearTimeout(pending);pending=setTimeout(p
   if(!top){
    top=document.createElement('div');top.className='dc-arm-top';
    const when=document.createElement('span');when.className='dc-arm-when';top.append(when);
-   if(!page.dataset.mobileRanks){page.dataset.mobileRanks='1';page.addEventListener('click',e=>{const m=e.target.closest('#character .arm-metric');if(m&&!e.target.closest('.arm-rank'))page.classList.toggle('dc-show-ranks')})}
   }
   if(top.nextElementSibling!==hero)hero.before(top);
   if(actions&&actions.parentElement!==top)top.append(actions);
@@ -11418,11 +12066,13 @@ let pending;new MutationObserver(()=>{clearTimeout(pending);pending=setTimeout(p
  const total=list=>list.length&&list.every(r=>r.count!=null)?list.reduce((sum,r)=>sum+r.count,0):null;
  const part=r=>r.count!=null&&r.cap>0?Math.min(1,r.count/r.cap):0;
  const spent=r=>r.count===0&&!r.extra;
+ // The switch in the photo window decides. Without a choice only the artwork of the app turns grey.
+ const mono=(choice,own)=>choice==='on'||choice!=='off'&&!own;
  // Reading order: the row and column the editor gave a card, then its own place.
  const ordered=list=>list.map((x,i)=>({...x,i})).sort((a,b)=>a.row-b.row||a.column-b.column||a.i-b.i);
  // The artwork that comes with the app is dark. A picture the owner chose keeps the light it was given.
  const look=(v,stock)=>stock?{opacity:Math.min(1,v.opacity/.72),brightness:v.brightness*1.35,saturation:v.saturation*1.1}:{...v};
- const api={reading,total,part,spent,ordered,look};
+ const api={reading,total,part,spent,mono,ordered,look};
  if(typeof module==='object'&&module.exports){module.exports=api;return}
 
  const html=document.documentElement,home=document.getElementById('overview');
@@ -11454,7 +12104,7 @@ button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .poster>span{position:relative;z-index:2}.name{font-size:calc(var(--title,13px) + 1px);font-weight:var(--title-weight,600);line-height:1.25}
 .v{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 7px;margin:2px 0 10px}.v b{font-size:calc(var(--value,12px)*2.167);font-weight:var(--value-weight,700);line-height:1.15}.v i{font-style:normal;font-weight:500;color:var(--m)}.x{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--p);white-space:nowrap}
 .steps{display:flex;gap:3px}.steps i{flex:1;height:4px;border-radius:2px;background:#ffffff2e}.steps i[data-on]{background:var(--p)}
-.poster[data-spent]:not([data-own]) .photo{filter:grayscale(.85) brightness(.6)!important}.poster[data-spent] .v b{color:var(--m)}
+.poster[data-mono] .photo{filter:grayscale(.85) brightness(.6)!important}.poster[data-spent] .v b{color:var(--m)}
 .strip{display:flex;justify-content:space-between;gap:4px;margin-top:16px;padding:9px 16px;border:1px solid var(--l);border-radius:14px;background:var(--c)}
 .item{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:9px}.item>span{min-width:0}.item:hover{background:#ffffff0a}
 .item img{width:28px;height:28px;object-fit:contain;flex:none}.item small{display:block;font-size:12px;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.val{font-size:15.5px;font-weight:650;white-space:nowrap}.val i{font-style:normal;font-size:12.5px;font-weight:600;color:var(--p);margin-left:6px}
@@ -11563,7 +12213,7 @@ button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
   p.steps.className=many?'steps':'bar';
   if(p.steps.childElementCount!==many)p.steps.replaceChildren(...Array.from({length:many},()=>make('i')));
   if(many)[...p.steps.children].forEach((n,i)=>n.toggleAttribute('data-on',r.count!=null&&i<r.count));else p.steps.style.setProperty('--at',part(r));
-  p.n.toggleAttribute('data-own',/^(blob|data):/.test(src));p.n.toggleAttribute('data-spent',!!many&&spent(r));p.n.title=[name,source.querySelector(':scope>i')?.title].filter(Boolean).join(' · ');p.n.setAttribute('aria-label',speak(name,r));
+  p.n.toggleAttribute('data-spent',!!many&&spent(r));p.n.toggleAttribute('data-mono',mono(source.dataset.tkMono,/^(blob|data):/.test(src))&&!!many&&spent(r));p.n.title=[name,source.querySelector(':scope>i')?.title].filter(Boolean).join(' · ');p.n.setAttribute('aria-label',speak(name,r));
   return p.cell;
  }
  function drawItem(source){
@@ -11572,7 +12222,7 @@ button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
   let name=text(source.querySelector(money?':scope>span>span':'.stat-label')),value=r.count==null?(/\d/.test(raw)?raw:'—'):fmt(r.count);
   const src=source.querySelector(money?'img':'.stat-label img')?.getAttribute('src')||'';
   if(src&&p.src!==src){p.src=src;p.img.src=src}
-  // Abyss Points switch to this week's gain together with the next Odyle tick.
+  // A click on Abyss Points shows this week's gain in the same place.
   const week=source.querySelector('.home-abyss-week');
   if(week){p.n.title=[text(week.children[0]),text(week.children[1])].filter(Boolean).join(' · ')||source.title;if(!week.hidden){name='AP this week';value=/^[\d,]+/.exec(text(week.children[1]))?.[0]||'—'}}
   else p.n.title=source.title;
@@ -11611,7 +12261,7 @@ button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
   const list=sources();
   if(list.some(x=>!watched.includes(x.row))||watched.length!==list.length){
    watch.disconnect();watched=list.map(x=>x.row);
-   for(const row of watched)watch.observe(row,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','class','hidden','src','title','aria-expanded','data-editor-deleted','data-editor-row-deleted','data-app-text-hidden']});
+   for(const row of watched)watch.observe(row,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','class','hidden','src','title','aria-expanded','data-editor-deleted','data-editor-row-deleted','data-app-text-hidden','data-tk-mono']});
   }
   const first=list.filter(x=>!x.off).map(x=>x.row).sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1)[0];
   for(const {row,cards} of list){

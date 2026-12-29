@@ -325,7 +325,7 @@ async function loadBossFeed(){
 }
 
 /* Small blocks two per row: the shared layout engine reads data-min-width per grid. */
-const compactGrids={'#checklist .cl-resources':150,'.overview-grid':150};
+const compactGrids={'#checklist .ck-today':140,'#checklist .ck-week':140,'.overview-grid':150};
 function compactLayouts(){
  let changed=false;
  for(const [sel,min]of Object.entries(compactGrids))for(const g of $$(sel))if(g.dataset.minWidth!==String(min)){g.dataset.minWidth=String(min);changed=true}
@@ -580,9 +580,9 @@ function openLayoutEditor({home=false,title,groups,custom,save,reset}){
   energy.innerHTML='<span class="phone-energy-icon" aria-hidden="true"></span><span><b>Energy block</b><small>Energy, entries and currencies as one card</small></span>';
   on.onchange=()=>window.XianMobileHome.energyBlock(on.checked);energy.append(on);head.append(energy);
  }
- if(home||location.hash==='#checklist'){
+ if(home){
   const order=el('button','mobile-banner-entry');order.type='button';
-  order.innerHTML='<span aria-hidden="true">⇅</span><span><b>Currency order</b><small>Reorder on Home and Checklist</small></span><i aria-hidden="true">›</i>';
+  order.innerHTML='<span aria-hidden="true">⇅</span><span><b>Currency order</b><small>Reorder the currencies on Home</small></span><i aria-hidden="true">›</i>';
   order.onclick=()=>window.XianWalletOrder();head.append(order);
  }
  const list=el('div','mobile-home-list'),foot=el('div','mobile-home-foot');
